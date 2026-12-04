@@ -364,3 +364,48 @@ fn sentence_ends_are_kept() {
         ],
     );
 }
+
+#[test]
+fn one_before_a_noun_and_ordinal_gender() {
+    check(
+        "de",
+        &[
+            ("1 Person", "eine Person"),
+            ("1 Mann", "ein Mann"),
+            ("1 Kind", "ein Kind"),
+            ("1 Stunde", "eine Stunde"),
+            ("1 Junge kam", "ein Junge kam"),
+            ("1 Zeitung", "eine Zeitung"),
+            ("21 Personen", "einundzwanzig Personen"),
+            ("er hat 1 gesehen", "er hat eins gesehen"),
+            ("5. Klasse", "fünfte Klasse"),
+            ("3. Mal", "drittes Mal"),
+            ("1. Platz", "erster Platz"),
+            ("ein 3. Mal", "ein drittes Mal"),
+        ],
+    );
+}
+
+#[test]
+fn roman_period_quotes_and_references() {
+    check(
+        "de",
+        &[
+            ("Ludwig XIV. war König", "Ludwig der Vierzehnte war König"),
+            ("Ludwig XIV., der König", "Ludwig der Vierzehnte, der König"),
+            (
+                "Das war Ludwig XIV. Danach",
+                "Das war Ludwig der Vierzehnte. Danach",
+            ),
+            (
+                "Er sagte „1965“.",
+                "Er sagte „neunzehnhundertfünfundsechzig“.",
+            ),
+            ("‚5‘", "‚fünf‘"),
+            ("Treffen 9:00", "Treffen neun Uhr"),
+            ("Johannes 3.16", "Johannes drei, sechzehn"),
+            ("Psalm 119:105", "Psalm hundertneunzehn, hundertfünf"),
+        ],
+    );
+    unchanged("de", &["Kapitel 3.16", "Ludwig XIV.Danach"]);
+}

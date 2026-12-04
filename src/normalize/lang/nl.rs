@@ -7,6 +7,78 @@ use n2words::FormKind;
 
 pub struct Dutch;
 
+/// The books of the Bible, for "Johannes 3:16".
+const BIBLE_BOOKS: &[&str] = &[
+    "Genesis",
+    "Exodus",
+    "Leviticus",
+    "Numeri",
+    "Deuteronomium",
+    "Jozua",
+    "Richteren",
+    "Rechters",
+    "Ruth",
+    "Samuël",
+    "Samuel",
+    "Koningen",
+    "Kronieken",
+    "Ezra",
+    "Nehemia",
+    "Ester",
+    "Esther",
+    "Job",
+    "Psalm",
+    "Psalmen",
+    "Spreuken",
+    "Prediker",
+    "Hooglied",
+    "Jesaja",
+    "Jeremia",
+    "Klaagliederen",
+    "Ezechiël",
+    "Ezechiel",
+    "Daniël",
+    "Daniel",
+    "Hosea",
+    "Joël",
+    "Amos",
+    "Obadja",
+    "Jona",
+    "Micha",
+    "Nahum",
+    "Habakuk",
+    "Sefanja",
+    "Zefanja",
+    "Haggai",
+    "Zacharia",
+    "Maleachi",
+    "Matteüs",
+    "Mattheüs",
+    "Markus",
+    "Lucas",
+    "Lukas",
+    "Johannes",
+    "Handelingen",
+    "Romeinen",
+    "Korintiërs",
+    "Korinthiërs",
+    "Galaten",
+    "Efeziërs",
+    "Filippenzen",
+    "Kolossenzen",
+    "Tessalonicenzen",
+    "Thessalonicenzen",
+    "Timoteüs",
+    "Timotheüs",
+    "Titus",
+    "Filemon",
+    "Hebreeën",
+    "Jakobus",
+    "Petrus",
+    "Judas",
+    "Openbaring",
+];
+
 static DATA: Data = Data {
     n2words: "nl",
     basic: false,
@@ -130,6 +202,7 @@ static DATA: Data = Data {
     number_word: "nummer",
     about: "ongeveer",
     section: ["paragraaf", "paragrafen"],
+    books: BIBLE_BOOKS,
     ..BASIC
 };
 
@@ -159,11 +232,18 @@ impl Language for Dutch {
         &DATA
     }
 
-    /// "twaalfhonderdvierendertig", "honderdeerste", "miljoenste".
+    /// "duizend tweehonderdvierendertig", "honderdeerste", "miljoenste". Only years say
+    /// "twaalfhonderd".
     fn spell(&self, kind: FormKind, digits: &str) -> Option<String> {
         let n: u64 = strip_zeros(digits).parse().ok()?;
         if n > DATA.max {
             return None;
+        }
+        if matches!(kind, FormKind::Cardinal) && (1100..=1999).contains(&n) {
+            return Some(format!(
+                "duizend {}",
+                self.spell(kind, &(n - 1000).to_string())?
+            ));
         }
         let words = join_hundreds(&n2words(DATA.n2words, kind, digits, &[])?);
         Some(match kind {

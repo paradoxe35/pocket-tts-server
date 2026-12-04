@@ -269,7 +269,6 @@ fn abbreviations() {
             ("Srta. Ruiz", "señorita Ruiz"),
             ("Dr. Pérez", "doctor Pérez"),
             ("Dra. Gil", "doctora Gil"),
-            ("D. Juan", "don Juan"),
             ("Dña. María", "doña María"),
             ("Dª María", "doña María"),
             ("n.º 5", "número cinco"),
@@ -300,6 +299,8 @@ fn abbreviations() {
             "Sr",
             "el sr. de",
             "J. D. Salinger",
+            "D. Juan",
+            "la vitamina D. Luego",
             "pág. cinco",
             "Dra",
             "nº",
@@ -368,4 +369,9 @@ fn numbers_agree_with_the_noun_after_them() {
             ("01 casas", "cero uno casas"),
         ],
     );
+}
+
+#[test]
+fn a_capitalized_word_before_a_time() {
+    check("es", &[("Reunión 9:00", "Reunión nueve")]);
 }

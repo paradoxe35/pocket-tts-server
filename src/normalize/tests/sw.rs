@@ -242,3 +242,17 @@ fn false_positives() {
         ],
     );
 }
+
+#[test]
+fn amounts_with_a_scale_and_references() {
+    check(
+        "sw",
+        &[
+            ("$1.5 milioni", "dola milioni moja nukta tano"),
+            ("$2 bilioni", "dola bilioni mbili"),
+            ("€5 elfu", "yuro elfu tano"),
+            ("Yohana 3:16", "Yohana tatu, kumi na sita"),
+        ],
+    );
+    unchanged("sw", &["Mkutano 9:00", "Saa 9:00"]);
+}

@@ -7,6 +7,74 @@ use n2words::FormKind;
 
 pub struct German;
 
+/// The books of the Bible, for "Johannes 3:16".
+const BIBLE_BOOKS: &[&str] = &[
+    "Mose",
+    "Genesis",
+    "Exodus",
+    "Levitikus",
+    "Numeri",
+    "Deuteronomium",
+    "Josua",
+    "Richter",
+    "Rut",
+    "Ruth",
+    "Samuel",
+    "Könige",
+    "Chronik",
+    "Esra",
+    "Nehemia",
+    "Ester",
+    "Esther",
+    "Hiob",
+    "Ijob",
+    "Psalm",
+    "Psalmen",
+    "Sprüche",
+    "Prediger",
+    "Kohelet",
+    "Hoheslied",
+    "Jesaja",
+    "Jeremia",
+    "Klagelieder",
+    "Hesekiel",
+    "Ezechiel",
+    "Daniel",
+    "Hosea",
+    "Joel",
+    "Amos",
+    "Obadja",
+    "Jona",
+    "Micha",
+    "Nahum",
+    "Habakuk",
+    "Zefanja",
+    "Zephanja",
+    "Haggai",
+    "Sacharja",
+    "Maleachi",
+    "Matthäus",
+    "Markus",
+    "Lukas",
+    "Johannes",
+    "Apostelgeschichte",
+    "Römer",
+    "Korinther",
+    "Galater",
+    "Epheser",
+    "Philipper",
+    "Kolosser",
+    "Thessalonicher",
+    "Timotheus",
+    "Titus",
+    "Philemon",
+    "Hebräer",
+    "Jakobus",
+    "Petrus",
+    "Judas",
+    "Offenbarung",
+];
+
 static DATA: Data = Data {
     n2words: "de",
     basic: false,
@@ -201,6 +269,8 @@ static DATA: Data = Data {
     number_word: "Nummer",
     about: "etwa",
     section: ["Paragraf", "Paragrafen"],
+    books: BIBLE_BOOKS,
+    roman_period: true,
     ..BASIC
 };
 
@@ -213,9 +283,10 @@ fn one_before_noun(spoken: &str) -> String {
     }
 }
 
-/// The ending of an ordinal before a noun after `previous`: weak "-n" after a dative or
-/// genitive article or contraction, none after "der", "die", "das", strong "-r" otherwise.
-fn ordinal_ending(previous: &str) -> &'static str {
+/// The ending of an ordinal before `noun` after `previous`: weak "-n" after a dative or
+/// genitive article or contraction, none after "der", "die", "das", and the strong ending of the
+/// noun's gender otherwise ("erster Platz", "fünfte Klasse", "drittes Mal").
+fn ordinal_ending(previous: &str, noun: &str) -> &'static str {
     match previous.to_lowercase().as_str() {
         "am" | "im" | "vom" | "zum" | "zur" | "beim" | "dem" | "den" | "des" | "seit" | "bis"
         | "ab" | "diesem" | "diesen" | "dieses" | "einem" | "einen" | "eines" | "einer"
@@ -223,7 +294,127 @@ fn ordinal_ending(previous: &str) -> &'static str {
         | "ihres" | "ihrer" | "unserem" | "unseren" | "meinem" | "meinen" => "n",
         "der" | "die" | "das" | "diese" | "dieser" | "jede" | "jeder" | "jedes" | "eine"
         | "seine" | "ihre" | "meine" | "unsere" => "",
-        _ => "r",
+        _ => match gender(noun) {
+            Gender::Masculine => "r",
+            Gender::Feminine => "",
+            Gender::Neuter => "s",
+        },
+    }
+}
+
+/// Feminine nouns that do not end in "-e", and nouns in "-e" that are not feminine.
+const FEMININE_NOUNS: &[&str] = &[
+    "Person",
+    "Frau",
+    "Tochter",
+    "Mutter",
+    "Schwester",
+    "Stadt",
+    "Nacht",
+    "Hand",
+    "Zahl",
+    "Uhr",
+    "Tür",
+    "Welt",
+    "Zeit",
+    "Art",
+    "Form",
+    "Firma",
+    "Kraft",
+    "Wand",
+    "Bank",
+    "Milliarde",
+    "Million",
+    "Mark",
+    "Kuh",
+    "Maus",
+    "Gans",
+    "Wahl",
+    "Tat",
+    "Fahrt",
+    "Arbeit",
+    "Antwort",
+    "Frage",
+    "Liga",
+    "Etage",
+    "Sinfonie",
+    "Symphonie",
+    "Chronik",
+];
+const NOT_FEMININE_IN_E: &[&str] = &[
+    "Junge",
+    "Name",
+    "Käse",
+    "Kollege",
+    "Kunde",
+    "Löwe",
+    "Affe",
+    "Auge",
+    "Ende",
+    "Erbe",
+    "Gebäude",
+    "Interesse",
+    "Gemüse",
+    "Glaube",
+    "Gedanke",
+    "Friede",
+    "Buchstabe",
+    "Wille",
+    "Same",
+    "Zeuge",
+    "Experte",
+    "Franzose",
+    "Hase",
+    "Bote",
+    "Neffe",
+    "Riese",
+    "Gebirge",
+    "Mose",
+];
+/// Neuter nouns among those an ordinal is written before ("5. Mal").
+const NEUTER_NOUNS: &[&str] = &[
+    "Jahrhundert",
+    "Jahrtausend",
+    "Jh",
+    "Jhd",
+    "Mal",
+    "Jahr",
+    "Jubiläum",
+    "Stockwerk",
+    "Kapitel",
+    "Buch",
+    "Kind",
+    "Haus",
+    "Auto",
+    "Mädchen",
+    "Stück",
+    "Land",
+    "Wort",
+    "Bild",
+    "Spiel",
+];
+
+#[derive(PartialEq)]
+enum Gender {
+    Masculine,
+    Feminine,
+    Neuter,
+}
+
+/// The gender of a noun, from short lists and the "-e", "-ung", "-heit", "-keit", "-schaft",
+/// "-ion" and "-tät" endings of feminine nouns; masculine otherwise.
+fn gender(noun: &str) -> Gender {
+    if NEUTER_NOUNS.contains(&noun) {
+        return Gender::Neuter;
+    }
+    let feminine_ending = ["ung", "heit", "keit", "schaft", "ion", "tät", "ei"]
+        .iter()
+        .any(|e| noun.ends_with(e))
+        || (noun.ends_with('e') && !NOT_FEMININE_IN_E.contains(&noun));
+    if FEMININE_NOUNS.contains(&noun) || feminine_ending {
+        Gender::Feminine
+    } else {
+        Gender::Masculine
     }
 }
 
@@ -258,10 +449,25 @@ impl Language for German {
         })
     }
 
-    /// "am fünfzehnten März", "der fünfzehnte März", "fünfzehnter März".
-    fn ordinal_before_noun(&self, digits: &str, previous: &str) -> Option<String> {
+    /// "am fünfzehnten März", "der fünfzehnte März", "fünfzehnter März", "fünfte Klasse".
+    fn ordinal_before_noun(&self, digits: &str, previous: &str, noun: &str) -> Option<String> {
         let base = self.ordinal(digits, false)?;
-        Some(format!("{base}{}", ordinal_ending(previous)))
+        Some(format!("{base}{}", ordinal_ending(previous, noun)))
+    }
+
+    /// "eine Person", "ein Mann", "ein Kind": "1" before a noun. Larger numbers do not agree.
+    fn integer_before_word(&self, digits: &str, next: &str, _: &str) -> Option<String> {
+        if digits != "1" || !next.chars().next().is_some_and(char::is_uppercase) {
+            return None;
+        }
+        Some(
+            if gender(next) == Gender::Feminine {
+                "eine"
+            } else {
+                "ein"
+            }
+            .into(),
+        )
     }
 
     fn percent(&self, spoken: &str) -> Option<String> {
@@ -334,7 +540,7 @@ impl Language for German {
 
     fn date(&self, day: u64, month: u64, year: &str, previous: &str) -> Option<String> {
         let name = self.month_name(month)?;
-        let day = self.ordinal_before_noun(&day.to_string(), previous)?;
+        let day = self.ordinal_before_noun(&day.to_string(), previous, name)?;
         Some(format!("{day} {name} {}", self.year(year)?))
     }
 

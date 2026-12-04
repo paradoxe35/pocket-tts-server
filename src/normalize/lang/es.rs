@@ -7,6 +7,67 @@ use n2words::FormKind;
 
 pub struct Spanish;
 
+/// The books of the Bible, for "Juan 3:16".
+const BIBLE_BOOKS: &[&str] = &[
+    "Génesis",
+    "Éxodo",
+    "Levítico",
+    "Números",
+    "Deuteronomio",
+    "Josué",
+    "Jueces",
+    "Rut",
+    "Samuel",
+    "Reyes",
+    "Crónicas",
+    "Esdras",
+    "Nehemías",
+    "Ester",
+    "Job",
+    "Salmo",
+    "Salmos",
+    "Proverbios",
+    "Eclesiastés",
+    "Cantares",
+    "Isaías",
+    "Jeremías",
+    "Lamentaciones",
+    "Ezequiel",
+    "Daniel",
+    "Oseas",
+    "Joel",
+    "Amós",
+    "Abdías",
+    "Jonás",
+    "Miqueas",
+    "Nahúm",
+    "Habacuc",
+    "Sofonías",
+    "Hageo",
+    "Zacarías",
+    "Malaquías",
+    "Mateo",
+    "Marcos",
+    "Lucas",
+    "Juan",
+    "Hechos",
+    "Romanos",
+    "Corintios",
+    "Gálatas",
+    "Efesios",
+    "Filipenses",
+    "Colosenses",
+    "Tesalonicenses",
+    "Timoteo",
+    "Tito",
+    "Filemón",
+    "Hebreos",
+    "Santiago",
+    "Pedro",
+    "Judas",
+    "Apocalipsis",
+];
+
 static DATA: Data = Data {
     n2words: "es",
     basic: false,
@@ -79,7 +140,7 @@ static DATA: Data = Data {
     abbreviations: abbreviations![
         "Srta." => "señorita" Title, "Sra." => "señora" Title, "Sr." => "señor" Title,
         "Dra." => "doctora" Title, "Dr." => "doctor" Title, "Dña." => "doña" Title,
-        "Dª" => "doña" Title, "D." => "don" Title, "Sta." => "santa" Title,
+        "Dª" => "doña" Title, "Sta." => "santa" Title,
         "Sto." => "santo" Title, "Uds." => "ustedes" Phrase, "Ud." => "usted" Phrase,
         "Avda." => "avenida" Phrase, "núm." => "número" Number, "n.º" => "número" Number,
         "nº" => "número" Number, "págs." => "páginas" Number, "pág." => "página" Number,
@@ -126,6 +187,7 @@ static DATA: Data = Data {
     number_word: "número",
     about: "aproximadamente",
     section: ["párrafo", "párrafos"],
+    books: BIBLE_BOOKS,
     ..BASIC
 };
 
@@ -492,7 +554,7 @@ impl Language for Spanish {
         Some(format!("{day} de {name} de {}", self.year(year)?))
     }
 
-    fn integer_before(&self, digits: &str, next: &str, _: &str) -> Option<String> {
+    fn integer_before_word(&self, digits: &str, next: &str, _: &str) -> Option<String> {
         let next = next.to_lowercase();
         if digits.len() > 1 && digits.starts_with('0') {
             return None;

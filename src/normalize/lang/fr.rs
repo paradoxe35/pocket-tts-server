@@ -127,6 +127,7 @@ static DATA: Data = Data {
     about: "environ",
     section: ["paragraphe", "paragraphes"],
     phone_pairs: true,
+    books: BIBLE_BOOKS,
     ..BASIC
 };
 
@@ -437,11 +438,6 @@ fn feminine_noun(word: &str) -> bool {
     FEMININE_NOUNS.contains(&word.to_lowercase().as_str())
 }
 
-/// Whether `word` names a book of the Bible, so that "Jean 3.16" is a chapter and verse.
-fn bible_book(word: &str) -> bool {
-    BIBLE_BOOKS.contains(&word)
-}
-
 /// Whether a spoken number is below two, after which French nouns stay singular ("1,5 mètre").
 fn below_two(spoken: &str) -> bool {
     ["zéro", "un"]
@@ -455,15 +451,11 @@ impl Language for French {
     }
 
     /// An integer read before the word `next`: "vingt et une personnes", "une heure".
-    fn integer_before_word(&self, digits: &str, next: &str) -> Option<String> {
+    fn integer_before_word(&self, digits: &str, next: &str, _: &str) -> Option<String> {
         if feminine_noun(next) && !(digits.len() > 1 && digits.starts_with('0')) {
             return self.cardinal_feminine(digits);
         }
-        self.integer(digits)
-    }
-
-    fn is_book(&self, word: &str) -> bool {
-        bible_book(word)
+        None
     }
 
     fn cardinal_feminine(&self, digits: &str) -> Option<String> {

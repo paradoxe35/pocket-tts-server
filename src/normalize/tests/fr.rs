@@ -657,3 +657,8 @@ fn sentence_ends_are_kept() {
         ],
     );
 }
+
+#[test]
+fn a_capitalized_word_before_a_time() {
+    check("fr", &[("Réunion 9:00", "Réunion neuf heures")]);
+}

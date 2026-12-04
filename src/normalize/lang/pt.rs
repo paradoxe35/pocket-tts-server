@@ -6,6 +6,75 @@ use crate::normalize::language::{BASIC, Currency, Data, Language, abbreviations,
 
 pub struct Portuguese;
 
+/// The books of the Bible, for "João 3:16".
+const BIBLE_BOOKS: &[&str] = &[
+    "Gênesis",
+    "Génesis",
+    "Êxodo",
+    "Levítico",
+    "Números",
+    "Deuteronômio",
+    "Deuteronómio",
+    "Josué",
+    "Juízes",
+    "Rute",
+    "Samuel",
+    "Reis",
+    "Crônicas",
+    "Crónicas",
+    "Esdras",
+    "Neemias",
+    "Ester",
+    "Jó",
+    "Salmo",
+    "Salmos",
+    "Provérbios",
+    "Eclesiastes",
+    "Cânticos",
+    "Cantares",
+    "Isaías",
+    "Jeremias",
+    "Lamentações",
+    "Ezequiel",
+    "Daniel",
+    "Oseias",
+    "Oséias",
+    "Joel",
+    "Amós",
+    "Obadias",
+    "Jonas",
+    "Miqueias",
+    "Miquéias",
+    "Naum",
+    "Habacuque",
+    "Sofonias",
+    "Ageu",
+    "Zacarias",
+    "Malaquias",
+    "Mateus",
+    "Marcos",
+    "Lucas",
+    "João",
+    "Atos",
+    "Actos",
+    "Romanos",
+    "Coríntios",
+    "Gálatas",
+    "Efésios",
+    "Filipenses",
+    "Colossenses",
+    "Tessalonicenses",
+    "Timóteo",
+    "Tito",
+    "Filemom",
+    "Filémon",
+    "Hebreus",
+    "Tiago",
+    "Pedro",
+    "Judas",
+    "Apocalipse",
+];
+
 static DATA: Data = Data {
     n2words: "pt-BR",
     basic: false,
@@ -118,6 +187,7 @@ static DATA: Data = Data {
     number_word: "número",
     about: "cerca de",
     section: ["parágrafo", "parágrafos"],
+    books: BIBLE_BOOKS,
     ..BASIC
 };
 
@@ -355,7 +425,7 @@ impl Language for Portuguese {
     }
 
     /// "uma casa", "duas pessoas", and "primeiro de janeiro" in Brazil.
-    fn integer_before(&self, digits: &str, next: &str, after: &str) -> Option<String> {
+    fn integer_before_word(&self, digits: &str, next: &str, after: &str) -> Option<String> {
         if digits == "1" && next == "de" && self.month(after).is_some() {
             return Some("primeiro".into());
         }

@@ -36,7 +36,7 @@ pub fn normalize<'a>(text: &'a str, language: &str) -> Cow<'a, str> {
     }
 }
 
-const OPENERS: [char; 7] = ['(', '"', '«', '“', '‘', '¿', '¡'];
+const OPENERS: [char; 9] = ['(', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
 const HYPHENS: [char; 2] = ['-', '–'];
 
 struct Match {
@@ -131,8 +131,8 @@ impl Scanner<'_> {
         };
         match c {
             c if c.is_whitespace() => true,
-            '!' | '?' | ')' | ']' | '}' | '"' | '»' | '”' | '…' => true,
-            '.' | ',' | ';' | ':' | '\'' | '’' => {
+            '!' | '?' | ')' | ']' | '}' | '"' | '»' | '”' | '“' | '…' => true,
+            '.' | ',' | ';' | ':' | '\'' | '’' | '‘' => {
                 !self.char(j + 1).is_some_and(|n| n.is_alphanumeric())
             }
             _ => false,
@@ -324,6 +324,14 @@ impl Scanner<'_> {
             return Match::new(start, self.lang.ordinal(&value.to_string(), false)?);
         }
         let spoken = self.lang.roman(value, &self.previous_word(i), letters)?;
+        // "Ludwig XIV. war", "Ludwig XIV., der": the period marks the numeral, not an end.
+        let marks_numeral = self.char(start) == Some('.')
+            && (self.char(start + 1) == Some(',')
+                || (self.char(start + 1).is_some_and(is_space)
+                    && self.char(start + 2).is_some_and(char::is_lowercase)));
+        if self.data.roman_period && marks_numeral {
+            return Match::new(start + 1, spoken);
+        }
         Match::new(start, spoken)
     }
 
@@ -570,14 +578,13 @@ impl Scanner<'_> {
         }
         let next = self.next_word(number.end);
         let after = self.next_word(number.end + 1 + next.chars().count());
-        if let Some(spoken) = self.lang.integer_before(int, &next, &after) {
+        if let Some(spoken) = self.lang.integer_before_word(int, &next, &after) {
             return Some(spoken);
         }
         if self.lang.reads_as_year(int) {
             return self.lang.year(int);
         }
-        self.lang
-            .integer_before_word(int, &self.next_word(number.end))
+        self.lang.integer(int)
     }
 
     fn degrees(&self, number: &Number, after: usize) -> Option<(usize, String)> {
@@ -636,9 +643,7 @@ impl Scanner<'_> {
                 let end = number.end + 1 + scale.chars().count();
                 if self.is_end(end) {
                     let plural = self.data.currency(currency)[1];
-                    let spoken = self
-                        .lang
-                        .amount_main(&format!("{} {scale}", self.read(&number)?), plural);
+                    let spoken = self.lang.amount_scale(&self.read(&number)?, &scale, plural);
                     return Match::new(end, spoken);
                 }
             }
@@ -668,7 +673,7 @@ impl Scanner<'_> {
             }
             let spoken = self
                 .lang
-                .ordinal_before_noun(&digits, &self.previous_word(i))?;
+                .ordinal_before_noun(&digits, &self.previous_word(i), &word)?;
             return Match::new(start + 1, spoken);
         }
         let suffix = self
@@ -741,13 +746,16 @@ impl Scanner<'_> {
             let end = j + 1 + minutes.len();
             let previous = self.previous_word(i);
             let is_reference = previous.chars().next().is_some_and(char::is_uppercase)
-                && !self.lang.is_time_word(&previous);
+                && !self.lang.is_time_word(&previous)
+                && (self.lang.is_book(&previous) || self.verse_like(&hours, &minutes, end));
             if is_reference {
                 return self.reference(&hours, &minutes, end);
             }
             return self.clock(&hours, &minutes, end, false);
         }
-        if self.char(j) == Some('.')
+        // "Jean 3.16" where a period is no decimal point.
+        if self.data.decimal != '.'
+            && self.char(j) == Some('.')
             && self.digit(j + 1)
             && self.lang.is_book(&self.previous_word(i))
         {
@@ -775,6 +783,22 @@ impl Scanner<'_> {
             }
         }
         None
+    }
+
+    /// Whether "3:5", "119:105" or "12:10-12" after a name can only be a chapter and verse: no
+    /// clock time, or a range whose end is no time.
+    fn verse_like(&self, chapter: &str, verse: &str, end: usize) -> bool {
+        let clock = chapter.parse::<u64>().is_ok_and(|h| h <= 24)
+            && verse.len() == 2
+            && verse.parse::<u64>().is_ok_and(|m| m <= 59);
+        if !clock {
+            return true;
+        }
+        if !self.char(end).is_some_and(|c| HYPHENS.contains(&c)) || !self.digit(end + 1) {
+            return false;
+        }
+        let last = end + 1 + self.digits_at(end + 1).len();
+        !matches!(self.char(last), Some(':' | 'h'))
     }
 
     fn reference(&self, chapter: &str, verse: &str, end: usize) -> Option<Match> {

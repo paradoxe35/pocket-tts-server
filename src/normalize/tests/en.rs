@@ -321,3 +321,18 @@ fn sentence_ends_are_kept() {
         ],
     );
 }
+
+#[test]
+fn a_capitalized_word_before_a_time() {
+    check(
+        "en",
+        &[
+            ("Meeting 9:00", "Meeting nine o'clock"),
+            ("Romans 8:28", "Romans eight, twenty-eight"),
+            ("Psalm 23:1-6", "Psalm twenty-three, one to six"),
+            ("Baruch 3:5", "Baruch three, five"),
+            ("Sirach 12:10-12", "Sirach twelve, ten to twelve"),
+            ("John 3.16 gallons", "John three point one six gallons"),
+        ],
+    );
+}

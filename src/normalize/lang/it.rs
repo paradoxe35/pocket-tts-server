@@ -7,6 +7,68 @@ use crate::normalize::language::{
 
 pub struct Italian;
 
+/// The books of the Bible, for "Giovanni 3:16".
+const BIBLE_BOOKS: &[&str] = &[
+    "Genesi",
+    "Esodo",
+    "Levitico",
+    "Numeri",
+    "Deuteronomio",
+    "Giosuè",
+    "Giudici",
+    "Rut",
+    "Samuele",
+    "Re",
+    "Cronache",
+    "Esdra",
+    "Neemia",
+    "Ester",
+    "Giobbe",
+    "Salmo",
+    "Salmi",
+    "Proverbi",
+    "Ecclesiaste",
+    "Qoèlet",
+    "Cantico",
+    "Isaia",
+    "Geremia",
+    "Lamentazioni",
+    "Ezechiele",
+    "Daniele",
+    "Osea",
+    "Gioele",
+    "Amos",
+    "Abdia",
+    "Giona",
+    "Michea",
+    "Naum",
+    "Abacuc",
+    "Sofonia",
+    "Aggeo",
+    "Zaccaria",
+    "Malachia",
+    "Matteo",
+    "Marco",
+    "Luca",
+    "Giovanni",
+    "Atti",
+    "Romani",
+    "Corinzi",
+    "Galati",
+    "Efesini",
+    "Filippesi",
+    "Colossesi",
+    "Tessalonicesi",
+    "Timoteo",
+    "Tito",
+    "Filemone",
+    "Ebrei",
+    "Giacomo",
+    "Pietro",
+    "Giuda",
+    "Apocalisse",
+];
+
 static DATA: Data = Data {
     n2words: "it",
     basic: false,
@@ -110,6 +172,7 @@ static DATA: Data = Data {
     number_word: "numero",
     about: "circa",
     section: ["paragrafo", "paragrafi"],
+    books: BIBLE_BOOKS,
     ..BASIC
 };
 
@@ -361,7 +424,7 @@ impl Language for Italian {
         Some(format!("{day} {name} {}", self.year(year)?))
     }
 
-    fn integer_before(&self, digits: &str, next: &str, _: &str) -> Option<String> {
+    fn integer_before_word(&self, digits: &str, next: &str, _: &str) -> Option<String> {
         let next = next.to_lowercase();
         if digits.len() > 1 && digits.starts_with('0') {
             return None;

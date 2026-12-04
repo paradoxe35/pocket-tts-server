@@ -95,6 +95,11 @@ pub struct Data {
     pub ordinal_period_nouns: &'static [&'static str],
     /// Suffixes that make an ordinal of a Roman numeral ("XIXe"), longest first.
     pub roman_suffixes: &'static [&'static str],
+    /// The period after a Roman numeral marks it as an ordinal ("Ludwig XIV. war"), and goes
+    /// before a comma or a lowercase word.
+    pub roman_period: bool,
+    /// Books whose chapter and verse follow them ("Jean 3:16", "Jean 3.16"), as written.
+    pub books: &'static [&'static str],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
     pub counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
@@ -150,6 +155,8 @@ pub const BASIC: Data = Data {
     ordinal_suffixes: &[],
     ordinal_period_nouns: &[],
     roman_suffixes: &[],
+    roman_period: false,
+    books: &[],
     counting_nouns: &[],
     century: "",
     abbreviations: &[],
@@ -259,9 +266,10 @@ pub trait Language: Sync {
         None
     }
 
-    /// An ordinal before a noun, declined after the word before it (German "am fünfzehnten").
-    fn ordinal_before_noun(&self, digits: &str, previous: &str) -> Option<String> {
-        let _ = previous;
+    /// An ordinal before the noun `noun`, declined after the word before it and the noun's gender
+    /// (German "am fünfzehnten", "fünfte Klasse").
+    fn ordinal_before_noun(&self, digits: &str, previous: &str, noun: &str) -> Option<String> {
+        let _ = (previous, noun);
         self.ordinal(digits, false)
     }
 
@@ -282,16 +290,9 @@ pub trait Language: Sync {
         }
     }
 
-    /// An integer read before the word `next`, for languages whose numbers agree with their noun
-    /// ("vingt et une personnes").
-    fn integer_before_word(&self, digits: &str, next: &str) -> Option<String> {
-        let _ = next;
-        self.integer(digits)
-    }
-
-    /// An integer before the words that follow it, agreeing with them ("una casa", "primeiro de
-    /// janeiro"); `None` reads it as usual.
-    fn integer_before(&self, digits: &str, next: &str, after: &str) -> Option<String> {
+    /// An integer before the word `next` and the word `after` it, agreeing with them ("vingt et
+    /// une personnes", "una casa", "eine Person", "primeiro de janeiro"); `None` reads it as usual.
+    fn integer_before_word(&self, digits: &str, next: &str, after: &str) -> Option<String> {
         let _ = (digits, next, after);
         None
     }
@@ -359,6 +360,11 @@ pub trait Language: Sync {
     /// The number and the currency: "forty-five dollars", "un million d'euros".
     fn amount_main(&self, number: &str, unit: &str) -> String {
         format!("{number} {unit}")
+    }
+
+    /// An amount with a scale word: "two point five million dollars", "dola milioni moja".
+    fn amount_scale(&self, number: &str, scale: &str, plural: &str) -> String {
+        self.amount_main(&format!("{number} {scale}"), plural)
     }
 
     /// The amount with its cents: "… and ninety-nine cents", "… cinquante".
@@ -449,11 +455,10 @@ pub trait Language: Sync {
         self.regnal(value)
     }
 
-    /// Whether `word` names a book whose chapter and verse may be written with a period
-    /// ("Jean 3.16"), where a period between digits is not a decimal point.
+    /// Whether `word` names a book whose chapter and verse follow it ("Jean 3:16"); a period
+    /// between its digits is then no decimal point ("Jean 3.16").
     fn is_book(&self, word: &str) -> bool {
-        let _ = word;
-        false
+        self.data().books.contains(&word)
     }
 
     fn is_time_word(&self, word: &str) -> bool {

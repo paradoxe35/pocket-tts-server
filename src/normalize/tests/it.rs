@@ -319,3 +319,8 @@ fn numbers_agree_with_the_noun_after_them() {
         ],
     );
 }
+
+#[test]
+fn a_capitalized_word_before_a_time() {
+    check("it", &[("Riunione 9:00", "Riunione nove")]);
+}

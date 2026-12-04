@@ -48,7 +48,9 @@ fn cardinals() {
             ("1001", "duizend één"),
             ("2000", "tweeduizend"),
             ("21000", "eenentwintigduizend"),
-            ("1.234", "twaalfhonderdvierendertig"),
+            ("1.234", "duizend tweehonderdvierendertig"),
+            ("1.100", "duizend honderd"),
+            ("1.999 mensen", "duizend negenhonderdnegenennegentig mensen"),
             ("1.000.000", "één miljoen"),
             ("2.500.000", "twee miljoen vijfhonderdduizend"),
             ("100 000 000", "honderd miljoen"),
@@ -68,7 +70,10 @@ fn decimals_and_percent() {
             ("3,14", "drie komma veertien"),
             ("0,05", "nul komma nul vijf"),
             ("2,50", "twee komma vijftig"),
-            ("1.234,56", "twaalfhonderdvierendertig komma zesenvijftig"),
+            (
+                "1.234,56",
+                "duizend tweehonderdvierendertig komma zesenvijftig",
+            ),
             ("25 %", "vijfentwintig procent"),
             ("3,5%", "drie komma vijf procent"),
             ("10-20 %", "tien tot twintig procent"),
@@ -290,4 +295,9 @@ fn sentence_ends_are_kept() {
             "De 19e eeuw. De 20ste eeuw.",
         ],
     );
+}
+
+#[test]
+fn a_capitalized_word_before_a_time() {
+    check("nl", &[("Vergadering 9:00", "Vergadering negen uur")]);
 }

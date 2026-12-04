@@ -354,3 +354,8 @@ fn first_of_the_month_and_reais() {
     check("pt", &[("1 de dezembrox", "um de dezembrox")]);
     unchanged("pt", &["R$", "R$x", "R$ 10x"]);
 }
+
+#[test]
+fn a_capitalized_word_before_a_time() {
+    check("pt", &[("Reunião 9:00", "Reunião nove")]);
+}

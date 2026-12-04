@@ -14,6 +14,66 @@ use n2words::FormKind;
 
 pub struct Swahili;
 
+/// The books of the Bible, for "Yohana 3:16".
+const BIBLE_BOOKS: &[&str] = &[
+    "Mwanzo",
+    "Kutoka",
+    "Walawi",
+    "Hesabu",
+    "Kumbukumbu",
+    "Yoshua",
+    "Waamuzi",
+    "Ruthu",
+    "Samweli",
+    "Wafalme",
+    "Nyakati",
+    "Ezra",
+    "Nehemia",
+    "Esta",
+    "Ayubu",
+    "Zaburi",
+    "Mithali",
+    "Mhubiri",
+    "Wimbo",
+    "Isaya",
+    "Yeremia",
+    "Maombolezo",
+    "Ezekieli",
+    "Danieli",
+    "Hosea",
+    "Yoeli",
+    "Amosi",
+    "Obadia",
+    "Yona",
+    "Mika",
+    "Nahumu",
+    "Habakuki",
+    "Sefania",
+    "Hagai",
+    "Zekaria",
+    "Malaki",
+    "Mathayo",
+    "Marko",
+    "Luka",
+    "Yohana",
+    "Matendo",
+    "Warumi",
+    "Wakorintho",
+    "Wagalatia",
+    "Waefeso",
+    "Wafilipi",
+    "Wakolosai",
+    "Wathesalonike",
+    "Timotheo",
+    "Tito",
+    "Filemoni",
+    "Waebrania",
+    "Yakobo",
+    "Petro",
+    "Yuda",
+    "Ufunuo",
+];
+
 static DATA: Data = Data {
     basic: false,
     point: "nukta",
@@ -67,6 +127,8 @@ static DATA: Data = Data {
     ],
     and: "na",
     number_word: "namba",
+    books: BIBLE_BOOKS,
+    scales: &["elfu", "milioni", "bilioni"],
     ..BASIC
 };
 
@@ -144,6 +206,11 @@ pub fn cardinal(n: u64) -> Option<String> {
 impl Language for Swahili {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// The currency, the scale, then the number: "dola milioni moja nukta tano".
+    fn amount_scale(&self, number: &str, scale: &str, plural: &str) -> String {
+        format!("{plural} {scale} {number}")
     }
 
     fn spell(&self, kind: FormKind, digits: &str) -> Option<String> {
