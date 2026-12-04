@@ -419,7 +419,7 @@ impl Tts {
     /// language when `normalize` is set, then IPA for Africa TTS.
     pub fn front_end(&self, spec: &ModelSpec, text: &str, normalize: bool) -> Result<String> {
         let text = if normalize {
-            crate::normalize::normalize(text, &spec.language)
+            tts_normalize::normalize(text, &spec.language)
         } else {
             std::borrow::Cow::Borrowed(text)
         };

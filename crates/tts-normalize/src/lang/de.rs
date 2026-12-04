@@ -1,11 +1,9 @@
 //! German.
 
-use crate::normalize::language::{
-    BASIC, Currency, Data, Language, abbreviations, n2words, strip_zeros,
-};
+use crate::language::{BASIC, Currency, Data, Language, abbreviations, n2words, strip_zeros};
 use n2words::FormKind;
 
-pub struct German;
+pub(crate) struct German;
 
 /// The books of the Bible, for "Johannes 3:16".
 const BIBLE_BOOKS: &[&str] = &[

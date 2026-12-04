@@ -1,5 +1,9 @@
-//! The shared test harness. Each language has a file of table-driven tests built on `check`
-//! (what a text becomes), `unchanged` (false-positive guards) and `keeps_sentences`.
+//! The table tests and their harness. Each language has a file of table-driven tests built on
+//! `check` (what a text becomes), `unchanged` (false-positive guards) and `keeps_sentences`.
+//!
+//! With `TTS_NORMALIZE_CORPUS=<file>`, every text these tests normalize is written to that file
+//! as a JSON line `{"language", "input", "output"}`: the corpus that the WebAssembly parity test
+//! replays (`crates/tts-normalize-wasm/tests/parity.test.mjs`).
 
 mod am;
 mod de;
@@ -14,8 +18,28 @@ mod sw;
 mod ti;
 mod yo;
 
-use super::normalize;
 use std::borrow::Cow;
+use std::fs::File;
+use std::io::Write;
+use std::sync::{Mutex, OnceLock};
+use tts_normalize::{SupportLevel, support_level, supported_languages};
+
+/// `tts_normalize::normalize`, recording each text in the corpus when one is asked for.
+fn normalize<'a>(text: &'a str, language: &str) -> Cow<'a, str> {
+    static CORPUS: OnceLock<Option<Mutex<File>>> = OnceLock::new();
+    let output = tts_normalize::normalize(text, language);
+    let corpus = CORPUS.get_or_init(|| {
+        let path = std::env::var_os("TTS_NORMALIZE_CORPUS")?;
+        let file = File::create(&path);
+        Some(Mutex::new(file.expect("cannot open TTS_NORMALIZE_CORPUS")))
+    });
+    if let Some(corpus) = corpus {
+        let record = serde_json::json!({"language": language, "input": text, "output": output});
+        let line = format!("{record}\n");
+        corpus.lock().unwrap().write_all(line.as_bytes()).unwrap();
+    }
+    output
+}
 
 /// Asserts that each input normalizes to its expected text, and reports every mismatch at once.
 pub fn check(language: &str, cases: &[(&str, &str)]) {
@@ -95,8 +119,39 @@ fn language_codes_are_matched_on_their_base() {
         check(language, &[("1965", "mille neuf cent soixante-cinq")]);
     }
     check("swh", &[("25%", "asilimia ishirini na tano")]);
-    assert!(super::lang::get("en").is_some() && super::lang::get("amh").is_some());
-    assert!(super::lang::get("zu").is_none());
+    assert!(support_level("en").is_some() && support_level("amh").is_some());
+    assert!(support_level("zu").is_none());
+}
+
+#[test]
+fn supported_languages_and_their_support() {
+    assert_eq!(
+        supported_languages(),
+        [
+            "en", "fr", "de", "es", "it", "pt", "nl", "sw", "am", "ha", "yo", "ti"
+        ]
+    );
+    for language in ["en", "fr-FR", "DE", "es_MX", "it", "pt-BR", "nl"] {
+        assert_eq!(
+            support_level(language),
+            Some(SupportLevel::Full),
+            "{language}"
+        );
+    }
+    for language in [
+        "sw", "swh", "am", "amh", "ha", "hau", "yo", "yor", "ti", "tir",
+    ] {
+        assert_eq!(
+            support_level(language),
+            Some(SupportLevel::Partial),
+            "{language}"
+        );
+    }
+    for language in ["ja", "zu", "xx", "", "-fr", "fra"] {
+        assert_eq!(support_level(language), None, "{language}");
+    }
+    assert_eq!(SupportLevel::Full.as_str(), "full");
+    assert_eq!(SupportLevel::Partial.as_str(), "partial");
 }
 
 #[test]
@@ -104,7 +159,7 @@ fn text_without_patterns_is_borrowed() {
     unchanged("en", &["", " ", "Hello world.", "No numbers here!"]);
 }
 
-/// `cargo test --release -- --ignored --nocapture normalize_speed`
+/// `cargo test -p tts-normalize --release -- --ignored --nocapture normalize_speed`
 #[test]
 #[ignore]
 fn normalize_speed() {

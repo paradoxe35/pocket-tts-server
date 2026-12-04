@@ -1,8 +1,8 @@
 //! English: the reference language.
 
-use crate::normalize::language::{BASIC, Data, Language, abbreviations, strip_zeros};
+use crate::language::{BASIC, Data, Language, abbreviations, strip_zeros};
 
-pub struct English;
+pub(crate) struct English;
 
 /// The books of the Bible, for "John 3:16".
 const BIBLE_BOOKS: &[&str] = &[

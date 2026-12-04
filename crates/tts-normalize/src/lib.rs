@@ -1,24 +1,38 @@
-//! Text normalization: numbers, dates, times, amounts and abbreviations written out as words in
-//! the model's language, since Pocket TTS reads text as written ("1965", "12h30", "2,5 %").
+//! Text normalization for text-to-speech: numbers, dates, times, amounts and abbreviations
+//! written out as words in the text's language, since a TTS model reads text as written ("1965",
+//! "12h30", "2,5 %").
 //!
 //! It only rewrites what it recognizes, and leaves any token it is unsure of exactly as written:
 //! a pattern that does not end on a word boundary ("v1.2.3", "COVID-19", "x86_64", URLs) or that
 //! is ambiguous (an English date such as 03/04/2024) is copied unchanged. It never adds or removes
 //! a sentence end: words replace digits, and the period of an abbreviation that ends a sentence
 //! ("etc.") stays.
+//!
+//! ```
+//! assert_eq!(
+//!     tts_normalize::normalize("Le 25 juillet 1965, à 12h30.", "fr"),
+//!     "Le vingt-cinq juillet mille neuf cent soixante-cinq, à douze heures trente."
+//! );
+//! assert_eq!(tts_normalize::normalize("Hello world.", "en"), "Hello world.");
+//! ```
+
+#![warn(missing_docs, unreachable_pub)]
 
 mod lang;
 mod language;
-#[cfg(test)]
-mod tests;
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
 
 use language::{AbbreviationKind, Currency, Data, Language, UNIT_SYMBOLS};
 use std::borrow::Cow;
 
-/// The text with its numbers, dates, times, amounts and abbreviations as words; unchanged for
-/// languages without a normalizer.
+/// The text with its numbers, dates, times, amounts and abbreviations as words in `language`, a
+/// code matched on its base (`"fr"`, `"fr-FR"`, `"FR"`, `"swh"`). The text is borrowed back when
+/// nothing changes, which includes every language without a normalizer.
 pub fn normalize<'a>(text: &'a str, language: &str) -> Cow<'a, str> {
-    let Some(lang) = lang::get(language) else {
+    let Some(lang) = lang::get(language).map(|entry| entry.language) else {
         return Cow::Borrowed(text);
     };
     let chars: Vec<char> = text.chars().collect();
@@ -33,6 +47,39 @@ pub fn normalize<'a>(text: &'a str, language: &str) -> Cow<'a, str> {
         Cow::Borrowed(text)
     } else {
         Cow::Owned(scanner.out)
+    }
+}
+
+/// The ISO 639-1 codes of the languages with a normalizer, those with full support first:
+/// `en`, `fr`, `de`, `es`, `it`, `pt`, `nl`, then `sw`, `am`, `ha`, `yo`, `ti`. [`normalize`]
+/// also takes their ISO 639-3 codes (`swh`, `amh`, `hau`, `yor`, `tir`) and regional variants.
+pub fn supported_languages() -> &'static [&'static str] {
+    &lang::CODES
+}
+
+/// How much of a language the normalizer reads, or `None` when it leaves its text as written.
+pub fn support_level(language: &str) -> Option<SupportLevel> {
+    lang::get(language).map(|entry| entry.level)
+}
+
+/// How much of a language [`normalize`] reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SupportLevel {
+    /// Numbers, decimals, percentages, ordinals, years, dates, times, amounts, units, ranges,
+    /// symbols, Roman numerals, Bible references and abbreviations.
+    Full,
+    /// Some of those: numbers, decimals and percentages, and more for Swahili (amounts, units,
+    /// dates, ranges, abbreviations). The rest stays as written.
+    Partial,
+}
+
+impl SupportLevel {
+    /// `"full"` or `"partial"`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Partial => "partial",
+        }
     }
 }
 

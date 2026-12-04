@@ -1,10 +1,10 @@
 //! French.
 
-use crate::normalize::language::{
+use crate::language::{
     BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
 };
 
-pub struct French;
+pub(crate) struct French;
 
 static DATA: Data = Data {
     n2words: "fr",

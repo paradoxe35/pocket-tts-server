@@ -6,6 +6,7 @@ COPY Cargo.toml Cargo.lock build.rs ./
 COPY configs configs
 COPY third_party third_party
 COPY src src
+COPY crates crates
 COPY web web
 # x86: a build for AVX2 CPUs (x86-64-v3) and one for older ones; the entrypoint picks at start.
 RUN --mount=type=cache,target=/usr/local/cargo/registry \

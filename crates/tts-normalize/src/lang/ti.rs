@@ -2,10 +2,10 @@
 //! point, the decimals digit by digit) and percentages ("ሚእታዊት"). "ሓደ" (one) is the masculine
 //! form, the one compounds use; a feminine noun after a lone "1" would need "ሓንቲ".
 
-use crate::normalize::language::{BASIC, Data, Language, strip_zeros};
+use crate::language::{BASIC, Data, Language, strip_zeros};
 use n2words::FormKind;
 
-pub struct Tigrinya;
+pub(crate) struct Tigrinya;
 
 static DATA: Data = Data {
     point: "ነጥቢ",
@@ -80,7 +80,7 @@ fn join(parts: Vec<String>) -> String {
 /// 25,000 "ዕስራን ሓሙሽተን ሽሕ". Source: F. Gaim and I. Tesfamariam, "Tigrinya Number
 /// Verbalization: Rules, Algorithm, and Implementation", https://arxiv.org/abs/2601.03403 (2026),
 /// whose 7,894,321 is "ሸውዓተ ሚልዮንን ሸሞንተ ሚእትን ቴስዓን ኣርባዕተን ሽሕን ሰለስተ ሚእትን ዕስራን ሓደን".
-pub fn cardinal(n: u64) -> Option<String> {
+pub(crate) fn cardinal(n: u64) -> Option<String> {
     if n == 0 {
         return Some(UNITS[0].into());
     }

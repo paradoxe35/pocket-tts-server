@@ -2,10 +2,10 @@
 //! 25 parts in a hundred). n2words orders Hausa thousands wrongly ("biyu dubu"), so the numbers are
 //! spelled here.
 
-use crate::normalize::language::{BASIC, Data, Language, strip_zeros};
+use crate::language::{BASIC, Data, Language, strip_zeros};
 use n2words::FormKind;
 
-pub struct Hausa;
+pub(crate) struct Hausa;
 
 static DATA: Data = Data {
     point: "digo",
@@ -52,7 +52,7 @@ fn below_thousand(n: u64) -> Vec<String> {
 /// https://omniglot.com/language/numbers/hausa.htm. 90 is "casa'in", the headword of Wiktionary
 /// (https://en.wiktionary.org/wiki/casa%27in, Standard Kano Hausa), whose alternative form is the
 /// older loan "tis'in" that languagesandnumbers lists.
-pub fn cardinal(n: u64) -> Option<String> {
+pub(crate) fn cardinal(n: u64) -> Option<String> {
     if n == 0 {
         return Some(UNITS[0].into());
     }

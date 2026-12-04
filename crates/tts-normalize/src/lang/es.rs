@@ -1,11 +1,11 @@
 //! Spanish.
 
-use crate::normalize::language::{
+use crate::language::{
     BASIC, Currency, Data, Language, abbreviations, n2words, replace_last_word, strip_zeros,
 };
 use n2words::FormKind;
 
-pub struct Spanish;
+pub(crate) struct Spanish;
 
 /// The books of the Bible, for "Juan 3:16".
 const BIBLE_BOOKS: &[&str] = &[
@@ -401,7 +401,7 @@ const FEMININE_NAMES: &[&str] = &[
 
 /// A Roman numeral after a name: two letters or more, or one after a ruler's name; 39 at most.
 /// `Some(feminine)` when it is regnal.
-pub fn regnal_gender(
+pub(crate) fn regnal_gender(
     value: u64,
     previous: &str,
     letters: usize,
@@ -417,7 +417,7 @@ pub fn regnal_gender(
 }
 
 /// An amount with "0,50 €" read as cents alone and the minor unit named after the cents.
-pub fn amount(
+pub(crate) fn amount(
     lang: &(impl Language + ?Sized),
     currency: Currency,
     int: &str,

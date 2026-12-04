@@ -45,6 +45,39 @@ jobs:
           name: binary${{ matrix.suffix }}
           path: pocket-tts-server-*.tar.gz*
 
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/binaryen
+      - name: Build
+        run: crates/tts-normalize-wasm/build.sh
+      - name: Test in Node, with parity on the table tests
+        run: |
+          TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl cargo test --locked -p tts-normalize --test tables
+          TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/
+      - name: Package
+        run: |
+          version=$(cat target/tts-normalize-wasm/VERSION)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "VERSION $version does not match the tag $GITHUB_REF_NAME"; exit 1
+          fi
+          name=tts-normalize-wasm-$version
+          cp -r target/tts-normalize-wasm "$name"
+          tar czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: tts-normalize-wasm-*.tar.gz*
+
   image:
     strategy:
       matrix:
@@ -108,7 +141,7 @@ jobs:
       - run: docker buildx imagetools inspect ${{ env.IMAGE }}:latest
 
   release:
-    needs: [binaries, manifest]
+    needs: [binaries, wasm, manifest]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -116,7 +149,12 @@ jobs:
         with:
           pattern: binary*
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm
       - uses: softprops/action-gh-release@v2
         with:
           body_path: .github/release-notes.md
-          files: pocket-tts-server-*.tar.gz*
+          files: |
+            pocket-tts-server-*.tar.gz*
+            tts-normalize-wasm-*.tar.gz*

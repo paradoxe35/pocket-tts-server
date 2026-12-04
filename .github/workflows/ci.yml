@@ -20,6 +20,34 @@ jobs:
       - name: Format
         run: cargo fmt --check
       - name: Lint
-        run: cargo clippy --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
-        run: cargo test --locked
+        run: cargo test --workspace --locked
+
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/binaryen
+      - name: Lint
+        run: cargo clippy -p tts-normalize-wasm --target wasm32-unknown-unknown --locked -- -D warnings
+      - name: Corpus of the table tests
+        run: TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl cargo test --locked -p tts-normalize --test tables
+      - name: Build
+        run: crates/tts-normalize-wasm/build.sh
+      - name: Test in Node, with parity on the corpus
+        run: TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/
+      - name: Latency
+        run: node crates/tts-normalize-wasm/bench.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tts-normalize-wasm
+          path: target/tts-normalize-wasm

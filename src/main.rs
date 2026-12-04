@@ -6,7 +6,6 @@ mod download;
 mod encode;
 mod engine;
 mod g2p;
-mod normalize;
 mod resources;
 mod settings;
 mod stretch;

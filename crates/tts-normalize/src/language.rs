@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AbbreviationKind {
+pub(crate) enum AbbreviationKind {
     /// Before a capitalized name: "Mr. Smith". The period goes.
     Title,
     /// Before a number: "No. 10".
@@ -18,27 +18,27 @@ pub enum AbbreviationKind {
     PhraseEnd,
 }
 
-pub struct Abbreviation {
-    pub written: &'static str,
-    pub spoken: &'static str,
-    pub kind: AbbreviationKind,
+pub(crate) struct Abbreviation {
+    pub(crate) written: &'static str,
+    pub(crate) spoken: &'static str,
+    pub(crate) kind: AbbreviationKind,
 }
 
 /// A list of abbreviations: `abbreviations!["Mr." => "Mister" Title, ...]`. Put the longer of two
 /// abbreviations that start alike first ("Mrs." before "Mr").
 macro_rules! abbreviations {
     ($($written:literal => $spoken:literal $kind:ident),* $(,)?) => {
-        &[$($crate::normalize::language::Abbreviation {
+        &[$($crate::language::Abbreviation {
             written: $written,
             spoken: $spoken,
-            kind: $crate::normalize::language::AbbreviationKind::$kind,
+            kind: $crate::language::AbbreviationKind::$kind,
         }),*]
     };
 }
 pub(crate) use abbreviations;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Currency {
+pub(crate) enum Currency {
     Euro,
     Dollar,
     Pound,
@@ -48,92 +48,92 @@ pub enum Currency {
 }
 
 /// The units read after a number, longest first; `Data::units` follows this order.
-pub const UNIT_SYMBOLS: [&str; 13] = [
+pub(crate) const UNIT_SYMBOLS: [&str; 13] = [
     "km/h", "m/s", "km²", "m²", "km", "cm", "mm", "mg", "ml", "kg", "m", "g", "l",
 ];
 
 /// The table of a language. An empty word or list turns its pattern off: the text stays as written.
-pub struct Data {
+pub(crate) struct Data {
     /// The `n2words` language that spells numbers (`"en"`, `"pt-BR"`), or empty.
-    pub n2words: &'static str,
+    pub(crate) n2words: &'static str,
     /// The largest number spelled out; larger ones stay digits.
-    pub max: u64,
+    pub(crate) max: u64,
     /// Only numbers, decimals and percentages: no dates, times, amounts, units or symbols.
-    pub basic: bool,
+    pub(crate) basic: bool,
 
-    pub decimal: char,
+    pub(crate) decimal: char,
     /// Thousands separators, spaces included where the language groups digits with spaces.
-    pub groups: &'static [char],
+    pub(crate) groups: &'static [char],
     /// The decimal point word ("point", "virgule").
-    pub point: &'static str,
+    pub(crate) point: &'static str,
     /// Decimals read digit by digit ("three point one four") rather than as a number.
-    pub fraction_by_digit: bool,
-    pub minus: &'static str,
+    pub(crate) fraction_by_digit: bool,
+    pub(crate) minus: &'static str,
     /// The word of a range: "1-20" is "1 to 20".
-    pub to: &'static str,
-    pub percent: &'static str,
+    pub(crate) to: &'static str,
+    pub(crate) percent: &'static str,
 
-    pub months: [&'static str; 12],
-    pub months_case_sensitive: bool,
+    pub(crate) months: [&'static str; 12],
+    pub(crate) months_case_sensitive: bool,
     /// Dates written day first (15/03/2024); otherwise only unambiguous dates are read.
-    pub day_first: bool,
+    pub(crate) day_first: bool,
     /// A day next to a month name is an ordinal: "July 4" is "July fourth".
-    pub day_ordinal: bool,
+    pub(crate) day_ordinal: bool,
     /// How "1" before a month name is read ("premier mai"), or empty.
-    pub first_of_month: &'static str,
+    pub(crate) first_of_month: &'static str,
 
     /// Words before "3:16" that make it a time rather than a chapter and verse (lowercase).
-    pub time_words: &'static [&'static str],
+    pub(crate) time_words: &'static [&'static str],
     /// The "12h30" notation.
-    pub hours_word: bool,
+    pub(crate) hours_word: bool,
     /// The word that may follow a time and belongs to it ("12:30 Uhr").
-    pub hour_word_after: &'static str,
+    pub(crate) hour_word_after: &'static str,
 
     /// Suffixes that make an ordinal of the digits before them ("1st", "2e"), longest first.
-    pub ordinal_suffixes: &'static [&'static str],
+    pub(crate) ordinal_suffixes: &'static [&'static str],
     /// German ordinals: "25." before these words or a month name.
-    pub ordinal_period_nouns: &'static [&'static str],
+    pub(crate) ordinal_period_nouns: &'static [&'static str],
     /// Suffixes that make an ordinal of a Roman numeral ("XIXe"), longest first.
-    pub roman_suffixes: &'static [&'static str],
+    pub(crate) roman_suffixes: &'static [&'static str],
     /// The period after a Roman numeral marks it as an ordinal ("Ludwig XIV. war"), and goes
     /// before a comma or a lowercase word.
-    pub roman_period: bool,
+    pub(crate) roman_period: bool,
     /// Books whose chapter and verse follow them ("Jean 3:16", "Jean 3.16"), as written.
-    pub books: &'static [&'static str],
+    pub(crate) books: &'static [&'static str],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
-    pub counting_nouns: &'static [&'static str],
+    pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
-    pub century: &'static str,
+    pub(crate) century: &'static str,
 
-    pub abbreviations: &'static [Abbreviation],
+    pub(crate) abbreviations: &'static [Abbreviation],
 
     /// Singular, plural, minor unit singular and plural, for euro, dollar, pound and CFA franc.
-    pub currencies: [[&'static str; 4]; 4],
+    pub(crate) currencies: [[&'static str; 4]; 4],
     /// The same for the Brazilian real ("R$"), or empty.
-    pub real: [&'static str; 4],
+    pub(crate) real: [&'static str; 4],
     /// Words after an amount that multiply it: "$1.5 million".
-    pub scales: &'static [&'static str],
-    pub degrees: [&'static str; 2],
+    pub(crate) scales: &'static [&'static str],
+    pub(crate) degrees: [&'static str; 2],
     /// "25°" alone is degrees (elsewhere "1°" may be an ordinal).
-    pub bare_degrees: bool,
+    pub(crate) bare_degrees: bool,
     /// Singular and plural of the units of `UNIT_SYMBOLS`.
-    pub units: [[&'static str; 2]; 13],
+    pub(crate) units: [[&'static str; 2]; 13],
     /// 1/2, 1/3, 2/3, 1/4 and 3/4.
-    pub fractions: [&'static str; 5],
+    pub(crate) fractions: [&'static str; 5],
 
     /// The words for "&", "+" and "=" between numbers, "#1", "~50", and "§ 53" / "§ 53-55".
-    pub and: &'static str,
-    pub plus: &'static str,
-    pub equals: &'static str,
-    pub number_word: &'static str,
-    pub about: &'static str,
-    pub section: [&'static str; 2],
+    pub(crate) and: &'static str,
+    pub(crate) plus: &'static str,
+    pub(crate) equals: &'static str,
+    pub(crate) number_word: &'static str,
+    pub(crate) about: &'static str,
+    pub(crate) section: [&'static str; 2],
     /// Phone numbers read by pairs ("zéro six, douze") rather than digit by digit.
-    pub phone_pairs: bool,
+    pub(crate) phone_pairs: bool,
 }
 
 /// A language that only reads numbers: start from this and fill what is known.
-pub const BASIC: Data = Data {
+pub(crate) const BASIC: Data = Data {
     n2words: "",
     max: 999_999_999_999,
     basic: true,
@@ -178,7 +178,7 @@ pub const BASIC: Data = Data {
 
 impl Data {
     /// Singular, plural, minor unit singular and plural of a currency.
-    pub fn currency(&self, currency: Currency) -> [&'static str; 4] {
+    pub(crate) fn currency(&self, currency: Currency) -> [&'static str; 4] {
         match currency {
             Currency::Real => self.real,
             other => self.currencies[other as usize],
@@ -186,13 +186,13 @@ impl Data {
     }
 }
 
-pub fn strip_zeros(digits: &str) -> &str {
+pub(crate) fn strip_zeros(digits: &str) -> &str {
     let trimmed = digits.trim_start_matches('0');
     if trimmed.is_empty() { "0" } else { trimmed }
 }
 
 /// `text` with its last word `from` replaced by `to` ("vingt et un" → "vingt et une").
-pub fn replace_last_word(text: &str, from: &str, to: &str) -> String {
+pub(crate) fn replace_last_word(text: &str, from: &str, to: &str) -> String {
     match text.strip_suffix(from) {
         Some(head) if head.is_empty() || head.ends_with([' ', '-']) => format!("{head}{to}"),
         _ => text.to_string(),
@@ -200,7 +200,7 @@ pub fn replace_last_word(text: &str, from: &str, to: &str) -> String {
 }
 
 /// Spells `digits` with the `n2words` language `code`.
-pub fn n2words(
+pub(crate) fn n2words(
     code: &str,
     kind: FormKind,
     digits: &str,
@@ -217,7 +217,7 @@ pub fn n2words(
     language.convert(kind, strip_zeros(digits), options).ok()
 }
 
-pub trait Language: Sync {
+pub(crate) trait Language: Sync {
     fn data(&self) -> &'static Data;
 
     /// Spells a number; `digits` has no separators. The default uses `n2words`.

@@ -1,10 +1,10 @@
 //! Portuguese, spelled the Brazilian way (`dezesseis`, `dezenove`).
 
-use crate::normalize::lang::es::{amount, regnal_gender};
-use crate::normalize::lang::it::feminine_ordinal;
-use crate::normalize::language::{BASIC, Currency, Data, Language, abbreviations, strip_zeros};
+use crate::lang::es::{amount, regnal_gender};
+use crate::lang::it::feminine_ordinal;
+use crate::language::{BASIC, Currency, Data, Language, abbreviations, strip_zeros};
 
-pub struct Portuguese;
+pub(crate) struct Portuguese;
 
 /// The books of the Bible, for "João 3:16".
 const BIBLE_BOOKS: &[&str] = &[

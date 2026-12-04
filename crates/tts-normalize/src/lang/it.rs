@@ -1,11 +1,11 @@
 //! Italian.
 
-use crate::normalize::lang::es::{amount, regnal_gender};
-use crate::normalize::language::{
+use crate::lang::es::{amount, regnal_gender};
+use crate::language::{
     BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
 };
 
-pub struct Italian;
+pub(crate) struct Italian;
 
 /// The books of the Bible, for "Giovanni 3:16".
 const BIBLE_BOOKS: &[&str] = &[
@@ -177,7 +177,7 @@ static DATA: Data = Data {
 };
 
 /// "primo" → "prima", "ventunesimo" → "ventunesima".
-pub fn feminine_ordinal(masculine: &str) -> String {
+pub(crate) fn feminine_ordinal(masculine: &str) -> String {
     masculine
         .split(' ')
         .map(|w| match w.strip_suffix('o') {

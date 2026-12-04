@@ -275,7 +275,7 @@ that cannot be a time ("Baruch 3:5", "Psalm 119:105"); a capitalized word before
 otherwise reads as a time. It never adds or removes a sentence end.
 
 **Sources.** Number words come from [`n2words`](https://crates.io/crates/n2words) where they are
-right, and are spelled in the server where they are not: Swahili after
+right, and are spelled by the normalizer where they are not: Swahili after
 [Wikiversity](https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time),
 [elon.io](https://elon.io/grammar/swahili/numbers/hundreds-thousands-millions) and the
 [Rwanda Education Board's course](https://elearning.reb.rw/mod/resource/view.php?id=6832);
@@ -284,7 +284,11 @@ Hausa after [omniglot](https://omniglot.com/language/numbers/hausa.htm) and
 Yoruba after [Wikipedia](https://en.wikipedia.org/wiki/Yoruba_numerals); Amharic after
 [languagesandnumbers.com](https://www.languagesandnumbers.com/how-to-count-in-amharic/en/amh/);
 Tigrinya after Gaim and Tesfamariam, [*Tigrinya Number Verbalization*](https://arxiv.org/abs/2601.03403).
-Each language has table tests in `src/normalize/tests/`.
+Each language has table tests in `crates/tts-normalize/tests/tables/`.
+
+The normalizer is its own crate, [`tts-normalize`](crates/tts-normalize), with no server code:
+other Rust programs can use it, and each release ships it as WebAssembly with a JS loader
+(`tts-normalize-wasm-<version>.tar.gz`) for Node, workers and browsers.
 
 ## Configuration
 
@@ -443,9 +447,20 @@ with one export per model.
 
 ## Development
 
+The repository is a Cargo workspace:
+
+| Path | What it is |
+|---|---|
+| `src/`, `web/`, `configs/`, `third_party/` | the server (`pocket-tts-server`), the root package |
+| `crates/tts-normalize/` | the text normalizer, a library without server code ([README](crates/tts-normalize/README.md)) |
+| `crates/tts-normalize-wasm/` | its WebAssembly build: the C ABI, the JS loader and its `.d.ts`, Node tests, `build.sh` |
+| `tests/`, `bench/` | end-to-end tests and benchmarks of the server |
+
 ```bash
 cargo build --release                 # x86-64-v3 by default, see .cargo/config.toml
-cargo test                            # unit tests
+cargo test --workspace                # unit tests, the normalizer's table tests
+crates/tts-normalize-wasm/build.sh    # the WebAssembly package, in target/tts-normalize-wasm
+node --test crates/tts-normalize-wasm/tests/   # it in Node (parity: see the crate README)
 python3 -m venv .venv && .venv/bin/pip install openai pytest faster-whisper jiwer
 tests/run.sh                          # OpenAI SDK tests with and without a key, cloning, floods
 bench/compare.sh 8                    # latency and real-time factor, en and fr

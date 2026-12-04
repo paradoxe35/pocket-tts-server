@@ -1,0 +1,14 @@
+[package]
+name = "tts-normalize-wasm"
+version.workspace = true
+edition.workspace = true
+description = "The tts-normalize text normalizer as a WebAssembly module, with a JS loader"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tts-normalize = { path = "../tts-normalize" }

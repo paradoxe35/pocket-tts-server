@@ -5,9 +5,9 @@
 //! https://www.languagesandnumbers.com/how-to-count-in-amharic/en/amh/ gives them ("አንድ" there is
 //! optional, and "ሺ" a spelling of "ሺህ").
 
-use crate::normalize::language::{BASIC, Data, Language};
+use crate::language::{BASIC, Data, Language};
 
-pub struct Amharic;
+pub(crate) struct Amharic;
 
 static DATA: Data = Data {
     n2words: "am-ET",

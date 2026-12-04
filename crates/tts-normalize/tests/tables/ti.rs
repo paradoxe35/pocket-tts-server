@@ -37,7 +37,7 @@ fn numbers() {
             ("ሰባት 3", "ሰባት ሰለስተ"),
         ],
     );
-    assert!(crate::normalize::lang::get("tir").is_some());
+    assert!(tts_normalize::support_level("tir").is_some());
     unchanged(
         "tir",
         &[

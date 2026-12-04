@@ -5,10 +5,10 @@
 //! n2words is not used: it reads 60 and 80 "ogóta" and "ogórin" (ọgọ́ta, ọgọ́rin), and splits
 //! the compounds ("ọ̀kan lé lógún" for ọ̀kànlélógún).
 
-use crate::normalize::language::{BASIC, Data, Language, strip_zeros};
+use crate::language::{BASIC, Data, Language, strip_zeros};
 use n2words::FormKind;
 
-pub struct Yoruba;
+pub(crate) struct Yoruba;
 
 static DATA: Data = Data { max: 100, ..BASIC };
 
@@ -47,7 +47,7 @@ const TENS: [(&str, &str); 9] = [
 /// 28 "eéjìdínlọ́gbọ̀n") and the list of 1 to 100 at
 /// https://www.withinnigeria.com/piece/2024/10/26/numbers-in-yoruba-onka-yoruba-1-to-200/
 /// ("mẹ́tàlélógún", "márùndínlọ́gọ́ta", "mọ́kànlélọ́gọ́rin", in the counting form with "m").
-pub fn cardinal(n: u64) -> Option<String> {
+pub(crate) fn cardinal(n: u64) -> Option<String> {
     let n = usize::try_from(n).ok()?;
     let tens = |n: usize| TENS[n / 10 - 2];
     Some(match n {

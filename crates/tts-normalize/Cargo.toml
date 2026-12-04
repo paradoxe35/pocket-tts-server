@@ -1,0 +1,15 @@
+[package]
+name = "tts-normalize"
+version.workspace = true
+edition.workspace = true
+description = "Text normalization for text-to-speech: numbers, dates, times, amounts and abbreviations as words, in 12 languages"
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+publish = false
+
+[dependencies]
+n2words = "0.1.1"
+
+[dev-dependencies]
+serde_json = "1"

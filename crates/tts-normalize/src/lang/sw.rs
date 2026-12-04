@@ -9,10 +9,10 @@
 //! converting them is sure to be right.
 //! Source: https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time.
 
-use crate::normalize::language::{BASIC, Data, Language, abbreviations, n2words, strip_zeros};
+use crate::language::{BASIC, Data, Language, abbreviations, n2words, strip_zeros};
 use n2words::FormKind;
 
-pub struct Swahili;
+pub(crate) struct Swahili;
 
 /// The books of the Bible, for "Yohana 3:16".
 const BIBLE_BOOKS: &[&str] = &[
@@ -177,7 +177,7 @@ fn below_thousand(n: u64) -> String {
 /// https://www.languagesandnumbers.com/how-to-count-in-swahili/en/swa/ (whose "elfu moja na mia
 /// nne na thelathini", "na" before every group, is the other accepted style).
 /// n2words is not used: it reads 1100 "elfu moja mia" and 1,000,100 "milioni moja mia".
-pub fn cardinal(n: u64) -> Option<String> {
+pub(crate) fn cardinal(n: u64) -> Option<String> {
     if n < 1000 {
         return Some(below_thousand(n));
     }
