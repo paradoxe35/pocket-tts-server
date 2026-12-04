@@ -1,9 +1,8 @@
 //! Portuguese, spelled the Brazilian way (`dezesseis`, `dezenove`).
 
+use crate::normalize::lang::es::{amount, regnal_gender};
 use crate::normalize::lang::it::feminine_ordinal;
-use crate::normalize::language::{
-    BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
-};
+use crate::normalize::language::{BASIC, Currency, Data, Language, abbreviations, strip_zeros};
 
 pub struct Portuguese;
 
@@ -37,7 +36,7 @@ static DATA: Data = Data {
         "quarta", "quinta", "sexta", "sábado", "domingo",
     ],
     hours_word: true,
-    ordinal_suffixes: &[".º", ".ª", "º", "ª"],
+    ordinal_suffixes: &[".º", ".ª", "º", "ª", "°"],
     counting_nouns: &[
         "capítulo",
         "tomo",
@@ -49,20 +48,47 @@ static DATA: Data = Data {
         "artigo",
         "salmo",
         "século",
+        "fase",
+        "tipo",
+        "grupo",
+        "classe",
+        "nível",
+        "anexo",
+        "apêndice",
+        "seção",
+        "temporada",
+        "episódio",
+        "lição",
+        "vol",
     ],
     abbreviations: abbreviations![
-        "Sra." => "senhora" Title, "Sr." => "senhor" Title, "Dra." => "doutora" Title,
-        "Dr." => "doutor" Title, "Prof." => "professor" Title, "Sta." => "santa" Title,
-        "Sto." => "santo" Title, "n.º" => "número" Number, "nº" => "número" Number,
-        "Nº" => "número" Number, "a.C." => "antes de Cristo" PhraseEnd,
-        "d.C." => "depois de Cristo" PhraseEnd, "etc." => "etcétera" PhraseEnd,
+        "Srta." => "senhorita" Title, "Sra." => "senhora" Title, "Sr." => "senhor" Title,
+        "Dra." => "doutora" Title, "Dr." => "doutor" Title, "Profa." => "professora" Title,
+        "Prof." => "professor" Title, "Sta." => "santa" Title, "Sto." => "santo" Title,
+        "Av." => "avenida" Phrase, "n.º" => "número" Number, "nº" => "número" Number,
+        "Nº" => "número" Number, "N.º" => "número" Number, "págs." => "páginas" Number,
+        "pág." => "página" Number, "art." => "artigo" Number, "cap." => "capítulo" Number,
+        "vol." => "volume" Number, "p. ex." => "por exemplo" Phrase, "e/ou" => "e ou" Phrase,
+        "a.C." => "antes de Cristo" PhraseEnd, "d.C." => "depois de Cristo" PhraseEnd,
+        "a. C." => "antes de Cristo" PhraseEnd, "d. C." => "depois de Cristo" PhraseEnd,
+        "etc." => "etcétera" PhraseEnd,
     ],
     currencies: [
-        ["euro", "euros", "cêntimo", "cêntimos"],
+        ["euro", "euros", "centavo", "centavos"],
         ["dólar", "dólares", "centavo", "centavos"],
         ["libra", "libras", "pêni", "pence"],
         ["franco CFA", "francos CFA", "", ""],
     ],
+    scales: &[
+        "mil",
+        "milhão",
+        "milhões",
+        "bilhão",
+        "bilhões",
+        "trilhão",
+        "trilhões",
+    ],
+    real: ["real", "reais", "centavo", "centavos"],
     degrees: ["grau", "graus"],
     units: [
         ["quilômetro por hora", "quilômetros por hora"],
@@ -95,18 +121,161 @@ static DATA: Data = Data {
     ..BASIC
 };
 
+/// Kings, queens and popes whose single-letter numeral is read too ("Pedro I", "Carlos V").
+const REGNAL_NAMES: &[&str] = &[
+    "Pedro",
+    "João",
+    "Afonso",
+    "Manuel",
+    "Sebastião",
+    "Dinis",
+    "Fernando",
+    "Duarte",
+    "José",
+    "Luís",
+    "Carlos",
+    "Filipe",
+    "Henrique",
+    "Jorge",
+    "Eduardo",
+    "Guilherme",
+    "Frederico",
+    "Ricardo",
+    "Napoleão",
+    "Pio",
+    "Leão",
+    "Gregório",
+    "Bento",
+    "Clemente",
+    "Urbano",
+    "Paulo",
+    "Inocêncio",
+];
+
+/// Queens: "Maria primeira", "Elizabeth segunda".
+const FEMININE_NAMES: &[&str] = &[
+    "Maria",
+    "Isabel",
+    "Elizabeth",
+    "Leonor",
+    "Beatriz",
+    "Teresa",
+    "Vitória",
+    "Catarina",
+    "Joana",
+];
+
+/// Common feminine nouns, singular and plural: "uma casa", "duzentas pessoas".
+const FEMININE_NOUNS: &[&str] = &[
+    "casa",
+    "casas",
+    "pessoa",
+    "pessoas",
+    "vez",
+    "vezes",
+    "hora",
+    "horas",
+    "semana",
+    "semanas",
+    "página",
+    "páginas",
+    "mulher",
+    "mulheres",
+    "coisa",
+    "coisas",
+    "vida",
+    "vidas",
+    "forma",
+    "formas",
+    "parte",
+    "partes",
+    "palavra",
+    "palavras",
+    "noite",
+    "noites",
+    "cidade",
+    "cidades",
+    "rua",
+    "ruas",
+    "questão",
+    "questões",
+    "pergunta",
+    "perguntas",
+    "resposta",
+    "respostas",
+    "razão",
+    "razões",
+    "linha",
+    "linhas",
+    "empresa",
+    "empresas",
+    "família",
+    "famílias",
+    "carta",
+    "cartas",
+    "garrafa",
+    "garrafas",
+    "conta",
+    "contas",
+    "criança",
+    "crianças",
+    "menina",
+    "meninas",
+    "milha",
+    "milhas",
+    "tonelada",
+    "toneladas",
+    "unidade",
+    "unidades",
+    "edição",
+    "edições",
+    "vitória",
+    "vitórias",
+    "estrela",
+    "estrelas",
+    "letra",
+    "letras",
+    "canção",
+    "canções",
+    "aula",
+    "aulas",
+    "escola",
+    "escolas",
+    "mãe",
+    "mães",
+    "filha",
+    "filhas",
+    "opção",
+    "opções",
+    "vaga",
+    "vagas",
+    "semana",
+    "semanas",
+];
+
 impl Language for Portuguese {
     fn data(&self) -> &'static Data {
         &DATA
     }
 
+    /// "uma", "duas", "duzentas", "vinte e uma mil", but "um milhão".
     fn cardinal_feminine(&self, digits: &str) -> Option<String> {
         let masculine = self.cardinal(digits)?;
-        Some(replace_last_word(
-            &replace_last_word(&masculine, "um", "uma"),
-            "dois",
-            "duas",
-        ))
+        let mut feminine = true;
+        let mut words: Vec<String> = Vec::new();
+        for word in masculine.split(' ').rev() {
+            if word.starts_with("milh") || word.starts_with("bilh") || word.starts_with("trilh") {
+                feminine = false;
+            }
+            words.push(match word {
+                "um" if feminine => "uma".into(),
+                "dois" if feminine => "duas".into(),
+                w if feminine && w.ends_with("entos") => format!("{}as", &w[..w.len() - 2]),
+                w => w.into(),
+            });
+        }
+        words.reverse();
+        Some(words.join(" "))
     }
 
     fn ordinal(&self, digits: &str, feminine: bool) -> Option<String> {
@@ -125,6 +294,7 @@ impl Language for Portuguese {
         match suffix {
             "º" | ".º" => self.ordinal(digits, false),
             "ª" | ".ª" => self.ordinal(digits, true),
+            "°" if strip_zeros(digits) == "1" => Some("primeiro".into()),
             _ => None,
         }
     }
@@ -133,14 +303,37 @@ impl Language for Portuguese {
         currency == Currency::Pound
     }
 
-    fn amount_cents(&self, main: &str, cents: &str, _: &str) -> String {
-        format!("{main} e {cents}")
+    /// "um milhão de reais".
+    fn amount_main(&self, number: &str, unit: &str) -> String {
+        let large = [
+            "milhão",
+            "milhões",
+            "bilhão",
+            "bilhões",
+            "trilhão",
+            "trilhões",
+        ]
+        .iter()
+        .any(|w| number.ends_with(w));
+        if large {
+            format!("{number} de {unit}")
+        } else {
+            format!("{number} {unit}")
+        }
     }
 
-    /// "doze e trinta", and "doze horas e trinta" for "12h30".
+    fn amount_cents(&self, main: &str, cents: &str, minor: &str) -> String {
+        format!("{main} e {cents} {minor}").trim_end().to_string()
+    }
+
+    fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
+        amount(self, currency, int, cents)
+    }
+
+    /// "doze e trinta", "doze horas e trinta" for "12h30", and "zero hora" at midnight.
     fn time(&self, hours: u64, minutes: u64, hours_word: bool) -> Option<String> {
         let hour = self.cardinal_feminine(&hours.to_string())?;
-        let hour = match (hours_word, hours >= 2) {
+        let hour = match (hours_word || hours == 0, hours >= 2) {
             (true, true) => format!("{hour} horas"),
             (true, false) => format!("{hour} hora"),
             (false, _) => hour,
@@ -161,12 +354,33 @@ impl Language for Portuguese {
         Some(format!("{day} de {name} de {}", self.year(year)?))
     }
 
-    /// "João Paulo segundo", "Luís catorze": ordinals up to ten.
-    fn regnal(&self, value: u64) -> Option<String> {
+    /// "uma casa", "duas pessoas", and "primeiro de janeiro" in Brazil.
+    fn integer_before(&self, digits: &str, next: &str, after: &str) -> Option<String> {
+        if digits == "1" && next == "de" && self.month(after).is_some() {
+            return Some("primeiro".into());
+        }
+        if digits.len() > 1 && digits.starts_with('0') {
+            return None;
+        }
+        if FEMININE_NOUNS.contains(&next.to_lowercase().as_str()) {
+            return self.cardinal_feminine(digits);
+        }
+        None
+    }
+
+    /// "Dom Pedro segundo", "Maria primeira", "Luís quatorze": ordinals up to ten.
+    fn roman(&self, value: u64, previous: &str, letters: usize) -> Option<String> {
+        if DATA
+            .counting_nouns
+            .contains(&previous.to_lowercase().as_str())
+        {
+            return self.cardinal(&value.to_string());
+        }
+        let feminine = regnal_gender(value, previous, letters, REGNAL_NAMES, FEMININE_NAMES)?;
         if value > 10 {
             self.cardinal(&value.to_string())
         } else {
-            self.ordinal(&value.to_string(), false)
+            self.ordinal(&value.to_string(), feminine)
         }
     }
 }

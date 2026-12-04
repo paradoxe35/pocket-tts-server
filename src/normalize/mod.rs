@@ -196,6 +196,9 @@ impl Scanner<'_> {
             let (end, spoken) = self.quantity(i)?;
             return Match::new(end, spoken);
         }
+        if c == 'R' && self.char(i + 1) == Some('$') {
+            return self.prefixed_amount(i + 1, Currency::Real);
+        }
         if c.is_alphabetic() {
             return self
                 .abbreviation(i)
@@ -565,6 +568,11 @@ impl Scanner<'_> {
         if int == "1" && next_is_month && !self.data.first_of_month.is_empty() {
             return Some(self.data.first_of_month.into());
         }
+        let next = self.next_word(number.end);
+        let after = self.next_word(number.end + 1 + next.chars().count());
+        if let Some(spoken) = self.lang.integer_before(int, &next, &after) {
+            return Some(spoken);
+        }
         if self.lang.reads_as_year(int) {
             return self.lang.year(int);
         }
@@ -625,10 +633,12 @@ impl Scanner<'_> {
         {
             let scale = self.next_word(number.end);
             if self.data.scales.contains(&scale.as_str()) {
-                let end = number.end + 1 + scale.len();
+                let end = number.end + 1 + scale.chars().count();
                 if self.is_end(end) {
-                    let plural = self.data.currencies[currency as usize][1];
-                    let spoken = format!("{} {scale} {plural}", self.read(&number)?);
+                    let plural = self.data.currency(currency)[1];
+                    let spoken = self
+                        .lang
+                        .amount_main(&format!("{} {scale}", self.read(&number)?), plural);
                     return Match::new(end, spoken);
                 }
             }
@@ -841,7 +851,8 @@ impl Scanner<'_> {
         } else {
             self.lang.integer(&first)?
         };
-        Match::new(end, format!("{start} {} {last}", self.data.to))
+        let spoken = self.lang.range_words(&start, &last, &self.previous_word(i));
+        Match::new(end, spoken)
     }
 
     /// A phone number: three or more groups of digits ("06 12 34 56 78", "555-123-4567"), or

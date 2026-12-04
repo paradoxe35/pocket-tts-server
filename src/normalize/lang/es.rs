@@ -51,7 +51,7 @@ static DATA: Data = Data {
         "sábado",
         "domingo",
     ],
-    ordinal_suffixes: &[".º", ".ª", "º", "ª", "er"],
+    ordinal_suffixes: &[".er", ".º", ".ª", "º", "ª", "er", "°"],
     counting_nouns: &[
         "capítulo",
         "tomo",
@@ -63,13 +63,31 @@ static DATA: Data = Data {
         "artículo",
         "salmo",
         "siglo",
+        "fase",
+        "tipo",
+        "grupo",
+        "clase",
+        "nivel",
+        "anexo",
+        "apéndice",
+        "sección",
+        "temporada",
+        "episodio",
+        "lección",
+        "vol",
     ],
     abbreviations: abbreviations![
         "Srta." => "señorita" Title, "Sra." => "señora" Title, "Sr." => "señor" Title,
-        "Dra." => "doctora" Title, "Dr." => "doctor" Title, "Sta." => "santa" Title,
+        "Dra." => "doctora" Title, "Dr." => "doctor" Title, "Dña." => "doña" Title,
+        "Dª" => "doña" Title, "D." => "don" Title, "Sta." => "santa" Title,
         "Sto." => "santo" Title, "Uds." => "ustedes" Phrase, "Ud." => "usted" Phrase,
-        "núm." => "número" Number, "n.º" => "número" Number, "nº" => "número" Number,
+        "Avda." => "avenida" Phrase, "núm." => "número" Number, "n.º" => "número" Number,
+        "nº" => "número" Number, "págs." => "páginas" Number, "pág." => "página" Number,
+        "art." => "artículo" Number, "cap." => "capítulo" Number, "vol." => "volumen" Number,
+        "p. ej." => "por ejemplo" Phrase, "aprox." => "aproximadamente" Phrase,
+        "EE. UU." => "Estados Unidos" PhraseEnd, "y/o" => "y o" Phrase,
         "a. C." => "antes de Cristo" PhraseEnd, "d. C." => "después de Cristo" PhraseEnd,
+        "a.C." => "antes de Cristo" PhraseEnd, "d.C." => "después de Cristo" PhraseEnd,
         "etc." => "etcétera" PhraseEnd,
     ],
     currencies: [
@@ -78,6 +96,7 @@ static DATA: Data = Data {
         ["libra", "libras", "penique", "peniques"],
         ["franco CFA", "francos CFA", "", ""],
     ],
+    scales: &["mil", "millón", "millones", "billón", "billones"],
     degrees: ["grado", "grados"],
     units: [
         ["kilómetro por hora", "kilómetros por hora"],
@@ -112,6 +131,268 @@ static DATA: Data = Data {
 
 const FEMININE: [(&str, &str); 1] = [("gender", "feminine")];
 
+/// Common feminine nouns, singular and plural: "una casa", "veintiuna personas".
+const FEMININE_NOUNS: &[&str] = &[
+    "casa",
+    "casas",
+    "persona",
+    "personas",
+    "vez",
+    "veces",
+    "hora",
+    "horas",
+    "semana",
+    "semanas",
+    "página",
+    "páginas",
+    "mujer",
+    "mujeres",
+    "niña",
+    "niñas",
+    "cosa",
+    "cosas",
+    "vida",
+    "vidas",
+    "forma",
+    "formas",
+    "parte",
+    "partes",
+    "palabra",
+    "palabras",
+    "noche",
+    "noches",
+    "ciudad",
+    "ciudades",
+    "calle",
+    "calles",
+    "pregunta",
+    "preguntas",
+    "respuesta",
+    "respuestas",
+    "razón",
+    "razones",
+    "línea",
+    "líneas",
+    "empresa",
+    "empresas",
+    "familia",
+    "familias",
+    "carta",
+    "cartas",
+    "botella",
+    "botellas",
+    "cuenta",
+    "cuentas",
+    "plaza",
+    "plazas",
+    "habitación",
+    "habitaciones",
+    "tonelada",
+    "toneladas",
+    "milla",
+    "millas",
+    "unidad",
+    "unidades",
+    "edición",
+    "ediciones",
+    "victoria",
+    "victorias",
+    "estrella",
+    "estrellas",
+    "letra",
+    "letras",
+    "canción",
+    "canciones",
+    "película",
+    "películas",
+    "hija",
+    "hijas",
+    "madre",
+    "madres",
+    "escuela",
+    "escuelas",
+    "clase",
+    "clases",
+    "especie",
+    "especies",
+    "opción",
+    "opciones",
+];
+
+/// Common masculine nouns: "un libro", "veintiún años".
+const MASCULINE_NOUNS: &[&str] = &[
+    "año",
+    "años",
+    "día",
+    "días",
+    "libro",
+    "libros",
+    "hombre",
+    "hombres",
+    "niño",
+    "niños",
+    "mes",
+    "meses",
+    "minuto",
+    "minutos",
+    "segundo",
+    "segundos",
+    "punto",
+    "puntos",
+    "voto",
+    "votos",
+    "hijo",
+    "hijos",
+    "kilo",
+    "kilos",
+    "siglo",
+    "siglos",
+    "paso",
+    "pasos",
+    "caso",
+    "casos",
+    "país",
+    "países",
+    "habitante",
+    "habitantes",
+    "muerto",
+    "muertos",
+    "herido",
+    "heridos",
+    "gol",
+    "goles",
+    "partido",
+    "partidos",
+    "equipo",
+    "equipos",
+    "coche",
+    "coches",
+    "peso",
+    "pesos",
+    "padre",
+    "padres",
+    "millón",
+    "millones",
+    "billón",
+    "billones",
+];
+
+/// "uno" before a masculine noun: "un", "veintiún", "treinta y un".
+fn apocope(number: &str) -> String {
+    let n = replace_last_word(number, "uno", "un");
+    match n.strip_suffix("veintiuno") {
+        Some(head) => format!("{head}veintiún"),
+        None => n,
+    }
+}
+
+/// Kings, queens and popes whose single-letter numeral is read too ("Carlos V", "Alfonso X").
+const REGNAL_NAMES: &[&str] = &[
+    "Alfonso",
+    "Carlos",
+    "Felipe",
+    "Fernando",
+    "Enrique",
+    "Juan",
+    "Pedro",
+    "Jaime",
+    "Sancho",
+    "Ramiro",
+    "Luis",
+    "Jorge",
+    "Eduardo",
+    "Guillermo",
+    "Federico",
+    "Ricardo",
+    "Napoleón",
+    "Pío",
+    "León",
+    "Gregorio",
+    "Benedicto",
+    "Clemente",
+    "Urbano",
+    "Pablo",
+    "Inocencio",
+    "Bonifacio",
+    "Isabel",
+    "Juana",
+    "María",
+    "Leonor",
+    "Catalina",
+    "Urraca",
+    "Berenguela",
+];
+
+/// Queens: "Isabel segunda".
+const FEMININE_NAMES: &[&str] = &[
+    "Isabel",
+    "Juana",
+    "María",
+    "Leonor",
+    "Catalina",
+    "Urraca",
+    "Berenguela",
+    "Cristina",
+    "Victoria",
+    "Ana",
+];
+
+/// A Roman numeral after a name: two letters or more, or one after a ruler's name; 39 at most.
+/// `Some(feminine)` when it is regnal.
+pub fn regnal_gender(
+    value: u64,
+    previous: &str,
+    letters: usize,
+    names: &[&str],
+    feminine: &[&str],
+) -> Option<bool> {
+    let is_name = previous.chars().next().is_some_and(char::is_uppercase);
+    let known = names.contains(&previous) || feminine.contains(&previous);
+    if !is_name || value > 39 || (letters < 2 && !known) {
+        return None;
+    }
+    Some(feminine.contains(&previous))
+}
+
+/// An amount with "0,50 €" read as cents alone and the minor unit named after the cents.
+pub fn amount(
+    lang: &(impl Language + ?Sized),
+    currency: Currency,
+    int: &str,
+    cents: Option<&str>,
+) -> Option<String> {
+    let [one, many, minor_one, minor_many] = lang.data().currency(currency);
+    if one.is_empty() {
+        return None;
+    }
+    if let Some(fraction) = cents.filter(|c| c.len() != 2) {
+        return Some(lang.amount_main(&lang.decimal(int, fraction)?, many));
+    }
+    let cents = cents.filter(|c| strip_zeros(c) != "0");
+    let minor = |cents: &str| {
+        if strip_zeros(cents) == "1" {
+            minor_one
+        } else {
+            minor_many
+        }
+    };
+    if let Some(cents) = cents
+        && strip_zeros(int) == "0"
+        && !minor_one.is_empty()
+    {
+        let number = lang.cardinal_before_noun(cents, false)?;
+        return Some(format!("{number} {}", minor(cents)));
+    }
+    let unit = if strip_zeros(int) == "1" { one } else { many };
+    let number = lang.cardinal_before_noun(int, lang.feminine_currency(currency))?;
+    let main = lang.amount_main(&number, unit);
+    let Some(cents) = cents else {
+        return Some(main);
+    };
+    let spoken = lang.cardinal_before_noun(cents, false)?;
+    Some(lang.amount_cents(&main, &spoken, minor(cents)))
+}
+
 impl Language for Spanish {
     fn data(&self) -> &'static Data {
         &DATA
@@ -126,11 +407,7 @@ impl Language for Spanish {
         if feminine {
             return self.cardinal_feminine(digits);
         }
-        let n = replace_last_word(&self.cardinal(digits)?, "uno", "un");
-        Some(match n.strip_suffix("veintiuno") {
-            Some(head) => format!("{head}veintiún"),
-            None => n,
-        })
+        Some(apocope(&self.cardinal(digits)?))
     }
 
     fn ordinal(&self, digits: &str, feminine: bool) -> Option<String> {
@@ -148,6 +425,9 @@ impl Language for Spanish {
             "er" if n == 3 => Some("tercer".into()),
             "º" | ".º" => self.ordinal(digits, false),
             "ª" | ".ª" => self.ordinal(digits, true),
+            ".er" if n == 1 => Some("primer".into()),
+            ".er" if n == 3 => Some("tercer".into()),
+            "°" if n == 1 => Some("primero".into()),
             _ => None,
         }
     }
@@ -156,17 +436,46 @@ impl Language for Spanish {
         currency == Currency::Pound
     }
 
-    /// "un millón de euros".
+    /// "un millón de euros", "veintiún millones de dólares".
     fn amount_main(&self, number: &str, unit: &str) -> String {
-        if number.ends_with("millón") || number.ends_with("millones") {
+        let large = ["millón", "millones", "billón", "billones"]
+            .iter()
+            .any(|w| number.ends_with(w));
+        if large {
+            let number = match number.rsplit_once(' ') {
+                Some((head, scale)) if !head.contains(" coma ") => {
+                    format!("{} {scale}", apocope(head))
+                }
+                _ => number.to_string(),
+            };
             format!("{number} de {unit}")
         } else {
             format!("{number} {unit}")
         }
     }
 
-    fn amount_cents(&self, main: &str, cents: &str, _: &str) -> String {
-        format!("{main} con {cents}")
+    fn amount_cents(&self, main: &str, cents: &str, minor: &str) -> String {
+        format!("{main} con {cents} {minor}").trim_end().to_string()
+    }
+
+    fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
+        amount(self, currency, int, cents)
+    }
+
+    /// "un grado", "veintiún grados", but "dos coma uno grados".
+    fn degrees(&self, spoken: &str, one: bool, unit: Option<&str>) -> Option<String> {
+        let word = DATA.degrees[usize::from(!one)];
+        let spoken = if spoken.contains(" coma ") {
+            spoken.to_string()
+        } else {
+            apocope(spoken)
+        };
+        let unit = match unit {
+            Some("C") => " Celsius",
+            Some("F") => " Fahrenheit",
+            _ => "",
+        };
+        Some(format!("{spoken} {word}{unit}"))
     }
 
     fn time(&self, hours: u64, minutes: u64, _: bool) -> Option<String> {
@@ -183,12 +492,33 @@ impl Language for Spanish {
         Some(format!("{day} de {name} de {}", self.year(year)?))
     }
 
-    /// "Felipe segundo", "Alfonso trece": ordinals up to ten.
-    fn regnal(&self, value: u64) -> Option<String> {
+    fn integer_before(&self, digits: &str, next: &str, _: &str) -> Option<String> {
+        let next = next.to_lowercase();
+        if digits.len() > 1 && digits.starts_with('0') {
+            return None;
+        }
+        if FEMININE_NOUNS.contains(&next.as_str()) {
+            return self.cardinal_feminine(digits);
+        }
+        if MASCULINE_NOUNS.contains(&next.as_str()) {
+            return self.cardinal_before_noun(digits, false);
+        }
+        None
+    }
+
+    /// "Felipe segundo", "Isabel segunda", "Alfonso trece": ordinals up to ten.
+    fn roman(&self, value: u64, previous: &str, letters: usize) -> Option<String> {
+        if DATA
+            .counting_nouns
+            .contains(&previous.to_lowercase().as_str())
+        {
+            return self.cardinal(&value.to_string());
+        }
+        let feminine = regnal_gender(value, previous, letters, REGNAL_NAMES, FEMININE_NAMES)?;
         if value > 10 {
             self.cardinal(&value.to_string())
         } else {
-            self.ordinal(&value.to_string(), false)
+            self.ordinal(&value.to_string(), feminine)
         }
     }
 }

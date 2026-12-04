@@ -43,6 +43,8 @@ pub enum Currency {
     Dollar,
     Pound,
     Cfa,
+    /// The Brazilian real, written "R$ 10".
+    Real,
 }
 
 /// The units read after a number, longest first; `Data::units` follows this order.
@@ -102,6 +104,8 @@ pub struct Data {
 
     /// Singular, plural, minor unit singular and plural, for euro, dollar, pound and CFA franc.
     pub currencies: [[&'static str; 4]; 4],
+    /// The same for the Brazilian real ("R$"), or empty.
+    pub real: [&'static str; 4],
     /// Words after an amount that multiply it: "$1.5 million".
     pub scales: &'static [&'static str],
     pub degrees: [&'static str; 2],
@@ -150,6 +154,7 @@ pub const BASIC: Data = Data {
     century: "",
     abbreviations: &[],
     currencies: [[""; 4]; 4],
+    real: [""; 4],
     scales: &[],
     degrees: ["", ""],
     bare_degrees: false,
@@ -163,6 +168,16 @@ pub const BASIC: Data = Data {
     section: ["", ""],
     phone_pairs: false,
 };
+
+impl Data {
+    /// Singular, plural, minor unit singular and plural of a currency.
+    pub fn currency(&self, currency: Currency) -> [&'static str; 4] {
+        match currency {
+            Currency::Real => self.real,
+            other => self.currencies[other as usize],
+        }
+    }
+}
 
 pub fn strip_zeros(digits: &str) -> &str {
     let trimmed = digits.trim_start_matches('0');
@@ -274,6 +289,19 @@ pub trait Language: Sync {
         self.integer(digits)
     }
 
+    /// An integer before the words that follow it, agreeing with them ("una casa", "primeiro de
+    /// janeiro"); `None` reads it as usual.
+    fn integer_before(&self, digits: &str, next: &str, after: &str) -> Option<String> {
+        let _ = (digits, next, after);
+        None
+    }
+
+    /// A range of two spoken numbers after the word `previous`: "one to twenty".
+    fn range_words(&self, start: &str, end: &str, previous: &str) -> String {
+        let _ = previous;
+        format!("{start} {} {end}", self.data().to)
+    }
+
     fn year(&self, digits: &str) -> Option<String> {
         self.cardinal(digits)
     }
@@ -340,7 +368,7 @@ pub trait Language: Sync {
     }
 
     fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
-        let [one, many, minor_one, minor_many] = self.data().currencies[currency as usize];
+        let [one, many, minor_one, minor_many] = self.data().currency(currency);
         if one.is_empty() {
             return None;
         }

@@ -1,4 +1,4 @@
-use super::{check, unchanged};
+use super::{check, keeps_sentences, unchanged};
 
 #[test]
 fn basics() {
@@ -11,7 +11,7 @@ fn basics() {
             ),
             (
                 "Custa 1 €, 2 £, 45,50 €.",
-                "Custa um euro, duas libras, quarenta e cinco euros e cinquenta.",
+                "Custa um euro, duas libras, quarenta e cinco euros e cinquenta centavos.",
             ),
             (
                 "O Sr. Silva, o 1º e a 2ª",
@@ -30,5 +30,327 @@ fn basics() {
             ("1 kg", "um quilograma"),
         ],
     );
-    unchanged("pt", &["3.5", "1°", "Version 2.0.1"]);
+    unchanged("pt", &["3.5", "2°", "Version 2.0.1"]);
+}
+
+#[test]
+fn cardinals() {
+    check(
+        "pt",
+        &[
+            ("0", "zero"),
+            ("1", "um"),
+            ("14", "quatorze"),
+            ("21", "vinte e um"),
+            ("99", "noventa e nove"),
+            ("100", "cem"),
+            ("101", "cento e um"),
+            ("102", "cento e dois"),
+            ("200", "duzentos"),
+            ("500", "quinhentos"),
+            ("1001", "mil e um"),
+            ("1100", "mil e cem"),
+            ("1200", "mil e duzentos"),
+            ("1.234", "mil duzentos e trinta e quatro"),
+            ("2300", "dois mil e trezentos"),
+            ("21.000", "vinte e um mil"),
+            ("1.000.000", "um milhão"),
+            ("1.500.000", "um milhão e quinhentos mil"),
+            ("2.000.000", "dois milhões"),
+            ("-5", "menos cinco"),
+        ],
+    );
+}
+
+#[test]
+fn gender_agreement() {
+    check(
+        "pt",
+        &[
+            ("às 1:00", "às uma"),
+            ("às 2:00", "às duas"),
+            ("às 21:00", "às vinte e uma"),
+            ("às 22:45", "às vinte e duas e quarenta e cinco"),
+            ("1 £", "uma libra"),
+            ("21 £", "vinte e uma libras"),
+            ("22 £", "vinte e duas libras"),
+            ("200 £", "duzentas libras"),
+            ("500 £", "quinhentas libras"),
+            ("21.000 £", "vinte e uma mil libras"),
+            ("1.200.000 £", "um milhão e duzentas mil libras"),
+            ("2.000.000 £", "dois milhões de libras"),
+            ("2 €", "dois euros"),
+            ("200 €", "duzentos euros"),
+            ("1 °C", "um grau Celsius"),
+            ("2 °C", "dois graus Celsius"),
+        ],
+    );
+}
+
+#[test]
+fn ordinals() {
+    check(
+        "pt",
+        &[
+            ("1.º", "primeiro"),
+            ("1.ª", "primeira"),
+            ("1º lugar", "primeiro lugar"),
+            ("2ª vez", "segunda vez"),
+            ("10º", "décimo"),
+            ("21º", "vigésimo primeiro"),
+            ("100º", "centésimo"),
+            ("1° lugar", "primeiro lugar"),
+        ],
+    );
+    unchanged("pt", &["1ºb", "2°", "25°"]);
+}
+
+#[test]
+fn decimals_percent_and_currency() {
+    check(
+        "pt",
+        &[
+            ("3,14", "três vírgula quatorze"),
+            ("0,5", "zero vírgula cinco"),
+            (
+                "1.234,56",
+                "mil duzentos e trinta e quatro vírgula cinquenta e seis",
+            ),
+            ("2,5%", "dois vírgula cinco por cento"),
+            ("10 %", "dez por cento"),
+            ("10 €", "dez euros"),
+            ("0,50 €", "cinquenta centavos"),
+            ("0,01 €", "um centavo"),
+            ("1,01 €", "um euro e um centavo"),
+            ("$45", "quarenta e cinco dólares"),
+            ("$1,99", "um dólar e noventa e nove centavos"),
+            ("1.000.000 €", "um milhão de euros"),
+            ("2.000.000 €", "dois milhões de euros"),
+            ("1,5 €", "um vírgula cinco euros"),
+            ("$5 mil", "cinco mil dólares"),
+            ("$2,5 milhões", "dois vírgula cinco milhões de dólares"),
+            ("$2 milhões. Depois", "dois milhões de dólares. Depois"),
+            ("R$ 3 bilhões hoje", "três bilhões de reais hoje"),
+        ],
+    );
+}
+
+#[test]
+fn times() {
+    check(
+        "pt",
+        &[
+            ("às 12:30", "às doze e trinta"),
+            ("às 13:05", "às treze e cinco"),
+            ("12h30", "doze horas e trinta"),
+            ("12h", "doze horas"),
+            ("1h", "uma hora"),
+            ("1h30", "uma hora e trinta"),
+            ("2h15", "duas horas e quinze"),
+            ("23h59", "vinte e três horas e cinquenta e nove"),
+            ("0h30", "zero hora e trinta"),
+            ("à 0:00", "à zero hora"),
+            ("das 9h às 18h", "das nove horas às dezoito horas"),
+            ("9h-18h", "nove horas a dezoito horas"),
+        ],
+    );
+    unchanged("pt", &["25h", "12h3", "12:60", "h30"]);
+}
+
+#[test]
+fn dates_years_and_ranges() {
+    check(
+        "pt",
+        &[
+            (
+                "25 de julho de 1965",
+                "vinte e cinco de julho de mil novecentos e sessenta e cinco",
+            ),
+            ("1º de janeiro", "primeiro de janeiro"),
+            ("1° de janeiro", "primeiro de janeiro"),
+            ("01/01/2000", "primeiro de janeiro de dois mil"),
+            ("2024-03-15", "quinze de março de dois mil e vinte e quatro"),
+            ("em 1965", "em mil novecentos e sessenta e cinco"),
+            ("em 2024", "em dois mil e vinte e quatro"),
+            ("1-20", "um a vinte"),
+            ("páginas 10-20", "páginas dez a vinte"),
+            (
+                "1965-1970",
+                "mil novecentos e sessenta e cinco a mil novecentos e setenta",
+            ),
+        ],
+    );
+    unchanged("pt", &["20-1", "2024-13-45", "COVID-19"]);
+}
+
+#[test]
+fn references_units_and_symbols() {
+    check(
+        "pt",
+        &[
+            ("João 3:16", "João três, dezesseis"),
+            ("Gênesis 1:1-3", "Gênesis um, um a três"),
+            ("50 km/h", "cinquenta quilômetros por hora"),
+            ("1 km", "um quilômetro"),
+            ("3,5 kg", "três vírgula cinco quilogramas"),
+            ("1 m²", "um metro quadrado"),
+            ("25 °C", "vinte e cinco graus Celsius"),
+            ("-5 °C", "menos cinco graus Celsius"),
+            ("1/2", "um meio"),
+            ("3/4", "três quartos"),
+            ("§ 53", "parágrafo cinquenta e três"),
+            ("§§ 1-3", "parágrafos um a três"),
+            ("A & B", "A e B"),
+            ("ele e/ou ela", "ele e ou ela"),
+            ("2 + 2 = 4", "dois mais dois igual a quatro"),
+            ("#1", "número um"),
+            ("~50", "cerca de cinquenta"),
+        ],
+    );
+    unchanged("pt", &["A&B", "e/", "km/h", "a/b"]);
+}
+
+#[test]
+fn roman_numerals() {
+    check(
+        "pt",
+        &[
+            ("Dom Pedro II", "Dom Pedro segundo"),
+            ("Pedro I", "Pedro primeiro"),
+            ("Dom João VI", "Dom João sexto"),
+            ("Luís XIV", "Luís quatorze"),
+            ("Carlos V", "Carlos quinto"),
+            ("Maria I", "Maria primeira"),
+            ("Elizabeth II", "Elizabeth segunda"),
+            ("João XXIII", "João vinte e três"),
+            ("século XIX", "século dezenove"),
+            ("século XXI", "século vinte e um"),
+            ("capítulo III", "capítulo três"),
+            ("Fase I", "Fase um"),
+            ("Tipo V", "Tipo cinco"),
+            ("Anexo III", "Anexo três"),
+        ],
+    );
+    unchanged(
+        "pt",
+        &[
+            "I",
+            "X",
+            "CV",
+            "MIX",
+            "Geração X",
+            "Malcolm X",
+            "Raios X",
+            "a XIV edição",
+            "Luís XL",
+        ],
+    );
+}
+
+#[test]
+fn abbreviations() {
+    check(
+        "pt",
+        &[
+            ("Sra. Costa", "senhora Costa"),
+            ("Srta. Lima", "senhorita Lima"),
+            ("Dr. Souza", "doutor Souza"),
+            ("Dra. Ana", "doutora Ana"),
+            ("Prof. Lima", "professor Lima"),
+            ("Profa. Ana", "professora Ana"),
+            ("n.º 5", "número cinco"),
+            ("N.º 4", "número quatro"),
+            ("nº 5", "número cinco"),
+            ("pág. 5", "página cinco"),
+            ("págs. 5-7", "páginas cinco a sete"),
+            ("art. 5", "artigo cinco"),
+            ("cap. 3", "capítulo três"),
+            ("vol. 2", "volume dois"),
+            ("p. ex. isto", "por exemplo isto"),
+            ("Av. Paulista", "avenida Paulista"),
+            ("em 300 a.C. e", "em trezentos antes de Cristo e"),
+            ("em 79 d.C.", "em setenta e nove depois de Cristo."),
+            ("em 300 a. C. e", "em trezentos antes de Cristo e"),
+            ("livros, etc. E mais", "livros, etcétera. E mais"),
+        ],
+    );
+    unchanged(
+        "pt",
+        &["Sr", "o sr. de", "J. D. Salinger", "pág. cinco", "etcétera"],
+    );
+}
+
+#[test]
+fn false_positives() {
+    unchanged(
+        "pt",
+        &[
+            "v1.2.3",
+            "x86_64",
+            "https://exemplo.com.br/1965",
+            "COVID-19",
+            "MP3",
+            "3D",
+            "1,2,3",
+            "f(42)",
+            "sem números aqui.",
+        ],
+    );
+}
+
+#[test]
+fn sentence_ends_are_kept() {
+    keeps_sentences(
+        "pt",
+        &[
+            "Nasceu em 1965. Morreu em 2024.",
+            "Custou 45,50 €. Depois, nada.",
+            "Era o século XIX. Fim.",
+            "Livros, cadernos, etc. Depois.",
+            "Às 12h30? Sim!",
+        ],
+    );
+}
+
+#[test]
+fn numbers_agree_with_the_noun_after_them() {
+    check(
+        "pt",
+        &[
+            ("1 casa", "uma casa"),
+            ("2 pessoas", "duas pessoas"),
+            ("21 pessoas", "vinte e uma pessoas"),
+            ("200 pessoas", "duzentas pessoas"),
+            ("1 livro", "um livro"),
+            ("2 livros", "dois livros"),
+            ("1 de cada", "um de cada"),
+            ("01 casas", "zero um casas"),
+        ],
+    );
+}
+
+#[test]
+fn first_of_the_month_and_reais() {
+    check(
+        "pt",
+        &[
+            ("1 de janeiro", "primeiro de janeiro"),
+            ("1 de janeiro de 2000", "primeiro de janeiro de dois mil"),
+            (
+                "1 de março de 2024",
+                "primeiro de março de dois mil e vinte e quatro",
+            ),
+            ("2 de janeiro", "dois de janeiro"),
+            ("1 de Janeiro", "primeiro de Janeiro"),
+            ("R$ 10", "dez reais"),
+            ("R$10", "dez reais"),
+            ("R$ 1", "um real"),
+            ("R$ 1,50", "um real e cinquenta centavos"),
+            ("R$ 0,50", "cinquenta centavos"),
+            ("R$ 1.000.000", "um milhão de reais"),
+            ("R$ 2,5 milhões", "dois vírgula cinco milhões de reais"),
+        ],
+    );
+    check("pt", &[("1 de dezembrox", "um de dezembrox")]);
+    unchanged("pt", &["R$", "R$x", "R$ 10x"]);
 }

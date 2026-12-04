@@ -1,4 +1,4 @@
-use super::{check, unchanged};
+use super::{check, keeps_sentences, unchanged};
 
 #[test]
 fn basics() {
@@ -11,7 +11,7 @@ fn basics() {
             ),
             (
                 "Costa 1 €, 45,50 €.",
-                "Costa un euro, quarantacinque euro e cinquanta.",
+                "Costa un euro, quarantacinque euro e cinquanta centesimi.",
             ),
             (
                 "Il Sig. Rossi, il 1º e la 2ª",
@@ -29,4 +29,293 @@ fn basics() {
         ],
     );
     unchanged("it", &["3.5", "25°", "Version 2.0.1"]);
+}
+
+#[test]
+fn cardinals() {
+    check(
+        "it",
+        &[
+            ("0", "zero"),
+            ("1", "uno"),
+            ("21", "ventuno"),
+            ("23", "ventitré"),
+            ("28", "ventotto"),
+            ("31", "trentuno"),
+            ("88", "ottantotto"),
+            ("100", "cento"),
+            ("101", "centouno"),
+            ("103", "centotré"),
+            ("108", "centotto"),
+            ("1001", "milleuno"),
+            ("1100", "millecento"),
+            ("1200", "milleduecento"),
+            ("2000", "duemila"),
+            ("2300", "duemilatrecento"),
+            ("21.000", "ventunmila"),
+            ("31.000", "trentunmila"),
+            ("81000", "ottantunmila"),
+            ("1.021.000", "un milione e ventunmila"),
+            ("1.000.000", "un milione"),
+            ("1.500.000", "un milione e cinquecentomila"),
+            ("2.000.000", "due milioni"),
+            ("-5", "meno cinque"),
+        ],
+    );
+}
+
+#[test]
+fn gender_agreement() {
+    check(
+        "it",
+        &[
+            ("alle 1:00", "alle una"),
+            ("alle 21:00", "alle ventuno"),
+            ("1 €", "un euro"),
+            ("21 €", "ventuno euro"),
+            ("1 £", "una sterlina"),
+            ("21 £", "ventuno sterline"),
+            ("1 km", "un chilometro"),
+            ("1 °C", "un grado Celsius"),
+            ("2,1 °C", "due virgola uno gradi Celsius"),
+        ],
+    );
+}
+
+#[test]
+fn ordinals() {
+    check(
+        "it",
+        &[
+            ("1º", "primo"),
+            ("1ª", "prima"),
+            ("2ª", "seconda"),
+            ("11º", "undicesimo"),
+            ("21º", "ventunesimo"),
+            ("1° piano", "primo piano"),
+        ],
+    );
+    unchanged("it", &["2°", "21°", "1ºb", "1°x"]);
+}
+
+#[test]
+fn decimals_percent_and_currency() {
+    check(
+        "it",
+        &[
+            ("3,14", "tre virgola quattordici"),
+            ("0,5", "zero virgola cinque"),
+            (
+                "1.234,56",
+                "milleduecentotrentaquattro virgola cinquantasei",
+            ),
+            ("2,5%", "due virgola cinque per cento"),
+            ("10 %", "dieci per cento"),
+            ("10 €", "dieci euro"),
+            ("0,50 €", "cinquanta centesimi"),
+            ("0,01 €", "un centesimo"),
+            ("1,01 €", "un euro e un centesimo"),
+            ("$45", "quarantacinque dollari"),
+            ("$1,99", "un dollaro e novantanove centesimi"),
+            ("1.000.000 €", "un milione di euro"),
+            ("2.000.000 €", "due milioni di euro"),
+            ("21.000 €", "ventunmila euro"),
+            ("€ 2,5 milioni", "due virgola cinque milioni di euro"),
+            ("€ 1 milione", "un milione di euro"),
+            ("$3 miliardi. Poi", "tre miliardi di dollari. Poi"),
+        ],
+    );
+}
+
+#[test]
+fn times() {
+    check(
+        "it",
+        &[
+            ("alle 12:30", "alle dodici e trenta"),
+            ("alle 13:05", "alle tredici e cinque"),
+            ("alle 13:45", "alle tredici e quarantacinque"),
+            ("alle 12:00", "alle dodici"),
+            ("alle 9:00-17:00", "alle nove a diciassette"),
+        ],
+    );
+    unchanged("it", &["12:60", "12:3", "12h30"]);
+}
+
+#[test]
+fn dates_years_and_ranges() {
+    check(
+        "it",
+        &[
+            (
+                "25 luglio 1965",
+                "venticinque luglio millenovecentosessantacinque",
+            ),
+            ("1 gennaio", "primo gennaio"),
+            ("1° gennaio", "primo gennaio"),
+            ("1º maggio 2000", "primo maggio duemila"),
+            ("8 marzo", "otto marzo"),
+            ("11 settembre 2001", "undici settembre duemilauno"),
+            ("01/01/2000", "primo gennaio duemila"),
+            ("nel 2024", "nel duemilaventiquattro"),
+            (
+                "dal 1915 al 1918",
+                "dal millenovecentoquindici al millenovecentodiciotto",
+            ),
+            ("1-20", "da uno a venti"),
+            ("pagine 10-20", "pagine da dieci a venti"),
+            ("dal 10-20", "dal dieci a venti"),
+            ("tra 1-20", "tra uno e venti"),
+            ("10-20 %", "da dieci a venti per cento"),
+            (
+                "1965-1970",
+                "da millenovecentosessantacinque a millenovecentosettanta",
+            ),
+        ],
+    );
+    unchanged("it", &["20-1", "2024-13-45", "COVID-19"]);
+}
+
+#[test]
+fn references_units_and_symbols() {
+    check(
+        "it",
+        &[
+            ("Giovanni 3:16", "Giovanni tre, sedici"),
+            ("Genesi 1:1-3", "Genesi uno, uno a tre"),
+            ("1 km", "un chilometro"),
+            ("3,5 kg", "tre virgola cinque chilogrammi"),
+            ("1 m²", "un metro quadrato"),
+            ("25 °C", "venticinque gradi Celsius"),
+            ("-5 °C", "meno cinque gradi Celsius"),
+            ("1/2", "un mezzo"),
+            ("3/4", "tre quarti"),
+            ("§ 53", "paragrafo cinquantatré"),
+            ("§§ 1-3", "paragrafi uno a tre"),
+            ("A & B", "A e B"),
+            ("lui e/o lei", "lui e o lei"),
+            ("2 + 2 = 4", "due più due uguale a quattro"),
+            ("#1", "numero uno"),
+            ("~50", "circa cinquanta"),
+        ],
+    );
+    unchanged("it", &["A&B", "e/", "km/h", "a/b"]);
+}
+
+#[test]
+fn roman_numerals() {
+    check(
+        "it",
+        &[
+            ("Luigi XIV", "Luigi quattordicesimo"),
+            ("Vittorio Emanuele II", "Vittorio Emanuele secondo"),
+            ("Elisabetta II", "Elisabetta seconda"),
+            ("Giovanni XXIII", "Giovanni ventitreesimo"),
+            ("Carlo V", "Carlo quinto"),
+            ("Leone X", "Leone decimo"),
+            ("XIX secolo", "diciannovesimo secolo"),
+            ("il XIX secolo", "il diciannovesimo secolo"),
+            ("secolo XIX", "secolo diciannovesimo"),
+            ("capitolo III", "capitolo tre"),
+            ("Fase I", "Fase uno"),
+        ],
+    );
+    unchanged(
+        "it",
+        &[
+            "I",
+            "X",
+            "CV",
+            "MIX",
+            "Generazione X",
+            "Malcolm X",
+            "Raggi X",
+            "la XIV edizione",
+            "Luigi XL",
+        ],
+    );
+}
+
+#[test]
+fn abbreviations() {
+    check(
+        "it",
+        &[
+            ("Sig.ra Bianchi", "signora Bianchi"),
+            ("Sig.na Verdi", "signorina Verdi"),
+            ("Sig.ri Rossi", "signori Rossi"),
+            ("Dott. Neri", "dottor Neri"),
+            ("Dott.ssa Gallo", "dottoressa Gallo"),
+            ("Prof. Eco", "professor Eco"),
+            ("Prof.ssa Levi", "professoressa Levi"),
+            ("Ing. Ferrari", "ingegner Ferrari"),
+            ("Avv. Conti", "avvocato Conti"),
+            ("Arch. Piano", "architetto Piano"),
+            ("S. Pietro", "San Pietro"),
+            ("n. 5", "numero cinque"),
+            ("nr. 5", "numero cinque"),
+            ("pag. 5", "pagina cinque"),
+            ("pagg. 5-7", "pagine da cinque a sette"),
+            ("art. 3", "articolo tre"),
+            ("cap. 2", "capitolo due"),
+            ("vol. 1", "volume uno"),
+            ("p. es. questo", "per esempio questo"),
+            ("nel 300 a.C. e", "nel trecento avanti Cristo e"),
+            ("nel 79 d.C.", "nel settantanove dopo Cristo."),
+            ("nel 300 a. C. e", "nel trecento avanti Cristo e"),
+            ("libri, ecc. E poi", "libri, eccetera. E poi"),
+        ],
+    );
+    unchanged(
+        "it",
+        &["Sig", "il sig. di", "n. cinque", "pag. cinque", "eccetera"],
+    );
+}
+
+#[test]
+fn false_positives() {
+    unchanged(
+        "it",
+        &[
+            "v1.2.3",
+            "x86_64",
+            "https://esempio.it/1965",
+            "COVID-19",
+            "MP3",
+            "3D",
+            "1,2,3",
+            "f(42)",
+            "nessun numero qui.",
+        ],
+    );
+}
+
+#[test]
+fn sentence_ends_are_kept() {
+    keeps_sentences(
+        "it",
+        &[
+            "Nato nel 1965. Morto nel 2024.",
+            "Costa 45,50 €. Poi, niente.",
+            "Era il XIX secolo. Fine.",
+            "Libri, quaderni, ecc. Poi.",
+            "Alle 12:30? Sì!",
+        ],
+    );
+}
+
+#[test]
+fn numbers_agree_with_the_noun_after_them() {
+    check(
+        "it",
+        &[
+            ("1 casa", "una casa"),
+            ("1 persona", "una persona"),
+            ("21 persone", "ventuno persone"),
+            ("1 anno", "un anno"),
+            ("1 libro", "un libro"),
+            ("1 milione", "un milione"),
+            ("1 e 2", "uno e due"),
+        ],
+    );
 }

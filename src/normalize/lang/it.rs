@@ -1,5 +1,6 @@
 //! Italian.
 
+use crate::normalize::lang::es::{amount, regnal_gender};
 use crate::normalize::language::{
     BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
 };
@@ -53,17 +54,24 @@ static DATA: Data = Data {
         "sabato",
         "domenica",
     ],
-    ordinal_suffixes: &["º", "ª"],
+    ordinal_suffixes: &["º", "ª", "°"],
     counting_nouns: &[
         "capitolo", "tomo", "parte", "libro", "atto", "volume", "titolo", "articolo", "salmo",
-        "canto",
+        "canto", "fase", "tipo", "gruppo", "classe", "livello", "allegato", "sezione", "stagione",
+        "episodio", "lezione", "vol",
     ],
     century: "secolo",
     abbreviations: abbreviations![
-        "Sig.ra" => "signora" Title, "Sig.na" => "signorina" Title, "Sig." => "signor" Title,
-        "Dott.ssa" => "dottoressa" Title, "Dott." => "dottor" Title, "Dr." => "dottor" Title,
-        "Prof." => "professor" Title, "S." => "San" Title, "n." => "numero" Number,
+        "Sig.ra" => "signora" Title, "Sig.na" => "signorina" Title, "Sig.ri" => "signori" Title,
+        "Sig." => "signor" Title, "Dott.ssa" => "dottoressa" Title, "Dott." => "dottor" Title,
+        "Dr." => "dottor" Title, "Prof.ssa" => "professoressa" Title,
+        "Prof." => "professor" Title, "Ing." => "ingegner" Title, "Avv." => "avvocato" Title,
+        "Arch." => "architetto" Title, "Egr." => "egregio" Title, "S." => "San" Title,
+        "n." => "numero" Number, "nr." => "numero" Number, "pagg." => "pagine" Number,
+        "pag." => "pagina" Number, "art." => "articolo" Number, "cap." => "capitolo" Number,
+        "vol." => "volume" Number, "p. es." => "per esempio" Phrase, "e/o" => "e o" Phrase,
         "a.C." => "avanti Cristo" PhraseEnd, "d.C." => "dopo Cristo" PhraseEnd,
+        "a. C." => "avanti Cristo" PhraseEnd, "d. C." => "dopo Cristo" PhraseEnd,
         "ecc." => "eccetera" PhraseEnd,
     ],
     currencies: [
@@ -72,6 +80,7 @@ static DATA: Data = Data {
         ["sterlina", "sterline", "penny", "pence"],
         ["franco CFA", "franchi CFA", "", ""],
     ],
+    scales: &["mila", "milione", "milioni", "miliardo", "miliardi"],
     degrees: ["grado", "gradi"],
     units: [
         ["chilometro all'ora", "chilometri all'ora"],
@@ -116,9 +125,145 @@ pub fn feminine_ordinal(masculine: &str) -> String {
         .join(" ")
 }
 
+/// Kings, queens and popes whose single-letter numeral is read too ("Carlo V", "Leone X").
+const REGNAL_NAMES: &[&str] = &[
+    "Luigi",
+    "Carlo",
+    "Enrico",
+    "Federico",
+    "Filippo",
+    "Vittorio",
+    "Emanuele",
+    "Umberto",
+    "Pio",
+    "Leone",
+    "Gregorio",
+    "Benedetto",
+    "Clemente",
+    "Giovanni",
+    "Paolo",
+    "Innocenzo",
+    "Bonifacio",
+    "Urbano",
+    "Alessandro",
+    "Sisto",
+    "Giulio",
+    "Pietro",
+    "Ferdinando",
+    "Francesco",
+    "Giorgio",
+    "Edoardo",
+    "Guglielmo",
+    "Napoleone",
+    "Riccardo",
+    "Ottone",
+    "Berengario",
+];
+
+/// Queens: "Elisabetta seconda".
+const FEMININE_NAMES: &[&str] = &[
+    "Elisabetta",
+    "Maria",
+    "Caterina",
+    "Giovanna",
+    "Vittoria",
+    "Anna",
+    "Isabella",
+    "Margherita",
+    "Cristina",
+];
+
+/// Common feminine nouns, singular and plural: "una casa".
+const FEMININE_NOUNS: &[&str] = &[
+    "casa",
+    "case",
+    "persona",
+    "persone",
+    "volta",
+    "volte",
+    "ora",
+    "ore",
+    "settimana",
+    "settimane",
+    "pagina",
+    "pagine",
+    "donna",
+    "donne",
+    "cosa",
+    "cose",
+    "vita",
+    "vite",
+    "parte",
+    "parti",
+    "parola",
+    "parole",
+    "notte",
+    "notti",
+    "città",
+    "strada",
+    "strade",
+    "domanda",
+    "domande",
+    "risposta",
+    "risposte",
+    "ragione",
+    "ragioni",
+    "linea",
+    "linee",
+    "azienda",
+    "aziende",
+    "famiglia",
+    "famiglie",
+    "lettera",
+    "lettere",
+    "bottiglia",
+    "bottiglie",
+    "tonnellata",
+    "tonnellate",
+    "unità",
+    "edizione",
+    "edizioni",
+    "vittoria",
+    "vittorie",
+    "stella",
+    "stelle",
+    "canzone",
+    "canzoni",
+    "classe",
+    "classi",
+    "scuola",
+    "scuole",
+    "madre",
+    "madri",
+    "figlia",
+    "figlie",
+    "ragazza",
+    "ragazze",
+    "giornata",
+    "giornate",
+    "camera",
+    "camere",
+];
+
+/// Common masculine nouns that take "un": "un anno", "un libro".
+const MASCULINE_NOUNS: &[&str] = &[
+    "anno", "giorno", "libro", "uomo", "minuto", "secondo", "punto", "voto", "figlio", "mese",
+    "secolo", "passo", "caso", "paese", "abitante", "morto", "ferito", "gol", "posto", "bambino",
+    "ragazzo", "chilo", "padre", "fratello", "amico", "milione", "miliardo",
+];
+
+/// Words after which a range needs no "da": "dal 10-20".
+const RANGE_STARTS: &[&str] = &["da", "dal", "dallo", "dalla", "dai", "dagli", "dalle"];
+
 impl Language for Italian {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "ventunmila", "trentunmila": "uno" loses its vowel before "mila".
+    fn cardinal(&self, digits: &str) -> Option<String> {
+        let spelled = self.spell(n2words::FormKind::Cardinal, digits)?;
+        Some(spelled.replace("unomila", "unmila"))
     }
 
     fn cardinal_feminine(&self, digits: &str) -> Option<String> {
@@ -149,6 +294,7 @@ impl Language for Italian {
         match suffix {
             "º" => self.ordinal(digits, false),
             "ª" => self.ordinal(digits, true),
+            "°" if strip_zeros(digits) == "1" => Some("primo".into()),
             _ => None,
         }
     }
@@ -157,8 +303,44 @@ impl Language for Italian {
         currency == Currency::Pound
     }
 
-    fn amount_cents(&self, main: &str, cents: &str, _: &str) -> String {
-        format!("{main} e {cents}")
+    /// "un milione di euro".
+    fn amount_main(&self, number: &str, unit: &str) -> String {
+        let large = ["milione", "milioni", "miliardo", "miliardi"]
+            .iter()
+            .any(|w| number.ends_with(w));
+        if large {
+            let number = match number.rsplit_once(' ') {
+                Some(("uno", scale)) => format!("un {scale}"),
+                _ => number.to_string(),
+            };
+            format!("{number} di {unit}")
+        } else {
+            format!("{number} {unit}")
+        }
+    }
+
+    fn amount_cents(&self, main: &str, cents: &str, minor: &str) -> String {
+        format!("{main} e {cents} {minor}").trim_end().to_string()
+    }
+
+    fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
+        amount(self, currency, int, cents)
+    }
+
+    /// "un grado", "ventun gradi".
+    fn degrees(&self, spoken: &str, one: bool, unit: Option<&str>) -> Option<String> {
+        let word = DATA.degrees[usize::from(!one)];
+        let spoken = if spoken.contains(" virgola ") {
+            spoken.to_string()
+        } else {
+            replace_last_word(spoken, "uno", "un")
+        };
+        let unit = match unit {
+            Some("C") => " Celsius",
+            Some("F") => " Fahrenheit",
+            _ => "",
+        };
+        Some(format!("{spoken} {word}{unit}"))
     }
 
     fn time(&self, hours: u64, minutes: u64, _: bool) -> Option<String> {
@@ -179,8 +361,42 @@ impl Language for Italian {
         Some(format!("{day} {name} {}", self.year(year)?))
     }
 
-    /// "Pio dodicesimo".
-    fn regnal(&self, value: u64) -> Option<String> {
-        self.ordinal(&value.to_string(), false)
+    fn integer_before(&self, digits: &str, next: &str, _: &str) -> Option<String> {
+        let next = next.to_lowercase();
+        if digits.len() > 1 && digits.starts_with('0') {
+            return None;
+        }
+        if FEMININE_NOUNS.contains(&next.as_str()) {
+            return self.cardinal_feminine(digits);
+        }
+        if MASCULINE_NOUNS.contains(&next.as_str()) {
+            return self.cardinal_before_noun(digits, false);
+        }
+        None
+    }
+
+    /// "da uno a venti", "dal dieci a venti", "tra uno e venti".
+    fn range_words(&self, start: &str, end: &str, previous: &str) -> String {
+        let previous = previous.to_lowercase();
+        if previous == "tra" || previous == "fra" {
+            format!("{start} e {end}")
+        } else if RANGE_STARTS.contains(&previous.as_str()) {
+            format!("{start} a {end}")
+        } else {
+            format!("da {start} a {end}")
+        }
+    }
+
+    /// "Pio dodicesimo", "Elisabetta seconda", and "secolo diciannovesimo".
+    fn roman(&self, value: u64, previous: &str, letters: usize) -> Option<String> {
+        let lower = previous.to_lowercase();
+        if lower == DATA.century {
+            return self.ordinal(&value.to_string(), false);
+        }
+        if DATA.counting_nouns.contains(&lower.as_str()) {
+            return self.cardinal(&value.to_string());
+        }
+        let feminine = regnal_gender(value, previous, letters, REGNAL_NAMES, FEMININE_NAMES)?;
+        self.ordinal(&value.to_string(), feminine)
     }
 }
