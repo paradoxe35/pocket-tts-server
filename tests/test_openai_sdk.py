@@ -44,11 +44,12 @@ def test_health_is_open_and_reports_auth():
     assert h["auth_required"] == bool(API_KEY)
 
 
-def test_models_list_has_languages_and_openai_names():
+def test_models_list_has_languages_but_not_openai_names():
     models = client().models.list().data
     ids = {m.id for m in models}
-    assert {"english", "tts-1", "tts-1-hd", "gpt-4o-mini-tts"} <= ids
+    assert "english" in ids and not {"tts-1", "tts-1-hd", "gpt-4o-mini-tts"} & ids
     assert client().models.retrieve("english").id == "english"
+    assert client().models.retrieve("tts-1").id == "english"
     with pytest.raises(openai.NotFoundError):
         client().models.retrieve("no-such-model")
 

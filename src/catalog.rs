@@ -274,7 +274,8 @@ pub const OPENAI_VOICES: &[(&str, &str)] = &[
     ("verse", "marius"),
 ];
 
-/// Model names of OpenAI's speech API, which stand for the default model.
+/// Model names of OpenAI's speech API, accepted as other names of the model of the voice's
+/// language, or of the default model.
 pub const OPENAI_MODELS: &[&str] = &[
     "tts-1",
     "tts-1-hd",
@@ -283,6 +284,12 @@ pub const OPENAI_MODELS: &[&str] = &[
     "gpt-4o-mini-tts-2025-12-15",
     "pocket-tts",
 ];
+
+pub fn is_openai_model(name: &str) -> bool {
+    OPENAI_MODELS
+        .iter()
+        .any(|m| m.eq_ignore_ascii_case(name.trim()))
+}
 
 /// The Africa TTS model's languages, by ISO 639-3 code, sorted by name, and whether a second
 /// voice (Bible readings, `voices/jw/`) exists for it.

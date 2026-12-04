@@ -266,10 +266,7 @@ impl Tts {
         let Some(name) = name else {
             return Ok(self.default_model());
         };
-        if catalog::OPENAI_MODELS
-            .iter()
-            .any(|m| m.eq_ignore_ascii_case(name))
-        {
+        if catalog::is_openai_model(name) {
             return Ok(self.default_model());
         }
         catalog::resolve_model(name, &config_names())
@@ -280,6 +277,66 @@ impl Tts {
                     format!("The model `{name}` does not exist or is not enabled on this server. GET /v1/models lists the available ones."),
                 )
             })
+    }
+
+    /// The model of a speech request: OpenAI's model names stand for the enabled model of the
+    /// voice's language, or the default model when the voice has none.
+    pub fn resolve_speech_model(
+        &self,
+        name: Option<&str>,
+        voice: Option<&str>,
+    ) -> Result<&ModelSpec> {
+        if name.is_some_and(catalog::is_openai_model) {
+            let by_voice = voice.and_then(|v| self.model_for_voice(v));
+            return Ok(by_voice.unwrap_or_else(|| self.default_model()));
+        }
+        self.resolve_model(name)
+    }
+
+    /// The enabled model that speaks the language of a voice. OpenAI's voice names have no
+    /// language; a `VOICE_ALIASES` name has the language of its voice.
+    fn model_for_voice(&self, name: &str) -> Option<&ModelSpec> {
+        let name = name.trim();
+        let lower = name.to_lowercase();
+        let target = self
+            .settings
+            .voice_aliases
+            .iter()
+            .find(|(alias, _)| *alias == lower)
+            .map_or(name, |(_, voice)| voice.as_str());
+        if let Some(voice) = self.store.get(target) {
+            let language = voice.language.as_deref().and_then(language_code);
+            let candidates: Vec<&ModelSpec> = self
+                .models
+                .iter()
+                .filter(|m| language.as_ref().is_none_or(|l| m.language == *l))
+                .collect();
+            return candidates
+                .iter()
+                .find(|m| self.custom_voice_works_with(&voice, &m.network))
+                .or(candidates.first())
+                .copied();
+        }
+        let target = target.to_lowercase();
+        if let Some(builtin) = catalog::BUILTIN_VOICES.iter().find(|v| v.id == target) {
+            return self
+                .models
+                .iter()
+                .find(|m| !m.is_africa() && m.language == builtin.language);
+        }
+        self.models
+            .iter()
+            .find(|m| m.is_africa() && builtin_source(m, &target).is_some())
+    }
+
+    /// Whether a cloned voice can speak with a network: it can clone, or the voice's state for
+    /// it was computed before.
+    pub fn custom_voice_works_with(
+        &self,
+        voice: &crate::voices::CustomVoice,
+        network: &str,
+    ) -> bool {
+        self.can_clone(network) || self.store.state_path(voice, network).exists()
     }
 
     pub fn network_is_loaded(&self, network: &str) -> bool {
@@ -321,6 +378,23 @@ impl Tts {
             .into_iter()
             .find(|name| self.networks[*name].get().is_some_and(|n| n.can_clone()))
             .cloned()
+    }
+
+    /// The enabled models whose loaded network can clone voices.
+    pub fn cloning_models(&self) -> Vec<&ModelSpec> {
+        self.models
+            .iter()
+            .filter(|m| self.can_clone(&m.network))
+            .collect()
+    }
+
+    /// Loads a stand-in for a network, which says whether it clones and speaks silence.
+    #[cfg(test)]
+    pub fn set_fake_network(&self, name: &str, clones: bool) {
+        *self.networks[name]
+            .loaded
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(FakeNetwork(clones)));
     }
 
     pub fn can_clone(&self, network: &str) -> bool {
@@ -656,6 +730,49 @@ pub fn clone_unavailable(network: &str) -> String {
     "Voice cloning needs Kyutai's gated weights: accept the terms at https://huggingface.co/kyutai/pocket-tts, set HF_TOKEN to a token of that account, and restart the server.".into()
 }
 
+#[cfg(test)]
+struct FakeNetwork(bool);
+
+#[cfg(test)]
+impl Network for FakeNetwork {
+    fn sample_rate(&self) -> usize {
+        24000
+    }
+
+    fn can_clone(&self) -> bool {
+        self.0
+    }
+
+    fn voice_from_source(&self, _: &str) -> Result<Voice> {
+        Ok(Voice(Arc::new(())))
+    }
+
+    fn voice_from_samples(&self, _: Vec<f32>, _: u32) -> Result<Voice> {
+        Ok(Voice(Arc::new(())))
+    }
+
+    fn export_voice(&self, _: &Voice, path: &Path) -> Result<()> {
+        Ok(std::fs::write(path, b"state")?)
+    }
+
+    fn generate(
+        &self,
+        _: &Voice,
+        _: &str,
+        _: u64,
+        _: &AtomicBool,
+        on_chunk: &mut ChunkSink,
+    ) -> Result<()> {
+        on_chunk(&[0.0; 2400])
+    }
+}
+
+/// The language code of a voice's `language`: `fr`, `fr-FR` or `French` give `fr`.
+fn language_code(language: &str) -> Option<String> {
+    let base = language.split(['-', '_']).next().unwrap_or(language);
+    catalog::resolve_model(base, &[]).map(|spec| spec.language)
+}
+
 fn builtin_source(spec: &ModelSpec, name: &str) -> Option<String> {
     let lower = name.to_lowercase();
     if spec.is_africa() {
@@ -782,6 +899,55 @@ mod tests {
         let english = tts.resolve_model(None).unwrap().clone();
         let resolved = tts.resolve_voice(&english, Some(&voice.id)).unwrap();
         assert_eq!(resolved.source, VoiceSource::Custom(voice.id.clone()));
+    }
+
+    #[test]
+    fn openai_model_names_follow_the_voices_language() {
+        let (tts, _dir) = tts(&[("VOICE_ALIASES", "narrator=estelle")]);
+        let model = |name: Option<&str>, voice: Option<&str>| {
+            tts.resolve_speech_model(name, voice).unwrap().id.clone()
+        };
+        assert_eq!(model(Some("tts-1"), Some("estelle")), "french");
+        assert_eq!(model(Some("TTS-1-HD"), Some("Estelle")), "french");
+        assert_eq!(model(Some("gpt-4o-mini-tts"), Some("jane")), "english");
+        assert_eq!(model(Some("pocket-tts"), Some("swh_2")), "africa-swh");
+        assert_eq!(model(Some("tts-1"), Some("narrator")), "french");
+        assert_eq!(model(Some("tts-1"), Some("alloy")), "english");
+        assert_eq!(model(Some("tts-1"), Some("nova")), "english");
+        assert_eq!(model(Some("tts-1"), None), "english");
+        assert_eq!(model(Some("tts-1"), Some("juergen")), "english");
+        assert_eq!(model(Some("tts-1"), Some("nobody")), "english");
+        assert_eq!(model(Some("english"), Some("estelle")), "english");
+        assert_eq!(model(None, Some("estelle")), "english");
+
+        let french_voice = tts
+            .store
+            .create("Marie", Some("fr-FR".into()), None, &vec![0.1; 24000 * 4])
+            .unwrap();
+        assert_eq!(model(Some("tts-1"), Some(&french_voice.id)), "french");
+        let unknown = tts
+            .store
+            .create("Anon", None, None, &vec![0.1; 24000 * 4])
+            .unwrap();
+        assert_eq!(model(Some("tts-1"), Some(&unknown.id)), "english");
+        tts.set_fake_network("english", false);
+        tts.set_fake_network("french", false);
+        tts.set_fake_network("africa", true);
+        assert_eq!(model(Some("tts-1"), Some(&unknown.id)), "africa-swh");
+    }
+
+    #[test]
+    fn french_by_default_still_follows_english_voices() {
+        let (tts, _dir) = tts(&[("DEFAULT_MODEL", "french")]);
+        let model = |voice: Option<&str>| {
+            tts.resolve_speech_model(Some("tts-1"), voice)
+                .unwrap()
+                .id
+                .clone()
+        };
+        assert_eq!(model(Some("jane")), "english");
+        assert_eq!(model(Some("alloy")), "french");
+        assert_eq!(model(None), "french");
     }
 
     #[test]

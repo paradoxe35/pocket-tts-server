@@ -30,8 +30,8 @@ Or download the Linux x86_64 binary from the [latest release](https://github.com
 (use the `-v2` archive on CPUs without AVX2):
 
 ```bash
-tar xzf pocket-tts-server-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-cd pocket-tts-server-v0.1.0-x86_64-unknown-linux-gnu
+tar xzf pocket-tts-server-v0.1.1-x86_64-unknown-linux-gnu.tar.gz
+cd pocket-tts-server-v0.1.1-x86_64-unknown-linux-gnu
 ./pocket-tts-server
 ```
 
@@ -88,8 +88,7 @@ fs.writeFileSync("hi.mp3", Buffer.from(await speech.arrayBuffer()));
 `model` picks the language. It takes a model id (`english`, `french`, `german`, `portuguese`,
 `italian`, `spanish`, `dutch`, any of Kyutai's configs such as `french_24l` or
 `english_7m_2026-10`, or `africa-<code>` such as `africa-swh`), a language code (`en`, `fr`,
-`sw`, …) or name (`Swahili`). OpenAI's model names (`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`)
-mean the default model.
+`sw`, …) or name (`Swahili`), or one of OpenAI's model names (see [Model aliases](#model-aliases)).
 
 `voice` takes a built-in voice, a cloned voice's id (as a string or as `{"id": "voice_…"}`), or
 one of OpenAI's names. `alloy` (OpenAI's default) is the model's native voice: `alba` in
@@ -116,6 +115,24 @@ do. It is not in the default list because its licence forbids commercial use; en
 `MODELS=english,…,africa` (all 92 languages share one 440 MB model) or `MODELS=africa-swh`.
 `GET /v1/models` lists every enabled language, and `GET /v1/audio/voices?model=…` its voices.
 
+### Model aliases
+
+An alias is another name for a model. Apps made for OpenAI often hard-code `tts-1` or
+`gpt-4o-mini-tts` and give no way to change it, so the server accepts OpenAI's model names in
+`POST /v1/audio/speech`: `tts-1`, `tts-1-hd`, `gpt-4o-mini-tts` (and its dated versions) and
+`pocket-tts`.
+
+An alias picks the enabled model of the voice's language: `tts-1` with `estelle` runs on
+`french`, with `jane` on `english`, with `swh` on `africa-swh`. A cloned voice goes by the
+`language` it was created with (or, without one, the first model that can speak with it). OpenAI's
+voice names (`alloy`, `nova`, …) have no language, and neither does a voice whose language is not
+enabled: those use the default model (`DEFAULT_MODEL`). A `VOICE_ALIASES` name has the language of
+its voice.
+
+`GET /v1/models` does not list the aliases, so that model pickers show only the real models
+(languages). Set `LIST_MODEL_ALIASES=true` to list them too, each with `"alias_of"` set to the
+default model. `GET /v1/models/tts-1` answers with the default model either way.
+
 ### Streaming
 
 The audio is sent as it is generated, with chunked transfer encoding: play `pcm` (16-bit,
@@ -136,7 +153,7 @@ OpenAI's shape: `{"error": {"message": "…", "type": "invalid_request_error", "
 | Method and path | What | |
 |---|---|---|
 | `POST /v1/audio/speech` | Speech from text | OpenAI |
-| `GET /v1/models`, `GET /v1/models/{id}` | Enabled models (languages) and OpenAI's model names | OpenAI |
+| `GET /v1/models`, `GET /v1/models/{id}` | Enabled models (languages); OpenAI's names too with `LIST_MODEL_ALIASES=true` | OpenAI |
 | `GET /v1/audio/voices[?model=]` | Built-in and cloned voices | extension |
 | `GET /v1/audio/voices/{id}` | One voice | extension |
 | `POST /v1/audio/voices` | Clone a voice from a recording | OpenAI |
@@ -182,8 +199,21 @@ curl localhost:8000/v1/audio/speech -H "Content-Type: application/json" \
 
 `POST /v1/audio/voices` takes `name`, `audio_sample` (a file), `consent` (a consent id;
 required unless `REQUIRE_VOICE_CONSENT=false`), and the extensions `language` (shown in
-listings) and `model` (the model to prepare it for first). `type: "prompt"` is refused. The
-OpenAI SDKs work as is: `client.audio.voice_consents.create(...)`, `client.audio.voices.create(...)`.
+listings and used by [model aliases](#model-aliases)) and `model` (the model to prepare it for
+first; otherwise the default model, or the first model that can clone). `type: "prompt"` is
+refused. The OpenAI SDKs work as is: `client.audio.voice_consents.create(...)`,
+`client.audio.voices.create(...)`.
+
+**Which models can use a cloned voice.** The voice object's `models` lists them. When no
+loaded model can speak with cloned voices (for instance `english` and `french` without
+`HF_TOKEN`), `POST /v1/audio/voices` creates nothing and answers a 400:
+`{"error": {"message": "None of the models of this server can speak with cloned voices, …
+HF_TOKEN …", "type": "invalid_request_error", "param": "audio_sample", "code":
+"voice_cloning_unavailable"}}`. The same 400 comes when `model` names a model that cannot
+clone. When only some models can (Africa TTS without `HF_TOKEN`), the voice is created for them,
+and the response adds a `warning`: `"This voice works only with africa-swh. english, french
+cannot speak with cloned voices: …"`. A speech request with a cloned voice on a model that
+cannot use it gets a 400 with `"param": "voice"` and the reason.
 
 Voices are kept in `VOICES_DIR` (`<DATA_DIR>/voices`): `voice_…/voice.json`, `sample.wav`, and
 the voice state computed for each model, so a voice is never computed twice and survives
@@ -208,7 +238,8 @@ listeners that the speech is synthetic.
 | `VOICES_DIR` | `<DATA_DIR>/voices` | Cloned voices and consents |
 | `MODELS` | `english,french,german,portuguese,italian,spanish,dutch` | Models to download and load: Kyutai configs, language codes, `africa` (all 92) or `africa-<code>` |
 | `VOICES` | `all` | Built-in voices to download at startup (the others are fetched on first use) |
-| `DEFAULT_MODEL` | first of `MODELS` | Model for OpenAI's model names and requests without `model` |
+| `DEFAULT_MODEL` | first of `MODELS` | Model for requests without `model`, and for OpenAI's model names when the voice has no language |
+| `LIST_MODEL_ALIASES` | `false` | List OpenAI's model names (`tts-1`, …) in `GET /v1/models`; they are accepted either way |
 | `DEFAULT_VOICE` | the model's native voice | Voice for requests without `voice` |
 | `VOICE_ALIASES` | | Extra names, `alias=voice,…` (e.g. `alloy=estelle`) |
 | `HF_TOKEN` | | Hugging Face token, for the gated voice-cloning weights |

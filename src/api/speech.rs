@@ -147,10 +147,12 @@ pub async fn create(State(app): State<SharedApp>, body: Bytes) -> ApiResult {
     let received = Instant::now();
     let request = parse_request(&body)?;
     let valid = validate(&request, app.tts.settings.max_input_chars)?;
-    let spec = app.tts.resolve_model(request.model.as_deref())?.clone();
-    let voice = app
+    let voice_name = request.voice.as_ref().map(VoiceParam::id);
+    let spec = app
         .tts
-        .resolve_voice(&spec, request.voice.as_ref().map(VoiceParam::id))?;
+        .resolve_speech_model(request.model.as_deref(), voice_name)?
+        .clone();
+    let voice = app.tts.resolve_voice(&spec, voice_name)?;
 
     let content_type = match valid.stream {
         StreamFormat::Audio => valid.format.content_type(),

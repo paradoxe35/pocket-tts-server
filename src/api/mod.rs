@@ -318,7 +318,11 @@ async fn models(State(app): State<SharedApp>) -> Response {
         .iter()
         .map(|m| model_object(&app, m))
         .collect();
-    for alias in crate::catalog::OPENAI_MODELS {
+    let aliases = match app.tts.settings.list_model_aliases {
+        true => crate::catalog::OPENAI_MODELS,
+        false => &[],
+    };
+    for alias in aliases {
         data.push(json!({
             "id": alias,
             "object": "model",
@@ -347,16 +351,20 @@ mod tests {
 
     /// An app whose models are not loaded: enough for everything but generation.
     fn app(vars: &[(&str, &str)]) -> (Router, tempfile::TempDir) {
+        let (app, dir) = shared_app(vars);
+        (router(app), dir)
+    }
+
+    fn shared_app(vars: &[(&str, &str)]) -> (SharedApp, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
-        let mut all: Vec<(String, String)> = vars
-            .iter()
-            .map(|(k, v)| (k.to_string(), v.to_string()))
-            .collect();
-        all.push((
-            "VOICES_DIR".into(),
-            dir.path().to_string_lossy().into_owned(),
-        ));
-        all.push(("MODELS".into(), "english,french,africa-swh".into()));
+        let mut all: Vec<(String, String)> = vec![
+            ("MODELS".into(), "english,french,africa-swh".into()),
+            (
+                "VOICES_DIR".into(),
+                dir.path().to_string_lossy().into_owned(),
+            ),
+        ];
+        all.extend(vars.iter().map(|(k, v)| (k.to_string(), v.to_string())));
         let resources = Resources {
             cpus: 4.0,
             cpu_quota: false,
@@ -371,7 +379,7 @@ mod tests {
             ready: AtomicBool::new(true),
             startup_error: Default::default(),
         });
-        (router(app), dir)
+        (app, dir)
     }
 
     async fn call(
@@ -414,7 +422,7 @@ mod tests {
             .iter()
             .map(|m| m["id"].as_str().unwrap())
             .collect();
-        assert!(ids.contains(&"english") && ids.contains(&"africa-swh") && ids.contains(&"tts-1"));
+        assert_eq!(ids, ["english", "french", "africa-swh"]);
         let (status, _) = call(&router, "GET", "/v1/models", Some("anything"), "").await;
         assert_eq!(status, 200);
     }
@@ -533,6 +541,173 @@ mod tests {
         )
         .await;
         assert_eq!(status, 404);
+    }
+
+    fn model_ids(body: &Value) -> Vec<&str> {
+        body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["id"].as_str().unwrap())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn openai_model_names_are_listed_only_when_asked() {
+        let (router, _dir) = app(&[("LIST_MODEL_ALIASES", "true")]);
+        let (_, body) = call(&router, "GET", "/v1/models", None, "").await;
+        assert_eq!(
+            model_ids(&body),
+            [
+                "english",
+                "french",
+                "africa-swh",
+                "tts-1",
+                "tts-1-hd",
+                "gpt-4o-mini-tts",
+                "gpt-4o-mini-tts-2025-03-20",
+                "gpt-4o-mini-tts-2025-12-15",
+                "pocket-tts"
+            ]
+        );
+        assert_eq!(body["data"][3]["alias_of"], "english");
+        let (router, _dir) = app(&[]);
+        let (status, body) = call(&router, "GET", "/v1/models/tts-1", None, "").await;
+        assert_eq!(
+            (status.as_u16(), body["id"].as_str()),
+            (200, Some("english"))
+        );
+    }
+
+    fn voice_upload(name: &str, model: Option<&str>) -> (String, Vec<u8>) {
+        let boundary = "XBOUNDARYX";
+        let mut body = Vec::new();
+        let mut field = |name: &str, value: &str| {
+            body.extend(
+                format!("--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n")
+                    .as_bytes(),
+            )
+        };
+        field("name", name);
+        field("language", "en");
+        if let Some(model) = model {
+            field("model", model);
+        }
+        let samples: Vec<f32> = (0..24000 * 4)
+            .map(|i| (i as f32 / 20.0).sin() * 0.3)
+            .collect();
+        body.extend(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"audio_sample\"; filename=\"s.wav\"\r\nContent-Type: audio/wav\r\n\r\n").as_bytes());
+        body.extend(crate::voices::wav_bytes(&samples));
+        body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
+        (format!("multipart/form-data; boundary={boundary}"), body)
+    }
+
+    async fn clone_voice(router: &Router, model: Option<&str>) -> (StatusCode, Value) {
+        let (content_type, body) = voice_upload("Me", model);
+        let response = router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/v1/audio/voices")
+                    .header("content-type", content_type)
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap())
+    }
+
+    #[tokio::test]
+    async fn cloning_is_refused_when_no_model_can_speak_with_the_voice() {
+        let (app, _dir) = shared_app(&[
+            ("REQUIRE_VOICE_CONSENT", "false"),
+            ("MODELS", "english,french"),
+        ]);
+        app.tts.set_fake_network("english", false);
+        app.tts.set_fake_network("french", false);
+        let router = router(app.clone());
+        let (status, body) = clone_voice(&router, None).await;
+        assert_eq!(status, 400);
+        assert_eq!(body["error"]["type"], "invalid_request_error");
+        assert_eq!(body["error"]["code"], "voice_cloning_unavailable");
+        let message = body["error"]["message"].as_str().unwrap();
+        assert!(message.contains("None of the models") && message.contains("HF_TOKEN"));
+        assert!(app.tts.store.list().is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_voice_some_models_cannot_use_says_so() {
+        let (app, _dir) = shared_app(&[("REQUIRE_VOICE_CONSENT", "false")]);
+        app.tts.set_fake_network("english", false);
+        app.tts.set_fake_network("french", false);
+        app.tts.set_fake_network("africa", true);
+        let router = router(app.clone());
+
+        let (status, body) = clone_voice(&router, Some("english")).await;
+        assert_eq!(status, 400);
+        assert_eq!(body["error"]["code"], "voice_cloning_unavailable");
+        assert!(
+            body["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("these models can: africa-swh")
+        );
+
+        let (status, voice) = clone_voice(&router, None).await;
+        assert_eq!(status, 200, "{voice}");
+        assert_eq!(voice["models"], json!(["africa-swh"]));
+        let warning = voice["warning"].as_str().unwrap();
+        assert!(
+            warning.starts_with("This voice works only with africa-swh. english, french cannot")
+        );
+        assert!(warning.contains("HF_TOKEN"));
+        let id = voice["id"].as_str().unwrap();
+
+        let speech = |model: &str| {
+            format!(
+                r#"{{"model":"{model}","input":"Hi","voice":{{"id":"{id}"}},"response_format":"pcm"}}"#
+            )
+        };
+        let (status, body) =
+            call(&router, "POST", "/v1/audio/speech", None, &speech("french")).await;
+        assert_eq!(status, 400);
+        assert_eq!(body["error"]["param"], "voice");
+        assert!(
+            body["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("HF_TOKEN")
+        );
+        let (status, body) =
+            call(&router, "POST", "/v1/audio/speech", None, &speech("tts-1")).await;
+        assert_eq!(
+            (status.as_u16(), body["error"]["param"].as_str()),
+            (400, Some("voice"))
+        );
+        let (status, _) = call(
+            &router,
+            "POST",
+            "/v1/audio/speech",
+            None,
+            &speech("africa-swh"),
+        )
+        .await;
+        assert_eq!(status, 200);
+
+        let (app, _dir) = shared_app(&[("REQUIRE_VOICE_CONSENT", "false")]);
+        for network in ["english", "french", "africa"] {
+            app.tts.set_fake_network(network, true);
+        }
+        let (status, voice) = clone_voice(&super::router(app), None).await;
+        assert_eq!(status, 200);
+        assert_eq!(voice["models"], json!(["english", "french", "africa-swh"]));
+        assert!(voice.get("warning").is_none());
     }
 
     #[test]

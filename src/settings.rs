@@ -34,6 +34,8 @@ pub struct Settings {
     /// `None` uses each model's native voice.
     pub default_voice: Option<String>,
     pub voice_aliases: Vec<(String, String)>,
+    /// Whether `GET /v1/models` lists OpenAI's model names, which requests accept either way.
+    pub list_model_aliases: bool,
     pub hf_token: Option<String>,
     pub hf_endpoint: String,
     pub offline: bool,
@@ -173,6 +175,7 @@ impl Settings {
             default_model,
             default_voice: get("DEFAULT_VOICE").map(str::to_string),
             voice_aliases,
+            list_model_aliases: flag(get("LIST_MODEL_ALIASES"), "LIST_MODEL_ALIASES", false)?,
             hf_token: get("HF_TOKEN")
                 .or(get("HUGGING_FACE_HUB_TOKEN"))
                 .map(str::to_string),
@@ -298,6 +301,7 @@ mod tests {
         );
         assert!(s.require_voice_consent);
         assert!(s.preload && s.web_ui && s.voice_cloning);
+        assert!(!s.list_model_aliases);
         assert_eq!(s.quantize, FAST_INT8);
     }
 
@@ -329,6 +333,7 @@ mod tests {
             ("PRELOAD", "no"),
             ("SEED", "7"),
             ("MAX_UPLOAD_MB", "5"),
+            ("LIST_MODEL_ALIASES", "true"),
         ])
         .unwrap();
         assert_eq!(s.port, 9000);
@@ -357,6 +362,7 @@ mod tests {
         assert!(s.quantize && !s.preload);
         assert_eq!(s.seed, Some(7));
         assert_eq!(s.max_upload_bytes, 5 * 1024 * 1024);
+        assert!(s.list_model_aliases);
     }
 
     #[test]

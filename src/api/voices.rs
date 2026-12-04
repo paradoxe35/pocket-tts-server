@@ -18,7 +18,7 @@ pub fn custom_voice_object(app: &SharedApp, voice: &CustomVoice) -> Value {
     let models: Vec<&str> = tts
         .models
         .iter()
-        .filter(|m| custom_voice_works_with(app, voice, &m.network))
+        .filter(|m| tts.custom_voice_works_with(voice, &m.network))
         .map(|m| m.id.as_str())
         .collect();
     json!({
@@ -32,10 +32,6 @@ pub fn custom_voice_object(app: &SharedApp, voice: &CustomVoice) -> Value {
         "consent": voice.consent,
         "models": models,
     })
-}
-
-fn custom_voice_works_with(app: &SharedApp, voice: &CustomVoice, network: &str) -> bool {
-    app.tts.can_clone(network) || app.tts.store.state_path(voice, network).exists()
 }
 
 fn builtin_objects(app: &SharedApp, model: Option<&catalog::ModelSpec>) -> Vec<Value> {
@@ -101,7 +97,7 @@ pub async fn list(State(app): State<SharedApp>, Query(query): Query<ListQuery>) 
     app.tts.store.refresh();
     let mut data = builtin_objects(&app, model);
     for voice in app.tts.store.list() {
-        if model.is_none_or(|m| custom_voice_works_with(&app, &voice, &m.network)) {
+        if model.is_none_or(|m| app.tts.custom_voice_works_with(&voice, &m.network)) {
             data.push(custom_voice_object(&app, &voice));
         }
     }
@@ -337,22 +333,34 @@ pub async fn create(State(app): State<SharedApp>, request: Request) -> ApiResult
         Some(model) => Some(app.tts.resolve_model(Some(model))?.clone()),
         None => None,
     };
+    let cloning = app.tts.cloning_models();
     let network = match &spec {
         Some(spec) => spec.network.clone(),
-        None if app.tts.can_clone(&app.tts.default_model().network) => {
-            app.tts.default_model().network.clone()
-        }
-        None => app
-            .tts
-            .cloning_network()
-            .unwrap_or_else(|| app.tts.default_model().network.clone()),
+        None => cloning
+            .first()
+            .unwrap_or(&app.tts.default_model())
+            .network
+            .clone(),
     };
     if !app.tts.can_clone(&network) {
-        let loaded = app.tts.network_is_loaded(&network);
-        let message = if loaded {
-            crate::tts::clone_unavailable(&network)
-        } else {
+        let message = if !app.tts.network_is_loaded(&network) {
             format!("The model behind `{network}` is not loaded yet, retry shortly.")
+        } else if cloning.is_empty() {
+            format!(
+                "None of the models of this server can speak with cloned voices, so the voice was not created. {}",
+                crate::tts::clone_unavailable(&network)
+            )
+        } else {
+            format!(
+                "The model `{}` cannot speak with cloned voices; these models can: {}. {}",
+                spec.as_ref().map_or(network.as_str(), |s| s.id.as_str()),
+                cloning
+                    .iter()
+                    .map(|m| m.id.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                crate::tts::clone_unavailable(&network)
+            )
         };
         return Err(
             ApiError::invalid(Some("audio_sample"), message).with_code("voice_cloning_unavailable")
@@ -422,7 +430,37 @@ pub async fn create(State(app): State<SharedApp>, request: Request) -> ApiResult
         voice.name,
         voice.sample_duration
     );
-    Ok(axum::Json(custom_voice_object(&app, &voice)).into_response())
+    let mut object = custom_voice_object(&app, &voice);
+    if let Some(warning) = limited_voice_warning(&app, &object["models"]) {
+        object["warning"] = json!(warning);
+    }
+    Ok(axum::Json(object).into_response())
+}
+
+/// What a new voice cannot do: the enabled models it cannot speak with, and why.
+fn limited_voice_warning(app: &SharedApp, models: &Value) -> Option<String> {
+    let usable: Vec<&str> = models
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let others: Vec<&catalog::ModelSpec> = app
+        .tts
+        .models
+        .iter()
+        .filter(|m| !usable.contains(&m.id.as_str()))
+        .collect();
+    let first = others.first()?;
+    Some(format!(
+        "This voice works only with {}. {} cannot speak with cloned voices: {}",
+        usable.join(", "),
+        others
+            .iter()
+            .map(|m| m.id.as_str())
+            .collect::<Vec<_>>()
+            .join(", "),
+        crate::tts::clone_unavailable(&first.network)
+    ))
 }
 
 fn consent_object(consent: &Consent) -> Value {
