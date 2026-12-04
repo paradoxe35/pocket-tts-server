@@ -1,0 +1,934 @@
+//! Text normalization: numbers, dates, times, amounts and abbreviations written out as words in
+//! the model's language, since Pocket TTS reads text as written ("1965", "12h30", "2,5 %").
+//!
+//! It only rewrites what it recognizes, and leaves any token it is unsure of exactly as written:
+//! a pattern that does not end on a word boundary ("v1.2.3", "COVID-19", "x86_64", URLs) or that
+//! is ambiguous (an English date such as 03/04/2024) is copied unchanged. It never adds or removes
+//! a sentence end: words replace digits, and the period of an abbreviation that ends a sentence
+//! ("etc.") stays.
+
+mod lang;
+mod language;
+#[cfg(test)]
+mod tests;
+
+use language::{AbbreviationKind, Currency, Data, Language, UNIT_SYMBOLS};
+use std::borrow::Cow;
+
+/// The text with its numbers, dates, times, amounts and abbreviations as words; unchanged for
+/// languages without a normalizer.
+pub fn normalize<'a>(text: &'a str, language: &str) -> Cow<'a, str> {
+    let Some(lang) = lang::get(language) else {
+        return Cow::Borrowed(text);
+    };
+    let chars: Vec<char> = text.chars().collect();
+    let mut scanner = Scanner {
+        lang,
+        data: lang.data(),
+        chars: &chars,
+        out: String::with_capacity(text.len() + text.len() / 2),
+    };
+    scanner.run();
+    if scanner.out == text {
+        Cow::Borrowed(text)
+    } else {
+        Cow::Owned(scanner.out)
+    }
+}
+
+const OPENERS: [char; 7] = ['(', '"', '«', '“', '‘', '¿', '¡'];
+const HYPHENS: [char; 2] = ['-', '–'];
+
+struct Match {
+    end: usize,
+    spoken: String,
+    /// The next position starts a token even though it follows no space ("n°12").
+    forced: bool,
+}
+
+impl Match {
+    fn new(end: usize, spoken: String) -> Option<Self> {
+        Some(Self {
+            end,
+            spoken,
+            forced: false,
+        })
+    }
+}
+
+/// A number as written: its digits without separators and its decimals.
+struct Number {
+    int: String,
+    fraction: Option<String>,
+    grouped: bool,
+    end: usize,
+}
+
+const SPACES: [char; 3] = [' ', '\u{a0}', '\u{202f}'];
+
+fn is_space(c: char) -> bool {
+    SPACES.contains(&c)
+}
+
+struct Scanner<'a> {
+    lang: &'static dyn Language,
+    data: &'static Data,
+    chars: &'a [char],
+    out: String,
+}
+
+impl Scanner<'_> {
+    fn run(&mut self) {
+        let mut i = 0;
+        let mut forced = false;
+        while i < self.chars.len() {
+            let c = self.chars[i];
+            if forced || self.word_start(i) {
+                forced = false;
+                if let Some(m) = self.token(i) {
+                    self.out.push_str(&m.spoken);
+                    i = m.end;
+                    forced = m.forced;
+                    continue;
+                }
+                if c.is_ascii_digit() {
+                    // Not a pattern: keep the whole token so that no part of it is read alone.
+                    while i < self.chars.len() && !self.chars[i].is_whitespace() {
+                        self.out.push(self.chars[i]);
+                        i += 1;
+                    }
+                    continue;
+                }
+            }
+            self.out.push(c);
+            i += 1;
+        }
+    }
+
+    fn char(&self, i: usize) -> Option<char> {
+        self.chars.get(i).copied()
+    }
+
+    fn digit(&self, i: usize) -> bool {
+        self.char(i).is_some_and(|c| c.is_ascii_digit())
+    }
+
+    /// Whether position `i` starts a word: after a space, or after an opening bracket or quote
+    /// that itself starts a word ("(1965)", but not "f(42)").
+    fn word_start(&self, i: usize) -> bool {
+        let mut j = i;
+        while j > 0 && OPENERS.contains(&self.chars[j - 1]) {
+            j -= 1;
+        }
+        j == 0 || self.chars[j - 1].is_whitespace()
+    }
+
+    /// Whether a token may end before position `j`: at a space, the end, or punctuation that is
+    /// not inside a word or number ("1965." but not "1.5" or "2.0.1").
+    fn is_end(&self, j: usize) -> bool {
+        let Some(c) = self.char(j) else {
+            return true;
+        };
+        match c {
+            c if c.is_whitespace() => true,
+            '!' | '?' | ')' | ']' | '}' | '"' | '»' | '”' | '…' => true,
+            '.' | ',' | ';' | ':' | '\'' | '’' => {
+                !self.char(j + 1).is_some_and(|n| n.is_alphanumeric())
+            }
+            _ => false,
+        }
+    }
+
+    fn starts_with(&self, i: usize, text: &str) -> bool {
+        (i..)
+            .zip(text.chars())
+            .all(|(j, c)| self.char(j) == Some(c))
+    }
+
+    fn digits_at(&self, i: usize) -> String {
+        self.chars[i.min(self.chars.len())..]
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .collect()
+    }
+
+    /// The word before position `i`, past spaces and an abbreviation's period.
+    fn previous_word(&self, i: usize) -> String {
+        let mut j = i;
+        while j > 0 && self.chars[j - 1].is_whitespace() {
+            j -= 1;
+        }
+        if j > 0 && self.chars[j - 1] == '.' {
+            j -= 1;
+        }
+        let end = j;
+        while j > 0 && self.chars[j - 1].is_alphabetic() {
+            j -= 1;
+        }
+        self.chars[j..end].iter().collect()
+    }
+
+    /// The word right after one space at `j`.
+    fn next_word(&self, j: usize) -> String {
+        if !self.char(j).is_some_and(is_space) {
+            return String::new();
+        }
+        self.chars[j + 1..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .collect()
+    }
+
+    fn skip_space(&self, j: usize) -> usize {
+        if self.char(j).is_some_and(is_space) {
+            j + 1
+        } else {
+            j
+        }
+    }
+
+    fn token(&self, i: usize) -> Option<Match> {
+        let c = self.chars[i];
+        if self.data.basic {
+            if !c.is_ascii_digit() {
+                return None;
+            }
+            let (end, spoken) = self.quantity(i)?;
+            return Match::new(end, spoken);
+        }
+        if c.is_alphabetic() {
+            return self
+                .abbreviation(i)
+                .or_else(|| self.roman(i))
+                .or_else(|| self.slash_words(i));
+        }
+        if let Some(m) = self.symbol(i) {
+            return Some(m);
+        }
+        if (c == '-' || c == '−') && self.digit(i + 1) && !self.data.minus.is_empty() {
+            let (end, spoken) = self.quantity(i + 1)?;
+            return Match::new(end, format!("{} {spoken}", self.data.minus));
+        }
+        if c == '+' && self.digit(i + 1) && !self.data.plus.is_empty() {
+            let (end, spoken) = self.phone(i + 1, true)?;
+            return Match::new(end, format!("{} {spoken}", self.data.plus));
+        }
+        if let Some(currency) = currency_symbol(c) {
+            return self.prefixed_amount(i, currency);
+        }
+        if c.is_ascii_digit() {
+            return self.number(i);
+        }
+        None
+    }
+
+    fn abbreviation(&self, i: usize) -> Option<Match> {
+        for abbreviation in self.data.abbreviations {
+            let written = abbreviation.written;
+            if !self.starts_with(i, written) {
+                continue;
+            }
+            let end = i + written.chars().count();
+            let last = written.chars().last()?;
+            if last.is_alphanumeric() && self.char(end).is_some_and(char::is_alphanumeric) {
+                continue;
+            }
+            let spoken = abbreviation.spoken.to_string();
+            match abbreviation.kind {
+                AbbreviationKind::Title => {
+                    // "Mr. Smith", and "St-Denis" for a title without a period.
+                    let joins = |c: char| c.is_whitespace() || (c == '-' && last != '.');
+                    let before_name = self.char(end).is_some_and(joins)
+                        && self.char(end + 1).is_some_and(char::is_uppercase);
+                    // "J. M. Dupont": a single letter after an initial is an initial too.
+                    let previous = self.previous_word(i);
+                    let initial = written.chars().count() == 2
+                        && previous.chars().count() == 1
+                        && previous.chars().all(char::is_uppercase);
+                    if before_name && !initial {
+                        return Match::new(end, spoken);
+                    }
+                }
+                AbbreviationKind::Number => {
+                    let next = self.skip_space(end);
+                    if self.digit(next) {
+                        return Some(Match {
+                            end: next,
+                            spoken: format!("{spoken} "),
+                            forced: true,
+                        });
+                    }
+                }
+                AbbreviationKind::Phrase => {
+                    if self.is_end(end) {
+                        return Match::new(end, spoken);
+                    }
+                }
+                AbbreviationKind::PhraseEnd => {
+                    if self.is_end(end) {
+                        let mut next = end;
+                        while self.char(next).is_some_and(char::is_whitespace) {
+                            next += 1;
+                        }
+                        let ends_sentence = next >= self.chars.len()
+                            || (next > end && self.chars[next].is_uppercase());
+                        let period = if last == '.' && ends_sentence {
+                            "."
+                        } else {
+                            ""
+                        };
+                        return Match::new(end, format!("{spoken}{period}"));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// A Roman numeral where it is sure to be a number: with a French ordinal suffix ("XIXe",
+    /// "Ier"), before "siècle" or "century", after a counting noun ("chapitre III") or after a
+    /// name ("Louis XIV", "Jean-Paul II"). Never "I", "L" or "C" alone.
+    fn roman(&self, i: usize) -> Option<Match> {
+        let numeral: String = self.chars[i..]
+            .iter()
+            .take_while(|c| matches!(c, 'I' | 'V' | 'X' | 'L' | 'C'))
+            .collect();
+        if numeral.is_empty() || matches!(numeral.as_str(), "L" | "C") {
+            return None;
+        }
+        let value = roman_value(&numeral)?;
+        let letters = numeral.chars().count();
+        let start = i + letters;
+        if let Some(suffix) = self
+            .data
+            .roman_suffixes
+            .iter()
+            .find(|s| self.starts_with(start, s))
+        {
+            let end = start + suffix.chars().count();
+            if self.is_end(end) {
+                return Match::new(
+                    end,
+                    self.lang.ordinal_with_suffix(&value.to_string(), suffix)?,
+                );
+            }
+        }
+        if !self.is_end(start) {
+            return None;
+        }
+        let next = self.next_word(start).to_lowercase();
+        if !self.data.century.is_empty() && next == self.data.century {
+            return Match::new(start, self.lang.ordinal(&value.to_string(), false)?);
+        }
+        let spoken = self.lang.roman(value, &self.previous_word(i), letters)?;
+        Match::new(start, spoken)
+    }
+
+    /// "et/ou", "and/or": two words joined by a slash, read as two words.
+    fn slash_words(&self, i: usize) -> Option<Match> {
+        let first = self.chars[i..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        let slash = i + first;
+        if self.char(slash) != Some('/') {
+            return None;
+        }
+        let second = self.chars[slash + 1..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        let end = slash + 1 + second;
+        let token: String = self.chars[i..end].iter().collect();
+        if first < 2 || second < 2 || !self.is_end(end) || UNIT_SYMBOLS.contains(&token.as_str()) {
+            return None;
+        }
+        Match::new(end, token.replace('/', " "))
+    }
+
+    /// "§ 53", "A & B", "2 + 2 = 4", "#1", "~50", "½".
+    fn symbol(&self, i: usize) -> Option<Match> {
+        let c = self.chars[i];
+        let spaced = |j: usize| self.char(j).is_some_and(char::is_whitespace);
+        let lang = self.lang;
+        let data = self.data;
+        let word = |w: &'static str| (!w.is_empty()).then_some(w);
+        match c {
+            '§' => {
+                let mut start = i + 1;
+                if self.char(start) == Some('§') {
+                    start += 1;
+                }
+                let first_start = self.skip_space(start);
+                let first = self.digits_at(first_start);
+                if first.is_empty() {
+                    return None;
+                }
+                let mut end = first_start + first.len();
+                let mut spoken = lang.integer(&first)?;
+                let mut plural = start > i + 1;
+                if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(end + 1) {
+                    let last = self.digits_at(end + 1);
+                    spoken = format!("{spoken} {} {}", word(data.to)?, lang.integer(&last)?);
+                    end += 1 + last.len();
+                    plural = true;
+                }
+                if !self.is_end(end) {
+                    return None;
+                }
+                let name = word(data.section[usize::from(plural)])?;
+                Match::new(end, format!("{name} {spoken}"))
+            }
+            '&' if spaced(i + 1) => Match::new(i + 1, word(data.and)?.to_string()),
+            '+' | '=' if spaced(i + 1) => {
+                let before = i.checked_sub(2).and_then(|j| self.char(j));
+                let after = self.char(i + 2);
+                let numbers = spaced(i.checked_sub(1)?)
+                    && before.is_some_and(|c| c.is_ascii_digit())
+                    && after.is_some_and(|c| c.is_ascii_digit());
+                if !numbers {
+                    return None;
+                }
+                let spoken = if c == '+' { data.plus } else { data.equals };
+                Match::new(i + 1, word(spoken)?.to_string())
+            }
+            '#' | '~' | '≈' => {
+                let next = if c == '#' {
+                    i + 1
+                } else {
+                    self.skip_space(i + 1)
+                };
+                if !self.digit(next) {
+                    return None;
+                }
+                let spoken = if c == '#' {
+                    data.number_word
+                } else {
+                    data.about
+                };
+                Some(Match {
+                    end: next,
+                    spoken: format!("{} ", word(spoken)?),
+                    forced: true,
+                })
+            }
+            '½' | '¼' | '¾' if self.is_end(i + 1) => {
+                let (n, d) = match c {
+                    '½' => (1, 2),
+                    '¼' => (1, 4),
+                    _ => (3, 4),
+                };
+                Match::new(i + 1, lang.fraction(n, d)?.to_string())
+            }
+            _ => None,
+        }
+    }
+
+    /// A token that starts with a digit.
+    fn number(&self, i: usize) -> Option<Match> {
+        if self.char(i + 1) == Some('/')
+            && self.digit(i + 2)
+            && !self.digit(i + 3)
+            && self.is_end(i + 3)
+        {
+            let (n, d) = (self.chars[i].to_digit(10)?, self.chars[i + 2].to_digit(10)?);
+            return Match::new(i + 3, self.lang.fraction(n, d)?.to_string());
+        }
+        if let Some(m) = self.date(i) {
+            return Some(m);
+        }
+        if let Some(m) = self.time_or_reference(i) {
+            return Some(m);
+        }
+        if let Some(m) = self.range(i) {
+            return Some(m);
+        }
+        if let Some((end, spoken)) = self.phone(i, false) {
+            return Match::new(end, spoken);
+        }
+        if let Some(m) = self.ordinal(i) {
+            return Some(m);
+        }
+        let (end, spoken) = self.quantity(i)?;
+        Match::new(end, spoken)
+    }
+
+    fn parse_number(&self, i: usize) -> Option<Number> {
+        let mut int = self.digits_at(i);
+        if int.is_empty() {
+            return None;
+        }
+        let mut j = i + int.len();
+        let mut grouped = false;
+        if int.len() <= 3 && !int.starts_with('0') {
+            while let Some(separator) = self.char(j) {
+                let group = self.digits_at(j + 1);
+                if !self.data.groups.contains(&separator) || group.len() != 3 {
+                    break;
+                }
+                int.push_str(&group);
+                j += 4;
+                grouped = true;
+            }
+        }
+        let mut fraction = None;
+        if self.char(j) == Some(self.data.decimal) && self.digit(j + 1) {
+            let digits = self.digits_at(j + 1);
+            j += 1 + digits.len();
+            fraction = Some(digits);
+        }
+        Some(Number {
+            int,
+            fraction,
+            grouped,
+            end: j,
+        })
+    }
+
+    fn read(&self, number: &Number) -> Option<String> {
+        match &number.fraction {
+            Some(fraction) => self.lang.decimal(&number.int, fraction),
+            None if number.grouped => self.lang.cardinal(&number.int),
+            None => self.lang.integer(&number.int),
+        }
+    }
+
+    /// A number with what follows it: a percent sign, a currency, degrees, or nothing.
+    fn quantity(&self, i: usize) -> Option<(usize, String)> {
+        let number = self.parse_number(i)?;
+        let after = self.skip_space(number.end);
+        if self.char(after) == Some('%') && self.is_end(after + 1) {
+            return Some((after + 1, self.lang.percent(&self.read(&number)?)?));
+        }
+        if self.data.basic {
+            if !self.is_end(number.end) {
+                return None;
+            }
+            return Some((number.end, self.read(&number)?));
+        }
+        if let Some((currency, end)) = self.currency_after(after)
+            && self.is_end(end)
+        {
+            let spoken = self
+                .lang
+                .amount(currency, &number.int, number.fraction.as_deref())?;
+            return Some((end, spoken));
+        }
+        for (unit, symbol) in UNIT_SYMBOLS.iter().enumerate() {
+            let end = after + symbol.chars().count();
+            if self.starts_with(after, symbol) && self.is_end(end) {
+                if let Some(spoken) = self
+                    .lang
+                    .unit(unit, &number.int, number.fraction.as_deref())
+                {
+                    return Some((end, spoken));
+                }
+                break;
+            }
+        }
+        if let Some(m) = self.degrees(&number, after) {
+            return Some(m);
+        }
+        let hour_word = self.data.hour_word_after;
+        if !hour_word.is_empty()
+            && number.fraction.is_none()
+            && self.next_word(number.end) == hour_word
+            && number.int.parse::<u64>().is_ok_and(|h| h <= 24)
+        {
+            let end = number.end + 1 + hour_word.chars().count();
+            if self.is_end(end) {
+                return Some((end, self.lang.time(number.int.parse().ok()?, 0, false)?));
+            }
+        }
+        if !self.is_end(number.end) {
+            return None;
+        }
+        let spoken = if number.fraction.is_none() && !number.grouped {
+            self.plain_integer(i, &number)?
+        } else {
+            self.read(&number)?
+        };
+        Some((number.end, spoken))
+    }
+
+    /// An integer alone, read after the words around it: a year, the day of a month.
+    fn plain_integer(&self, i: usize, number: &Number) -> Option<String> {
+        let int = &number.int;
+        let day = int.parse::<u64>().is_ok_and(|d| (1..=31).contains(&d)) && !int.starts_with('0');
+        let next_is_month = self.lang.month(&self.next_word(number.end)).is_some();
+        if self.data.day_ordinal
+            && day
+            && (next_is_month || self.lang.month(&self.previous_word(i)).is_some())
+        {
+            return self.lang.ordinal(int, false);
+        }
+        if int == "1" && next_is_month && !self.data.first_of_month.is_empty() {
+            return Some(self.data.first_of_month.into());
+        }
+        if self.lang.reads_as_year(int) {
+            return self.lang.year(int);
+        }
+        self.lang.integer(int)
+    }
+
+    fn degrees(&self, number: &Number, after: usize) -> Option<(usize, String)> {
+        if self.char(after) != Some('°') {
+            return None;
+        }
+        let unit = self
+            .char(after + 1)
+            .filter(|c| matches!(c, 'C' | 'F'))
+            .map(String::from);
+        let end = after + 1 + usize::from(unit.is_some());
+        // Elsewhere "1°" is also an ordinal: only "°C" and "°F" are sure to be degrees.
+        if !self.is_end(end) || (unit.is_none() && !self.data.bare_degrees) {
+            return None;
+        }
+        let one = number.int == "1" && number.fraction.is_none();
+        Some((
+            end,
+            self.lang
+                .degrees(&self.read(number)?, one, unit.as_deref())?,
+        ))
+    }
+
+    /// The currency written at `j`, and where it ends.
+    fn currency_after(&self, j: usize) -> Option<(Currency, usize)> {
+        if let Some(currency) = self.char(j).and_then(currency_symbol) {
+            return Some((currency, j + 1));
+        }
+        for (code, currency) in [
+            ("F CFA", Currency::Cfa),
+            ("FCFA", Currency::Cfa),
+            ("CFA", Currency::Cfa),
+            ("XOF", Currency::Cfa),
+            ("XAF", Currency::Cfa),
+            ("EUR", Currency::Euro),
+            ("USD", Currency::Dollar),
+            ("GBP", Currency::Pound),
+        ] {
+            if self.starts_with(j, code) {
+                return Some((currency, j + code.chars().count()));
+            }
+        }
+        None
+    }
+
+    /// "$45.99", "€ 45", "$1.5 million".
+    fn prefixed_amount(&self, i: usize, currency: Currency) -> Option<Match> {
+        let start = self.skip_space(i + 1);
+        if !self.digit(start) {
+            return None;
+        }
+        let number = self.parse_number(start)?;
+        {
+            let scale = self.next_word(number.end);
+            if self.data.scales.contains(&scale.as_str()) {
+                let end = number.end + 1 + scale.len();
+                if self.is_end(end) {
+                    let plural = self.data.currencies[currency as usize][1];
+                    let spoken = format!("{} {scale} {plural}", self.read(&number)?);
+                    return Match::new(end, spoken);
+                }
+            }
+        }
+        if !self.is_end(number.end) {
+            return None;
+        }
+        let spoken = self
+            .lang
+            .amount(currency, &number.int, number.fraction.as_deref())?;
+        Match::new(number.end, spoken)
+    }
+
+    /// "1st", "2e", "1.º", and the German "25. Juli", "19. Jahrhundert".
+    fn ordinal(&self, i: usize) -> Option<Match> {
+        let digits = self.digits_at(i);
+        let start = i + digits.len();
+        if !self.data.ordinal_period_nouns.is_empty() {
+            if self.char(start) != Some('.') {
+                return None;
+            }
+            let word = self.next_word(start + 1);
+            if self.lang.month(&word).is_none()
+                && !self.data.ordinal_period_nouns.contains(&word.as_str())
+            {
+                return None;
+            }
+            let spoken = self
+                .lang
+                .ordinal_before_noun(&digits, &self.previous_word(i))?;
+            return Match::new(start + 1, spoken);
+        }
+        let suffix = self
+            .data
+            .ordinal_suffixes
+            .iter()
+            .find(|s| self.starts_with(start, s))?;
+        let end = start + suffix.chars().count();
+        if !self.is_end(end) {
+            return None;
+        }
+        Match::new(end, self.lang.ordinal_with_suffix(&digits, suffix)?)
+    }
+
+    /// "15/03/2024", "15.03.2024", "2024-03-15".
+    fn date(&self, i: usize) -> Option<Match> {
+        let first = self.digits_at(i);
+        let separator = self.char(i + first.len())?;
+        if !matches!(separator, '/' | '.' | '-') {
+            return None;
+        }
+        let second_start = i + first.len() + 1;
+        let second = self.digits_at(second_start);
+        let third_start = second_start + second.len() + 1;
+        if second.is_empty() || self.char(third_start - 1) != Some(separator) {
+            return None;
+        }
+        let third = self.digits_at(third_start);
+        let end = third_start + third.len();
+        if !self.is_end(end) {
+            return None;
+        }
+        let iso = first.len() == 4 && separator == '-';
+        let (year, a, b) = if iso {
+            if second.len() != 2 || third.len() != 2 {
+                return None;
+            }
+            (first, third, second)
+        } else {
+            if first.len() > 2 || second.len() > 2 || third.len() != 4 {
+                return None;
+            }
+            (third, first, second)
+        };
+        let a: u64 = a.parse().ok()?;
+        let b: u64 = b.parse().ok()?;
+        let (day, month) = if iso || self.data.day_first || a > 12 {
+            (a, b)
+        } else if b > 12 || a == b {
+            (b, a)
+        } else {
+            return None;
+        };
+        if !(1..=31).contains(&day) || !(1..=12).contains(&month) {
+            return None;
+        }
+        let spoken = self.lang.date(day, month, &year, &self.previous_word(i))?;
+        Match::new(end, spoken)
+    }
+
+    /// "12:30", "12h30", "12.30 Uhr", and a chapter and verse after a name: "Jean 3:16".
+    fn time_or_reference(&self, i: usize) -> Option<Match> {
+        let hours = self.digits_at(i);
+        if hours.len() > 3 {
+            return None;
+        }
+        let j = i + hours.len();
+        if self.char(j) == Some(':') && self.digit(j + 1) {
+            let minutes = self.digits_at(j + 1);
+            let end = j + 1 + minutes.len();
+            let previous = self.previous_word(i);
+            let is_reference = previous.chars().next().is_some_and(char::is_uppercase)
+                && !self.lang.is_time_word(&previous);
+            if is_reference {
+                return self.reference(&hours, &minutes, end);
+            }
+            return self.clock(&hours, &minutes, end, false);
+        }
+        if self.data.hours_word && hours.len() <= 2 {
+            let h = self.skip_space(j);
+            if self.char(h) == Some('h') {
+                let minutes_start = self.skip_space(h + 1);
+                let minutes = self.digits_at(minutes_start);
+                if minutes.len() == 2 {
+                    return self.clock(&hours, &minutes, minutes_start + 2, true);
+                }
+                if minutes.is_empty() {
+                    return self.clock(&hours, "00", h + 1, true);
+                }
+            }
+        }
+        let hour_word = self.data.hour_word_after;
+        if !hour_word.is_empty() && self.char(j) == Some('.') {
+            let minutes = self.digits_at(j + 1);
+            if minutes.len() == 2 && self.next_word(j + 3) == hour_word {
+                return self.clock(&hours, &minutes, j + 3, false);
+            }
+        }
+        None
+    }
+
+    fn reference(&self, chapter: &str, verse: &str, end: usize) -> Option<Match> {
+        let mut spoken = format!(
+            "{}, {}",
+            self.lang.cardinal(chapter)?,
+            self.lang.cardinal(verse)?
+        );
+        let mut end = end;
+        if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(end + 1) {
+            let last = self.digits_at(end + 1);
+            if self.data.to.is_empty() {
+                return None;
+            }
+            spoken = format!("{spoken} {} {}", self.data.to, self.lang.cardinal(&last)?);
+            end += 1 + last.len();
+        }
+        if !self.is_end(end) {
+            return None;
+        }
+        Match::new(end, spoken)
+    }
+
+    fn clock(&self, hours: &str, minutes: &str, end: usize, hours_word: bool) -> Option<Match> {
+        let h: u64 = hours.parse().ok()?;
+        let m: u64 = minutes.parse().ok()?;
+        if h > 24 || minutes.len() != 2 || m > 59 {
+            return None;
+        }
+        let mut spoken = self.lang.time(h, m, hours_word)?;
+        let mut end = end;
+        let hour_word = self.data.hour_word_after;
+        if !hour_word.is_empty() && self.next_word(end) == hour_word {
+            end += 1 + hour_word.chars().count();
+        }
+        // "9:00-17:00", "9h-17h"
+        if self.char(end).is_some_and(|c| HYPHENS.contains(&c))
+            && self.digit(end + 1)
+            && let Some(next) = self.time_or_reference(end + 1)
+        {
+            spoken = format!("{spoken} {} {}", self.data.to, next.spoken);
+            end = next.end;
+        }
+        if !self.is_end(end) {
+            return None;
+        }
+        Match::new(end, spoken)
+    }
+
+    /// "1-20", "1965–1970", "10-20 %".
+    fn range(&self, i: usize) -> Option<Match> {
+        let first = self.digits_at(i);
+        let hyphen = i + first.len();
+        if !self.char(hyphen).is_some_and(|c| HYPHENS.contains(&c)) {
+            return None;
+        }
+        let second = self.digits_at(hyphen + 1);
+        let years = first.len() == 4 && second.len() == 4;
+        let short = first.len() <= 3 && second.len() <= 3;
+        if second.is_empty()
+            || first.starts_with('0')
+            || second.starts_with('0')
+            || !(years || short)
+        {
+            return None;
+        }
+        let (a, b): (u64, u64) = (first.parse().ok()?, second.parse().ok()?);
+        if a >= b || (years && !(1000..=2099).contains(&a)) || self.data.to.is_empty() {
+            return None;
+        }
+        let (end, last) = self.quantity(hyphen + 1)?;
+        let start = if years {
+            self.lang.year(&first)?
+        } else {
+            self.lang.integer(&first)?
+        };
+        Match::new(end, format!("{start} {} {last}", self.data.to))
+    }
+
+    /// A phone number: three or more groups of digits ("06 12 34 56 78", "555-123-4567"), or
+    /// any digits after a plus sign. Read digit by digit, or by pairs in French.
+    fn phone(&self, i: usize, after_plus: bool) -> Option<(usize, String)> {
+        let mut groups = vec![self.digits_at(i)];
+        let mut j = i + groups[0].len();
+        let separator = self.char(j).filter(|c| matches!(c, ' ' | '-' | '.'));
+        if let Some(separator) = separator {
+            while self.char(j) == Some(separator) && self.digit(j + 1) {
+                let group = self.digits_at(j + 1);
+                j += 1 + group.len();
+                groups.push(group);
+            }
+        }
+        let total: usize = groups.iter().map(String::len).sum();
+        let shaped = groups.len() >= 3
+            && groups.iter().all(|g| (2..=4).contains(&g.len()))
+            && match separator {
+                Some(' ') => groups[0].starts_with('0'),
+                Some('.') => groups.iter().all(|g| g.len() == 2),
+                _ => true,
+            };
+        if !(9..=15).contains(&total) || !(after_plus || shaped) || !self.is_end(j) {
+            return None;
+        }
+        let spoken = groups
+            .iter()
+            .map(|g| {
+                if self.data.phone_pairs && g.len() == 2 {
+                    let rest = g.trim_start_matches('0');
+                    let mut words = vec![self.lang.cardinal("0")?; g.len() - rest.len()];
+                    if !rest.is_empty() {
+                        words.push(self.lang.cardinal(rest)?);
+                    }
+                    Some(words.join(" "))
+                } else {
+                    self.lang.digits(g)
+                }
+            })
+            .collect::<Option<Vec<_>>>()?
+            .join(", ");
+        Some((j, spoken))
+    }
+}
+
+fn currency_symbol(c: char) -> Option<Currency> {
+    match c {
+        '€' => Some(Currency::Euro),
+        '$' => Some(Currency::Dollar),
+        '£' => Some(Currency::Pound),
+        _ => None,
+    }
+}
+
+/// The value of a Roman numeral written the standard way, up to 399.
+fn roman_value(numeral: &str) -> Option<u64> {
+    let value = |c| match c {
+        'I' => 1,
+        'V' => 5,
+        'X' => 10,
+        'L' => 50,
+        'C' => 100,
+        _ => 0,
+    };
+    let digits: Vec<u64> = numeral.chars().map(value).collect();
+    let mut total = 0;
+    for (k, &d) in digits.iter().enumerate() {
+        if digits.get(k + 1).is_some_and(|&next| next > d) {
+            total -= d as i64;
+        } else {
+            total += d as i64;
+        }
+    }
+    let total = u64::try_from(total).ok().filter(|&t| t > 0)?;
+    (to_roman(total) == numeral).then_some(total)
+}
+
+fn to_roman(mut n: u64) -> String {
+    let mut out = String::new();
+    for (value, letters) in [
+        (100, "C"),
+        (90, "XC"),
+        (50, "L"),
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ] {
+        while n >= value {
+            out.push_str(letters);
+            n -= value;
+        }
+    }
+    out
+}

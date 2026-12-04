@@ -1,0 +1,446 @@
+//! What a language provides to the normalizer: a table of words and separators (`Data`) and a
+//! `Language` trait whose default methods read numbers, amounts, units and Roman numerals from it.
+//! A language module overrides only what its grammar needs (times, dates, gender, word order).
+
+use n2words::FormKind;
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AbbreviationKind {
+    /// Before a capitalized name: "Mr. Smith". The period goes.
+    Title,
+    /// Before a number: "No. 10".
+    Number,
+    /// Inside a sentence: "e.g.". The period goes.
+    Phrase,
+    /// May end a sentence, whose period then stays: "etc.".
+    PhraseEnd,
+}
+
+pub struct Abbreviation {
+    pub written: &'static str,
+    pub spoken: &'static str,
+    pub kind: AbbreviationKind,
+}
+
+/// A list of abbreviations: `abbreviations!["Mr." => "Mister" Title, ...]`. Put the longer of two
+/// abbreviations that start alike first ("Mrs." before "Mr").
+macro_rules! abbreviations {
+    ($($written:literal => $spoken:literal $kind:ident),* $(,)?) => {
+        &[$($crate::normalize::language::Abbreviation {
+            written: $written,
+            spoken: $spoken,
+            kind: $crate::normalize::language::AbbreviationKind::$kind,
+        }),*]
+    };
+}
+pub(crate) use abbreviations;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Currency {
+    Euro,
+    Dollar,
+    Pound,
+    Cfa,
+}
+
+/// The units read after a number, longest first; `Data::units` follows this order.
+pub const UNIT_SYMBOLS: [&str; 13] = [
+    "km/h", "m/s", "km²", "m²", "km", "cm", "mm", "mg", "ml", "kg", "m", "g", "l",
+];
+
+/// The table of a language. An empty word or list turns its pattern off: the text stays as written.
+pub struct Data {
+    /// The `n2words` language that spells numbers (`"en"`, `"pt-BR"`), or empty.
+    pub n2words: &'static str,
+    /// The largest number spelled out; larger ones stay digits.
+    pub max: u64,
+    /// Only numbers, decimals and percentages: no dates, times, amounts, units or symbols.
+    pub basic: bool,
+
+    pub decimal: char,
+    /// Thousands separators, spaces included where the language groups digits with spaces.
+    pub groups: &'static [char],
+    /// The decimal point word ("point", "virgule").
+    pub point: &'static str,
+    /// Decimals read digit by digit ("three point one four") rather than as a number.
+    pub fraction_by_digit: bool,
+    pub minus: &'static str,
+    /// The word of a range: "1-20" is "1 to 20".
+    pub to: &'static str,
+    pub percent: &'static str,
+
+    pub months: [&'static str; 12],
+    pub months_case_sensitive: bool,
+    /// Dates written day first (15/03/2024); otherwise only unambiguous dates are read.
+    pub day_first: bool,
+    /// A day next to a month name is an ordinal: "July 4" is "July fourth".
+    pub day_ordinal: bool,
+    /// How "1" before a month name is read ("premier mai"), or empty.
+    pub first_of_month: &'static str,
+
+    /// Words before "3:16" that make it a time rather than a chapter and verse (lowercase).
+    pub time_words: &'static [&'static str],
+    /// The "12h30" notation.
+    pub hours_word: bool,
+    /// The word that may follow a time and belongs to it ("12:30 Uhr").
+    pub hour_word_after: &'static str,
+
+    /// Suffixes that make an ordinal of the digits before them ("1st", "2e"), longest first.
+    pub ordinal_suffixes: &'static [&'static str],
+    /// German ordinals: "25." before these words or a month name.
+    pub ordinal_period_nouns: &'static [&'static str],
+    /// Suffixes that make an ordinal of a Roman numeral ("XIXe"), longest first.
+    pub roman_suffixes: &'static [&'static str],
+    /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
+    pub counting_nouns: &'static [&'static str],
+    /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
+    pub century: &'static str,
+
+    pub abbreviations: &'static [Abbreviation],
+
+    /// Singular, plural, minor unit singular and plural, for euro, dollar, pound and CFA franc.
+    pub currencies: [[&'static str; 4]; 4],
+    /// Words after an amount that multiply it: "$1.5 million".
+    pub scales: &'static [&'static str],
+    pub degrees: [&'static str; 2],
+    /// "25°" alone is degrees (elsewhere "1°" may be an ordinal).
+    pub bare_degrees: bool,
+    /// Singular and plural of the units of `UNIT_SYMBOLS`.
+    pub units: [[&'static str; 2]; 13],
+    /// 1/2, 1/3, 2/3, 1/4 and 3/4.
+    pub fractions: [&'static str; 5],
+
+    /// The words for "&", "+" and "=" between numbers, "#1", "~50", and "§ 53" / "§ 53-55".
+    pub and: &'static str,
+    pub plus: &'static str,
+    pub equals: &'static str,
+    pub number_word: &'static str,
+    pub about: &'static str,
+    pub section: [&'static str; 2],
+    /// Phone numbers read by pairs ("zéro six, douze") rather than digit by digit.
+    pub phone_pairs: bool,
+}
+
+/// A language that only reads numbers: start from this and fill what is known.
+pub const BASIC: Data = Data {
+    n2words: "",
+    max: 999_999_999_999,
+    basic: true,
+    decimal: '.',
+    groups: &[','],
+    point: "",
+    fraction_by_digit: true,
+    minus: "",
+    to: "",
+    percent: "",
+    months: [""; 12],
+    months_case_sensitive: false,
+    day_first: true,
+    day_ordinal: false,
+    first_of_month: "",
+    time_words: &[],
+    hours_word: false,
+    hour_word_after: "",
+    ordinal_suffixes: &[],
+    ordinal_period_nouns: &[],
+    roman_suffixes: &[],
+    counting_nouns: &[],
+    century: "",
+    abbreviations: &[],
+    currencies: [[""; 4]; 4],
+    scales: &[],
+    degrees: ["", ""],
+    bare_degrees: false,
+    units: [["", ""]; 13],
+    fractions: [""; 5],
+    and: "",
+    plus: "",
+    equals: "",
+    number_word: "",
+    about: "",
+    section: ["", ""],
+    phone_pairs: false,
+};
+
+pub fn strip_zeros(digits: &str) -> &str {
+    let trimmed = digits.trim_start_matches('0');
+    if trimmed.is_empty() { "0" } else { trimmed }
+}
+
+/// `text` with its last word `from` replaced by `to` ("vingt et un" → "vingt et une").
+pub fn replace_last_word(text: &str, from: &str, to: &str) -> String {
+    match text.strip_suffix(from) {
+        Some(head) if head.is_empty() || head.ends_with([' ', '-']) => format!("{head}{to}"),
+        _ => text.to_string(),
+    }
+}
+
+/// Spells `digits` with the `n2words` language `code`.
+pub fn n2words(
+    code: &str,
+    kind: FormKind,
+    digits: &str,
+    options: &[(&str, &str)],
+) -> Option<String> {
+    static LANGUAGES: OnceLock<HashMap<String, &'static n2words::Language>> = OnceLock::new();
+    let languages = LANGUAGES.get_or_init(|| {
+        n2words::languages()
+            .iter()
+            .map(|l| (l.code.to_ascii_lowercase(), *l))
+            .collect()
+    });
+    let language = languages.get(&code.to_ascii_lowercase())?;
+    language.convert(kind, strip_zeros(digits), options).ok()
+}
+
+pub trait Language: Sync {
+    fn data(&self) -> &'static Data;
+
+    /// Spells a number; `digits` has no separators. The default uses `n2words`.
+    fn spell(&self, kind: FormKind, digits: &str) -> Option<String> {
+        let data = self.data();
+        if data.n2words.is_empty()
+            || strip_zeros(digits)
+                .parse::<u64>()
+                .map_or(true, |n| n > data.max)
+        {
+            return None;
+        }
+        n2words(data.n2words, kind, digits, &[])
+    }
+
+    fn cardinal(&self, digits: &str) -> Option<String> {
+        self.spell(FormKind::Cardinal, digits)
+    }
+
+    /// The feminine form, for hours and feminine nouns ("vingt et une heures").
+    fn cardinal_feminine(&self, digits: &str) -> Option<String> {
+        self.cardinal(digits)
+    }
+
+    /// The form before a noun: "un euro", "veintiún dólares", "ein Euro".
+    fn cardinal_before_noun(&self, digits: &str, feminine: bool) -> Option<String> {
+        if feminine {
+            self.cardinal_feminine(digits)
+        } else {
+            self.cardinal(digits)
+        }
+    }
+
+    fn ordinal(&self, digits: &str, feminine: bool) -> Option<String> {
+        let _ = feminine;
+        if strip_zeros(digits) == "0" {
+            return None;
+        }
+        self.spell(FormKind::Ordinal, digits)
+    }
+
+    /// The ordinal written with one of `Data::ordinal_suffixes` ("1st", "2e"), or `None` when the
+    /// suffix does not fit the number ("1th").
+    fn ordinal_with_suffix(&self, digits: &str, suffix: &str) -> Option<String> {
+        let _ = (digits, suffix);
+        None
+    }
+
+    /// An ordinal before a noun, declined after the word before it (German "am fünfzehnten").
+    fn ordinal_before_noun(&self, digits: &str, previous: &str) -> Option<String> {
+        let _ = previous;
+        self.ordinal(digits, false)
+    }
+
+    fn digits(&self, digits: &str) -> Option<String> {
+        digits
+            .chars()
+            .map(|c| self.cardinal(&c.to_string()))
+            .collect::<Option<Vec<_>>>()
+            .map(|w| w.join(" "))
+    }
+
+    /// An integer as written: digit by digit after a leading zero or in long ids.
+    fn integer(&self, digits: &str) -> Option<String> {
+        if (digits.len() > 1 && digits.starts_with('0')) || digits.len() > 9 {
+            self.digits(digits)
+        } else {
+            self.cardinal(digits)
+        }
+    }
+
+    fn year(&self, digits: &str) -> Option<String> {
+        self.cardinal(digits)
+    }
+
+    /// Whether a bare 4-digit number is read as a year (when years differ from numbers).
+    fn reads_as_year(&self, digits: &str) -> bool {
+        let _ = digits;
+        false
+    }
+
+    fn decimal(&self, int: &str, fraction: &str) -> Option<String> {
+        let data = self.data();
+        if data.point.is_empty() {
+            return None;
+        }
+        let int = self.cardinal(int)?;
+        let rest = fraction.trim_start_matches('0');
+        let zeros = fraction.len() - rest.len();
+        let fraction = if data.fraction_by_digit || rest.len() > 3 {
+            self.digits(fraction)?
+        } else {
+            let mut words = vec![self.cardinal("0")?; zeros];
+            if !rest.is_empty() {
+                words.push(self.cardinal(rest)?);
+            }
+            words.join(" ")
+        };
+        Some(format!("{int} {} {fraction}", data.point))
+    }
+
+    fn percent(&self, spoken: &str) -> Option<String> {
+        let word = self.data().percent;
+        (!word.is_empty()).then(|| format!("{spoken} {word}"))
+    }
+
+    fn degrees(&self, spoken: &str, one: bool, unit: Option<&str>) -> Option<String> {
+        let word = self.data().degrees[usize::from(!one)];
+        if word.is_empty() {
+            return None;
+        }
+        let unit = match unit {
+            Some("C") => " Celsius",
+            Some("F") => " Fahrenheit",
+            _ => "",
+        };
+        Some(format!("{spoken} {word}{unit}"))
+    }
+
+    /// Whether a currency is a feminine noun ("une livre").
+    fn feminine_currency(&self, currency: Currency) -> bool {
+        let _ = currency;
+        false
+    }
+
+    /// The number and the currency: "forty-five dollars", "un million d'euros".
+    fn amount_main(&self, number: &str, unit: &str) -> String {
+        format!("{number} {unit}")
+    }
+
+    /// The amount with its cents: "… and ninety-nine cents", "… cinquante".
+    fn amount_cents(&self, main: &str, cents: &str, minor: &str) -> String {
+        let _ = minor;
+        format!("{main} {cents}")
+    }
+
+    fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
+        let [one, many, minor_one, minor_many] = self.data().currencies[currency as usize];
+        if one.is_empty() {
+            return None;
+        }
+        if let Some(fraction) = cents.filter(|c| c.len() != 2) {
+            return Some(self.amount_main(&self.decimal(int, fraction)?, many));
+        }
+        let unit = if strip_zeros(int) == "1" { one } else { many };
+        let number = self.cardinal_before_noun(int, self.feminine_currency(currency))?;
+        let main = self.amount_main(&number, unit);
+        let Some(cents) = cents.filter(|c| strip_zeros(c) != "0") else {
+            return Some(main);
+        };
+        let minor = if strip_zeros(cents) == "1" {
+            minor_one
+        } else {
+            minor_many
+        };
+        Some(self.amount_cents(&main, &self.cardinal_before_noun(cents, false)?, minor))
+    }
+
+    /// A number followed by the unit `UNIT_SYMBOLS[unit]`.
+    fn unit(&self, unit: usize, int: &str, fraction: Option<&str>) -> Option<String> {
+        let [one, many] = self.data().units[unit];
+        if one.is_empty() {
+            return None;
+        }
+        Some(match fraction {
+            Some(fraction) => format!("{} {many}", self.decimal(int, fraction)?),
+            None if strip_zeros(int) == "1" => {
+                format!("{} {one}", self.cardinal_before_noun(int, false)?)
+            }
+            None => format!("{} {many}", self.cardinal_before_noun(int, false)?),
+        })
+    }
+
+    /// "1/2", "3/4": halves, thirds and quarters.
+    fn fraction(&self, numerator: u32, denominator: u32) -> Option<&'static str> {
+        let index = match (numerator, denominator) {
+            (1, 2) => 0,
+            (1, 3) => 1,
+            (2, 3) => 2,
+            (1, 4) => 3,
+            (3, 4) => 4,
+            _ => return None,
+        };
+        Some(self.data().fractions[index]).filter(|f| !f.is_empty())
+    }
+
+    /// A time; `hours_word` is the "12h30" notation. `None`: times stay as written.
+    fn time(&self, hours: u64, minutes: u64, hours_word: bool) -> Option<String> {
+        let _ = (hours, minutes, hours_word);
+        None
+    }
+
+    /// A date written with digits; `previous` is the word before it.
+    fn date(&self, day: u64, month: u64, year: &str, previous: &str) -> Option<String> {
+        let _ = (day, month, year, previous);
+        None
+    }
+
+    /// A Roman numeral after a name ("Louis XIV", "Henry VIII"), 2 to 39. `None` leaves it.
+    fn regnal(&self, value: u64) -> Option<String> {
+        let _ = value;
+        None
+    }
+
+    /// A Roman numeral after `previous`: a number after a counting noun ("chapitre III"), a regnal
+    /// number after a name of two or more letters, `None` otherwise.
+    fn roman(&self, value: u64, previous: &str, letters: usize) -> Option<String> {
+        let lower = previous.to_lowercase();
+        if self.data().counting_nouns.contains(&lower.as_str()) {
+            return self.cardinal(&value.to_string());
+        }
+        let is_name = previous.chars().next().is_some_and(char::is_uppercase);
+        if !is_name || letters < 2 || value > 39 {
+            return None;
+        }
+        self.regnal(value)
+    }
+
+    fn is_time_word(&self, word: &str) -> bool {
+        self.data()
+            .time_words
+            .contains(&word.to_lowercase().as_str())
+    }
+
+    /// The month a word names, 1 to 12.
+    fn month(&self, word: &str) -> Option<usize> {
+        let data = self.data();
+        if word.is_empty() {
+            return None;
+        }
+        let found = data.months.iter().position(|m| {
+            if data.months_case_sensitive {
+                *m == word
+            } else {
+                m.to_lowercase() == word.to_lowercase()
+            }
+        })?;
+        Some(found + 1)
+    }
+
+    fn month_name(&self, month: u64) -> Option<&'static str> {
+        let name = *self
+            .data()
+            .months
+            .get(usize::try_from(month).ok()?.checked_sub(1)?)?;
+        (!name.is_empty()).then_some(name)
+    }
+}

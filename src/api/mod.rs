@@ -267,6 +267,7 @@ async fn health(State(app): State<SharedApp>) -> Response {
             "simd": tts.settings.resources.simd,
         },
         "max_input_chars": tts.settings.max_input_chars,
+        "text_normalization": tts.settings.text_normalization,
         "uptime_seconds": tts.started.elapsed().as_secs(),
         "queue": {
             "active": queue.active,

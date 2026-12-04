@@ -26,6 +26,7 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 half = "2"
 libc = "0.2"
 log = "0.4"
+n2words = "0.1.1"
 mp3lame-encoder = "0.3"
 ogg = "0.9"
 opus = "0.3"

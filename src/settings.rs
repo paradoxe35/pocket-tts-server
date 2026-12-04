@@ -61,6 +61,7 @@ pub struct Settings {
     pub quantize: bool,
     pub preload: bool,
     pub web_ui: bool,
+    pub text_normalization: bool,
     pub voice_cloning: bool,
     pub require_voice_consent: bool,
     pub max_upload_bytes: usize,
@@ -207,6 +208,7 @@ impl Settings {
             quantize: flag(get("QUANTIZE"), "QUANTIZE", FAST_INT8)?,
             preload: flag(get("PRELOAD"), "PRELOAD", true)?,
             web_ui: flag(get("WEB_UI"), "WEB_UI", true)?,
+            text_normalization: flag(get("TEXT_NORMALIZATION"), "TEXT_NORMALIZATION", true)?,
             voice_cloning: flag(get("VOICE_CLONING"), "VOICE_CLONING", true)?,
             require_voice_consent: flag(
                 get("REQUIRE_VOICE_CONSENT"),

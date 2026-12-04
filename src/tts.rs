@@ -415,11 +415,20 @@ impl Tts {
         Ok(g2p)
     }
 
-    /// The text as the model reads it: IPA for Africa TTS.
-    pub fn front_end(&self, spec: &ModelSpec, text: &str) -> Result<String> {
+    /// The text as the model reads it: numbers and abbreviations written out in the model's
+    /// language when `normalize` is set, then IPA for Africa TTS.
+    pub fn front_end(&self, spec: &ModelSpec, text: &str, normalize: bool) -> Result<String> {
+        let text = if normalize {
+            crate::normalize::normalize(text, &spec.language)
+        } else {
+            std::borrow::Cow::Borrowed(text)
+        };
+        if let std::borrow::Cow::Owned(normalized) = &text {
+            log::debug!("normalized for {}: {normalized}", spec.id);
+        }
         match &spec.g2p {
-            None => Ok(text.to_string()),
-            Some(code) => self.g2p(code)?.to_ipa(text),
+            None => Ok(text.into_owned()),
+            Some(code) => self.g2p(code)?.to_ipa(&text),
         }
     }
 
@@ -683,8 +692,11 @@ impl Tts {
         let Ok((network, state)) = self.voice(&spec, &voice) else {
             return;
         };
-        let Ok(text) = self.front_end(&spec, "This is a short sentence to warm up the model.")
-        else {
+        let Ok(text) = self.front_end(
+            &spec,
+            "This is a short sentence to warm up the model.",
+            false,
+        ) else {
             return;
         };
         let stop = AtomicBool::new(false);
@@ -850,6 +862,40 @@ mod tests {
             Tts::new(Settings::from_vars(vars, resources).unwrap()).unwrap(),
             dir,
         )
+    }
+
+    #[test]
+    fn the_front_end_normalizes_in_the_model_language() {
+        let (server, _dir) = tts(&[]);
+        let english = server.resolve_model(Some("en")).unwrap().clone();
+        let french = server.resolve_model(Some("fr")).unwrap().clone();
+        let text = "Le 25 juillet 1965, 2,5 %.";
+        assert_eq!(
+            server.front_end(&french, text, true).unwrap(),
+            "Le vingt-cinq juillet mille neuf cent soixante-cinq, deux virgule cinq pour cent."
+        );
+        assert_eq!(server.front_end(&french, text, false).unwrap(), text);
+        assert_eq!(
+            server.front_end(&english, "In 1965.", true).unwrap(),
+            "In nineteen sixty-five."
+        );
+        assert!(server.settings.text_normalization);
+        let (off, _dir) = tts(&[("TEXT_NORMALIZATION", "false")]);
+        assert!(!off.settings.text_normalization);
+        assert!(
+            super::Settings::from_vars(
+                vec![("TEXT_NORMALIZATION".into(), "maybe".into())],
+                crate::resources::Resources {
+                    cpus: 1.0,
+                    cpu_quota: false,
+                    logical_cpus: 1,
+                    physical_cores: 1,
+                    memory_mb: 1000,
+                    simd: "avx2",
+                },
+            )
+            .is_err()
+        );
     }
 
     #[test]

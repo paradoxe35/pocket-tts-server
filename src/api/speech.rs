@@ -49,6 +49,10 @@ pub struct SpeechRequest {
     pub stream_format: Option<String>,
     #[serde(default)]
     pub seed: Option<u64>,
+    /// An extension: `false` reads the text as written, `true` normalizes it even when the
+    /// server's `TEXT_NORMALIZATION` is off.
+    #[serde(default)]
+    pub text_normalization: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -153,6 +157,9 @@ pub async fn create(State(app): State<SharedApp>, body: Bytes) -> ApiResult {
         .resolve_speech_model(request.model.as_deref(), voice_name)?
         .clone();
     let voice = app.tts.resolve_voice(&spec, voice_name)?;
+    let normalize = request
+        .text_normalization
+        .unwrap_or(app.tts.settings.text_normalization);
 
     let content_type = match valid.stream {
         StreamFormat::Audio => valid.format.content_type(),
@@ -166,6 +173,7 @@ pub async fn create(State(app): State<SharedApp>, body: Bytes) -> ApiResult {
         &valid.speed.to_bits(),
         &valid.stream,
         &request.seed,
+        &normalize,
     ]);
     if let Some(chunks) = app.tts.audio_cache.get(cache_key) {
         app.tts.metrics.cache_hits.fetch_add(1, Ordering::Relaxed);
@@ -204,7 +212,7 @@ pub async fn create(State(app): State<SharedApp>, body: Bytes) -> ApiResult {
         let input = valid.input.clone();
         tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
             let (network, state) = app.tts.voice(&spec, &voice)?;
-            let text = app.tts.front_end(&spec, &input)?;
+            let text = app.tts.front_end(&spec, &input, normalize)?;
             if text.trim().is_empty() {
                 return Err(bad_request(
                     "input",
@@ -397,6 +405,15 @@ mod tests {
                 .unwrap()
                 .id(),
             "voice_1"
+        );
+    }
+
+    #[test]
+    fn text_normalization_is_an_optional_extension() {
+        assert_eq!(request(r#"{"input":"a"}"#).text_normalization, None);
+        assert_eq!(
+            request(r#"{"input":"a","text_normalization":false}"#).text_normalization,
+            Some(false)
         );
     }
 
