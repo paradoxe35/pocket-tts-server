@@ -10,6 +10,7 @@ pub mod it;
 pub mod nl;
 pub mod pt;
 pub mod sw;
+pub mod ti;
 pub mod yo;
 
 use super::language::Language;
@@ -29,6 +30,7 @@ pub fn get(code: &str) -> Option<&'static dyn Language> {
         "am" | "amh" => &am::Amharic,
         "ha" | "hau" => &ha::Hausa,
         "yo" | "yor" => &yo::Yoruba,
+        "ti" | "tir" => &ti::Tigrinya,
         _ => return None,
     })
 }

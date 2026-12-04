@@ -17,7 +17,8 @@ const UNITS: [&str; 10] = [
     "sifiri", "ɗaya", "biyu", "uku", "huɗu", "biyar", "shida", "bakwai", "takwas", "tara",
 ];
 const TENS: [&str; 10] = [
-    "", "goma", "ashirin", "talatin", "arba'in", "hamsin", "sittin", "saba'in", "tamanin", "tis'in",
+    "", "goma", "ashirin", "talatin", "arba'in", "hamsin", "sittin", "saba'in", "tamanin",
+    "casa'in",
 ];
 
 fn below_hundred(n: u64) -> String {
@@ -45,9 +46,12 @@ fn below_thousand(n: u64) -> Vec<String> {
 }
 
 /// Units, "goma sha" for 11 to 19, Arabic tens, then "ɗari", "dubu" and "miliyan" before their
-/// multiplier, the parts joined with "da": 1963 is "dubu ɗaya da ɗari tara da sittin da uku".
+/// multiplier, which is left out for one ("ɗari", "dubu", "miliyan"), the parts joined with "da":
+/// 1963 is "dubu da ɗari tara da sittin da uku".
 /// Sources: https://www.languagesandnumbers.com/how-to-count-in-hausa/en/hau/ and
-/// https://omniglot.com/language/numbers/hausa.htm.
+/// https://omniglot.com/language/numbers/hausa.htm. 90 is "casa'in", the headword of Wiktionary
+/// (https://en.wiktionary.org/wiki/casa%27in, Standard Kano Hausa), whose alternative form is the
+/// older loan "tis'in" that languagesandnumbers lists.
 pub fn cardinal(n: u64) -> Option<String> {
     if n == 0 {
         return Some(UNITS[0].into());

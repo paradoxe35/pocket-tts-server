@@ -11,6 +11,7 @@ mod it;
 mod nl;
 mod pt;
 mod sw;
+mod ti;
 mod yo;
 
 use super::normalize;
