@@ -568,7 +568,8 @@ impl Scanner<'_> {
         if self.lang.reads_as_year(int) {
             return self.lang.year(int);
         }
-        self.lang.integer(int)
+        self.lang
+            .integer_before_word(int, &self.next_word(number.end))
     }
 
     fn degrees(&self, number: &Number, after: usize) -> Option<(usize, String)> {
@@ -735,6 +736,13 @@ impl Scanner<'_> {
                 return self.reference(&hours, &minutes, end);
             }
             return self.clock(&hours, &minutes, end, false);
+        }
+        if self.char(j) == Some('.')
+            && self.digit(j + 1)
+            && self.lang.is_book(&self.previous_word(i))
+        {
+            let verse = self.digits_at(j + 1);
+            return self.reference(&hours, &verse, j + 1 + verse.len());
         }
         if self.data.hours_word && hours.len() <= 2 {
             let h = self.skip_space(j);

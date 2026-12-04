@@ -267,6 +267,13 @@ pub trait Language: Sync {
         }
     }
 
+    /// An integer read before the word `next`, for languages whose numbers agree with their noun
+    /// ("vingt et une personnes").
+    fn integer_before_word(&self, digits: &str, next: &str) -> Option<String> {
+        let _ = next;
+        self.integer(digits)
+    }
+
     fn year(&self, digits: &str) -> Option<String> {
         self.cardinal(digits)
     }
@@ -412,6 +419,13 @@ pub trait Language: Sync {
             return None;
         }
         self.regnal(value)
+    }
+
+    /// Whether `word` names a book whose chapter and verse may be written with a period
+    /// ("Jean 3.16"), where a period between digits is not a decimal point.
+    fn is_book(&self, word: &str) -> bool {
+        let _ = word;
+        false
     }
 
     fn is_time_word(&self, word: &str) -> bool {

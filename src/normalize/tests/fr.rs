@@ -41,6 +41,145 @@ fn numbers_dates_times_amounts() {
 }
 
 #[test]
+fn cardinals() {
+    check(
+        "fr",
+        &[
+            ("0", "zéro"),
+            ("1", "un"),
+            ("16", "seize"),
+            ("17", "dix-sept"),
+            ("21", "vingt et un"),
+            ("22", "vingt-deux"),
+            ("31", "trente et un"),
+            ("70", "soixante-dix"),
+            ("71", "soixante et onze"),
+            ("72", "soixante-douze"),
+            ("80", "quatre-vingts"),
+            ("81", "quatre-vingt-un"),
+            ("90", "quatre-vingt-dix"),
+            ("91", "quatre-vingt-onze"),
+            ("99", "quatre-vingt-dix-neuf"),
+            ("100", "cent"),
+            ("101", "cent un"),
+            ("200", "deux cents"),
+            ("201", "deux cent un"),
+            ("280", "deux cent quatre-vingts"),
+            ("1001", "mille un"),
+            ("2000", "deux mille"),
+            ("80 000", "quatre-vingt mille"),
+            ("200 000", "deux cent mille"),
+            ("21 000", "vingt et un mille"),
+            ("1 000 000", "un million"),
+            ("2 000 000", "deux millions"),
+            ("80 000 000", "quatre-vingts millions"),
+            ("2 000 000 000", "deux milliards"),
+            (
+                "1 234 567",
+                "un million deux cent trente-quatre mille cinq cent soixante-sept",
+            ),
+            ("12345", "douze mille trois cent quarante-cinq"),
+            ("-5", "moins cinq"),
+            ("−5", "moins cinq"),
+        ],
+    );
+}
+
+#[test]
+fn thousands_and_decimals() {
+    check(
+        "fr",
+        &[
+            ("1 000", "mille"),
+            ("1\u{a0}000", "mille"),
+            ("1\u{202f}000", "mille"),
+            ("1\u{a0}000 000", "un million"),
+            ("1\u{202f}000\u{202f}000", "un million"),
+            ("10.000", "dix mille"),
+            ("10 000 habitants", "dix mille habitants"),
+            ("100 000", "cent mille"),
+            ("2,5", "deux virgule cinq"),
+            ("0,5", "zéro virgule cinq"),
+            ("3,05", "trois virgule zéro cinq"),
+            ("3,14159", "trois virgule un quatre un cinq neuf"),
+            ("1 000,25", "mille virgule vingt-cinq"),
+        ],
+    );
+    unchanged("fr", &["1.5", "3.14"]);
+}
+
+#[test]
+fn numbers_agree_with_a_feminine_noun() {
+    check(
+        "fr",
+        &[
+            ("1 heure", "une heure"),
+            ("à 21 heures", "à vingt et une heures"),
+            ("21 personnes", "vingt et une personnes"),
+            ("31 Femmes", "trente et une Femmes"),
+            ("81 pages", "quatre-vingt-une pages"),
+            ("101 fois", "cent une fois"),
+            ("1001 nuits", "mille une nuits"),
+            ("1 semaine", "une semaine"),
+            ("21 voix", "vingt et une voix"),
+            ("71 personnes", "soixante et onze personnes"),
+            ("3 heures", "trois heures"),
+            ("21 000 personnes", "vingt et un mille personnes"),
+            ("21 livres", "vingt et un livres"),
+            ("21 hommes", "vingt et un hommes"),
+            ("21 ans", "vingt et un ans"),
+            ("21, personnes", "vingt et un, personnes"),
+            ("à 21h", "à vingt et une heures"),
+            ("à 1h01", "à une heure une"),
+            ("21h21", "vingt et une heures vingt et une"),
+            ("0h15", "zéro heure quinze"),
+            ("21 £", "vingt et une livres"),
+            ("1 €", "un euro"),
+            ("21 €", "vingt et un euros"),
+        ],
+    );
+}
+
+#[test]
+fn ordinals() {
+    check(
+        "fr",
+        &[
+            ("1er", "premier"),
+            ("1ᵉʳ", "premier"),
+            ("1re", "première"),
+            ("1ʳᵉ", "première"),
+            ("1ère", "première"),
+            ("1ers", "premiers"),
+            ("1ᵉʳˢ", "premiers"),
+            ("1res", "premières"),
+            ("1ères", "premières"),
+            ("2e", "deuxième"),
+            ("2ᵉ", "deuxième"),
+            ("2ème", "deuxième"),
+            ("2eme", "deuxième"),
+            ("2es", "deuxièmes"),
+            ("3èmes", "troisièmes"),
+            ("2nd", "second"),
+            ("2nde", "seconde"),
+            ("2d", "second"),
+            ("2de", "seconde"),
+            ("2ndes", "secondes"),
+            ("21e", "vingt et unième"),
+            ("100e", "centième"),
+            ("le 3e jour", "le troisième jour"),
+            ("(2e)", "(deuxième)"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "1e", "2er", "2re", "3nd", "3d", "1de", "2des", "1er-2e", "2e-3e",
+        ],
+    );
+}
+
+#[test]
 fn ordinals_and_roman_numerals() {
     check(
         "fr",
@@ -77,6 +216,236 @@ fn ordinals_and_roman_numerals() {
 }
 
 #[test]
+fn roman_numerals_in_context() {
+    check(
+        "fr",
+        &[
+            ("XIXe siècle", "dix-neuvième siècle"),
+            ("XXIe siècle", "vingt et unième siècle"),
+            ("XIXe et XXe siècles", "dix-neuvième et vingtième siècles"),
+            ("Ire République", "première République"),
+            ("IIIe République", "troisième République"),
+            ("François Ier", "François premier"),
+            ("Henri IV", "Henri quatre"),
+            ("Napoléon III", "Napoléon trois"),
+            ("Pie XII", "Pie douze"),
+            ("Benoît XVI", "Benoît seize"),
+            ("Elizabeth II", "Elizabeth deux"),
+            ("Charles V", "Charles cinq"),
+            ("Louis X", "Louis dix"),
+            ("Pie X", "Pie dix"),
+            ("Charles VI.", "Charles six."),
+            ("(Louis XIV)", "(Louis quatorze)"),
+            ("Vatican II", "Vatican deux"),
+            ("tome II", "tome deux"),
+            ("Tome II", "Tome deux"),
+            ("acte V", "acte cinq"),
+            ("psaume XXIII", "psaume vingt-trois"),
+            ("l'an II", "l'an deux"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "Le XX",
+            "Le XV de France",
+            "En IV",
+            "Taille XL",
+            "Mon CV",
+            "XL",
+            "Il",
+            "Ici",
+            "Vive la France",
+            "CIVIL",
+            "LIVRE",
+            "VIC",
+            "MIX",
+            "Pierre I",
+            "Elle a dit V",
+            "Les Misérables",
+            "Louis XL",
+            "Henri IIII",
+        ],
+    );
+}
+
+#[test]
+fn percent_and_currencies() {
+    check(
+        "fr",
+        &[
+            ("50 %", "cinquante pour cent"),
+            ("50%", "cinquante pour cent"),
+            ("50\u{a0}%", "cinquante pour cent"),
+            ("12,5 %", "douze virgule cinq pour cent"),
+            ("10-20 %", "dix à vingt pour cent"),
+            ("45 €", "quarante-cinq euros"),
+            ("45,50 €", "quarante-cinq euros cinquante"),
+            ("1,50 €", "un euro cinquante"),
+            ("0 €", "zéro euro"),
+            ("0,50 €", "cinquante centimes"),
+            ("0,01 €", "un centime"),
+            ("0,99 $", "quatre-vingt-dix-neuf cents"),
+            ("€45", "quarante-cinq euros"),
+            ("€ 45", "quarante-cinq euros"),
+            ("$5", "cinq dollars"),
+            ("5 $", "cinq dollars"),
+            ("1 000 FCFA", "mille francs CFA"),
+            ("5000 F CFA", "cinq mille francs CFA"),
+            ("1 FCFA", "un franc CFA"),
+            ("500 XOF", "cinq cents francs CFA"),
+            ("20 EUR", "vingt euros"),
+            ("1 000 000 $", "un million de dollars"),
+            ("2 000 000 €", "deux millions d'euros"),
+            ("3 000 000 000 FCFA", "trois milliards de francs CFA"),
+        ],
+    );
+}
+
+#[test]
+fn times() {
+    check(
+        "fr",
+        &[
+            ("12h30", "douze heures trente"),
+            ("12 h 30", "douze heures trente"),
+            ("8h", "huit heures"),
+            ("8h00", "huit heures"),
+            ("à 12h", "à douze heures"),
+            ("à 0h", "à zéro heure"),
+            ("18:45", "dix-huit heures quarante-cinq"),
+            ("Vers 18:45", "Vers dix-huit heures quarante-cinq"),
+            ("à 24:00", "à vingt-quatre heures"),
+            ("de 9h à 17h30", "de neuf heures à dix-sept heures trente"),
+            ("9:00-17:00", "neuf heures à dix-sept heures"),
+        ],
+    );
+    unchanged("fr", &["25:00", "12h60", "12h5", "24h/24", "midi"]);
+}
+
+#[test]
+fn dates_and_years() {
+    check(
+        "fr",
+        &[
+            (
+                "25 juillet 1965",
+                "vingt-cinq juillet mille neuf cent soixante-cinq",
+            ),
+            ("1er janvier", "premier janvier"),
+            ("le 1er janvier 2000", "le premier janvier deux mille"),
+            (
+                "25/07/1965",
+                "vingt-cinq juillet mille neuf cent soixante-cinq",
+            ),
+            (
+                "25.07.1965",
+                "vingt-cinq juillet mille neuf cent soixante-cinq",
+            ),
+            (
+                "31/12/1999",
+                "trente et un décembre mille neuf cent quatre-vingt-dix-neuf",
+            ),
+            ("2024-03-15", "quinze mars deux mille vingt-quatre"),
+            ("en 1965", "en mille neuf cent soixante-cinq"),
+            ("en 2024", "en deux mille vingt-quatre"),
+            ("l'an 1000", "l'an mille"),
+            ("du 1 au 3 mai", "du un au trois mai"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &["07/25/1965", "13/13/2024", "25/07/65", "1er-31 mai"],
+    );
+}
+
+#[test]
+fn ranges_and_references() {
+    check(
+        "fr",
+        &[
+            ("1-20", "un à vingt"),
+            ("Pages 1–20.", "Pages un à vingt."),
+            ("pages 10-12", "pages dix à douze"),
+            (
+                "1965-1970",
+                "mille neuf cent soixante-cinq à mille neuf cent soixante-dix",
+            ),
+            (
+                "en 1914-1918.",
+                "en mille neuf cent quatorze à mille neuf cent dix-huit.",
+            ),
+            ("Jean 3:16", "Jean trois, seize"),
+            ("Jean 3:16.", "Jean trois, seize."),
+            ("Jean 3:16-18", "Jean trois, seize à dix-huit"),
+            ("Genèse 1:1", "Genèse un, un"),
+            ("Apocalypse 22:21", "Apocalypse vingt-deux, vingt et un"),
+            ("cf. Jean 3:16", "confer Jean trois, seize"),
+            ("Apocalypse 1.1-20", "Apocalypse un, un à vingt"),
+            ("Matthieu 5.3", "Matthieu cinq, trois"),
+            ("Jean 3.16.", "Jean trois, seize."),
+            ("Ésaïe 53.5", "Ésaïe cinquante-trois, cinq"),
+            ("Ps 23.1", "Ps vingt-trois, un"),
+            ("1 Jean 1.9", "un Jean un, neuf"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "20-1",
+            "01-20",
+            "Jean 3.16a",
+            "Jean 3.16.2",
+            "jean 3.16",
+            "Version 2.0",
+            "Windows 3.1",
+            "Python 3.12",
+        ],
+    );
+}
+
+#[test]
+fn units_degrees_fractions() {
+    check(
+        "fr",
+        &[
+            ("5 km", "cinq kilomètres"),
+            ("1 km", "un kilomètre"),
+            ("0 km", "zéro kilomètre"),
+            ("21 km", "vingt et un kilomètres"),
+            ("1,5 km", "un virgule cinq kilomètre"),
+            ("2,5 km", "deux virgule cinq kilomètres"),
+            ("1 000 000 km", "un million de kilomètres"),
+            ("100 km/h", "cent kilomètres par heure"),
+            ("5 m²", "cinq mètres carrés"),
+            ("20 km²", "vingt kilomètres carrés"),
+            ("30 mg", "trente milligrammes"),
+            ("1 ml", "un millilitre"),
+            ("1 l", "un litre"),
+            ("2 l", "deux litres"),
+            ("1 m", "un mètre"),
+            ("20 °C", "vingt degrés Celsius"),
+            ("1 °C", "un degré Celsius"),
+            ("0 °C", "zéro degré Celsius"),
+            ("0,5 °C", "zéro virgule cinq degré Celsius"),
+            ("-1 °C", "moins un degré Celsius"),
+            ("-10 °C", "moins dix degrés Celsius"),
+            ("98 °F", "quatre-vingt-dix-huit degrés Fahrenheit"),
+            ("20°", "vingt degrés"),
+            ("1/2", "un demi"),
+            ("1/3", "un tiers"),
+            ("2/3", "deux tiers"),
+            ("1/4", "un quart"),
+            ("3/4", "trois quarts"),
+            ("½", "un demi"),
+            ("¾", "trois quarts"),
+        ],
+    );
+    check("fr", &[("10m", "dix mètres"), ("5 kmh", "cinq kmh")]);
+    unchanged("fr", &["2/5", "10mm2", "km"]);
+}
+
+#[test]
 fn references_ranges_phones_symbols() {
     check(
         "fr",
@@ -97,6 +466,14 @@ fn references_ranges_phones_symbols() {
                 "06.12.34.56.78",
                 "zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
             ),
+            (
+                "06-12-34-56-78",
+                "zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
+            ),
+            (
+                "01 23 45 67 89",
+                "zéro un, vingt-trois, quarante-cinq, soixante-sept, quatre-vingt-neuf",
+            ),
             ("§ 53-55", "paragraphes cinquante-trois à cinquante-cinq"),
             ("50 km/h", "cinquante kilomètres par heure"),
             ("1/2", "un demi"),
@@ -107,6 +484,29 @@ fn references_ranges_phones_symbols() {
             ("~50", "environ cinquante"),
             ("2,5 km", "deux virgule cinq kilomètres"),
         ],
+    );
+}
+
+#[test]
+fn symbols() {
+    check(
+        "fr",
+        &[
+            ("§ 12", "paragraphe douze"),
+            ("§12", "paragraphe douze"),
+            ("§§ 12-14", "paragraphes douze à quatorze"),
+            ("Pierre & Marie", "Pierre et Marie"),
+            ("lui et/ou elle", "lui et ou elle"),
+            ("2 + 3 = 5", "deux plus trois égale cinq"),
+            ("n° 5", "numéro cinq"),
+            ("N° 12", "numéro douze"),
+            ("nº 3", "numéro trois"),
+            ("≈ 20", "environ vingt"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &["a&b", "R&D", "C++", "a+b", "x+1", "km/h", "§", "#include"],
     );
 }
 
@@ -139,6 +539,66 @@ fn abbreviations() {
 }
 
 #[test]
+fn more_abbreviations() {
+    check(
+        "fr",
+        &[
+            ("M. et Mme Dupont", "Monsieur et Madame Dupont"),
+            ("Mmes Dupont", "Mesdames Dupont"),
+            ("Mlles Roy", "Mesdemoiselles Roy"),
+            ("Dr. Martin", "Docteur Martin"),
+            ("Pr Martin", "Professeur Martin"),
+            ("Pr. Martin", "Professeur Martin"),
+            ("Me Dupont", "Maître Dupont"),
+            ("Mgr Lustiger", "Monseigneur Lustiger"),
+            ("St. Pierre", "Saint Pierre"),
+            ("Ste-Foy", "Sainte-Foy"),
+            (
+                "en 300 av. J.-C., puis",
+                "en trois cents avant Jésus-Christ, puis",
+            ),
+            ("en 70 apr. J.-C.", "en soixante-dix après Jésus-Christ."),
+            (
+                "en 70 ap. J.-C. et",
+                "en soixante-dix après Jésus-Christ et",
+            ),
+            ("J.-C. a dit", "Jésus-Christ a dit"),
+            ("cf. p. 12", "confer page douze"),
+            ("Cf. chapitre 2", "confer chapitre deux"),
+            ("pp. 12-14", "pages douze à quatorze"),
+            ("vol. 2", "volume deux"),
+            ("t. 2", "tome deux"),
+            ("chap. 3", "chapitre trois"),
+            ("art. 12", "article douze"),
+            ("fig. 4", "figure quatre"),
+            ("env. 50", "environ cinquante"),
+            ("p. ex. ceci", "par exemple ceci"),
+            ("N.B. lire", "nota bene lire"),
+            ("Dupont & Cie.", "Dupont et Compagnie."),
+            ("voir ibid.", "voir ibidem."),
+            ("Venez, s.v.p.", "Venez, s'il vous plaît."),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "Me voici",
+            "P. Dupont",
+            "Jésus-Christ",
+            "St.",
+            "t-shirt",
+            "p.",
+            "p",
+            "Mgr.x",
+            "Dr",
+            "M. le maire",
+            "Mesdames",
+            "Prix",
+        ],
+    );
+}
+
+#[test]
 fn false_positives() {
     unchanged(
         "fr",
@@ -158,6 +618,25 @@ fn false_positives() {
             "a+b",
             "f(42)",
             "Jean 3.16a",
+            "https://exemple.fr/page/2",
+            "http://a.b/c?x=1",
+            "jean.dupont2@exemple.fr",
+            "v2.3",
+            "1.2.3",
+            "A4",
+            "MP3",
+            "H2O",
+            "CO2",
+            "B12",
+            "5G",
+            "0x1F",
+            "1e10",
+            "tab[3]",
+            "Paris, Lyon et Marseille",
+            "La France",
+            "Le Monde",
+            "UNESCO",
+            "Bonjour à tous !",
         ],
     );
 }
@@ -171,6 +650,10 @@ fn sentence_ends_are_kept() {
             "Né en 1965. Mort en 2024 !",
             "À 12h30. Lisez Jean 3:16. Pages 1-20.",
             "Des pommes, etc. Puis des poires.",
+            "Voir le XIXe siècle. Fin.",
+            "Il est 1er. Elle est 2e. Louis XIV. Fin.",
+            "Lisez Jean 3.16. Puis Apocalypse 1.1-20.",
+            "Venez, s.v.p. Merci.",
         ],
     );
 }
