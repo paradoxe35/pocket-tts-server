@@ -702,3 +702,112 @@ fn parallel<T: Sync>(
         None => Ok(()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::resources::Resources;
+
+    fn tts(extra: &[(&str, &str)]) -> (Tts, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let mut vars = vec![
+            (
+                "MODELS".to_string(),
+                "english,french,africa-swh".to_string(),
+            ),
+            (
+                "VOICES_DIR".to_string(),
+                dir.path().to_string_lossy().into_owned(),
+            ),
+        ];
+        vars.extend(extra.iter().map(|(k, v)| (k.to_string(), v.to_string())));
+        let resources = Resources {
+            cpus: 4.0,
+            cpu_quota: false,
+            logical_cpus: 4,
+            physical_cores: 4,
+            memory_mb: 8000,
+            simd: "avx2",
+        };
+        (
+            Tts::new(Settings::from_vars(vars, resources).unwrap()).unwrap(),
+            dir,
+        )
+    }
+
+    #[test]
+    fn openai_voices_map_to_built_in_ones() {
+        let (tts, _dir) = tts(&[]);
+        let english = tts.resolve_model(Some("tts-1")).unwrap().clone();
+        let french = tts.resolve_model(Some("fr")).unwrap().clone();
+        let swahili = tts.resolve_model(Some("swahili")).unwrap().clone();
+        let id = |spec: &ModelSpec, name: Option<&str>| tts.resolve_voice(spec, name).unwrap().id;
+        assert_eq!(id(&english, Some("alloy")), "alba");
+        assert_eq!(id(&french, Some("alloy")), "estelle");
+        assert_eq!(id(&french, None), "estelle");
+        assert_eq!(id(&english, Some("echo")), "jean");
+        assert_eq!(id(&english, Some("NOVA")), "eve");
+        assert_eq!(id(&english, Some("Estelle")), "estelle");
+        assert_eq!(id(&swahili, Some("alloy")), "swh");
+        assert_eq!(id(&swahili, Some("swh_2")), "swh_2");
+        assert!(tts.resolve_voice(&english, Some("nobody")).is_err());
+        assert!(tts.resolve_voice(&swahili, Some("alba")).is_err());
+    }
+
+    #[test]
+    fn aliases_and_defaults_come_from_settings() {
+        let (tts, _dir) = tts(&[
+            ("VOICE_ALIASES", "alloy=vera,narrator=george"),
+            ("DEFAULT_VOICE", "paul"),
+        ]);
+        let english = tts.resolve_model(None).unwrap().clone();
+        assert_eq!(
+            tts.resolve_voice(&english, Some("alloy")).unwrap().id,
+            "vera"
+        );
+        assert_eq!(
+            tts.resolve_voice(&english, Some("narrator")).unwrap().id,
+            "george"
+        );
+        assert_eq!(tts.resolve_voice(&english, None).unwrap().id, "paul");
+    }
+
+    #[test]
+    fn cloned_voices_are_found_by_id() {
+        let (tts, _dir) = tts(&[]);
+        let voice = tts
+            .store
+            .create("Me", None, None, &vec![0.1; 24000 * 4])
+            .unwrap();
+        let english = tts.resolve_model(None).unwrap().clone();
+        let resolved = tts.resolve_voice(&english, Some(&voice.id)).unwrap();
+        assert_eq!(resolved.source, VoiceSource::Custom(voice.id.clone()));
+    }
+
+    #[test]
+    fn models_must_be_enabled() {
+        let (tts, _dir) = tts(&[]);
+        assert!(tts.resolve_model(Some("german")).is_err());
+        assert_eq!(
+            tts.resolve_model(Some("gpt-4o-mini-tts")).unwrap().id,
+            "english"
+        );
+        assert!(
+            Tts::new(
+                Settings::from_vars(
+                    [("MODELS".to_string(), "klingon".to_string())],
+                    Resources {
+                        cpus: 1.0,
+                        cpu_quota: false,
+                        logical_cpus: 1,
+                        physical_cores: 1,
+                        memory_mb: 1000,
+                        simd: "avx2"
+                    }
+                )
+                .unwrap()
+            )
+            .is_err()
+        );
+    }
+}

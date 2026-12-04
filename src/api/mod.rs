@@ -336,3 +336,211 @@ async fn model(State(app): State<SharedApp>, Path(id): Path<String>) -> ApiResul
     })?;
     Ok(axum::Json(model_object(&app, spec)).into_response())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::resources::Resources;
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    /// An app whose models are not loaded: enough for everything but generation.
+    fn app(vars: &[(&str, &str)]) -> (Router, tempfile::TempDir) {
+        let dir = tempfile::tempdir().unwrap();
+        let mut all: Vec<(String, String)> = vars
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        all.push((
+            "VOICES_DIR".into(),
+            dir.path().to_string_lossy().into_owned(),
+        ));
+        all.push(("MODELS".into(), "english,french,africa-swh".into()));
+        let resources = Resources {
+            cpus: 4.0,
+            cpu_quota: false,
+            logical_cpus: 4,
+            physical_cores: 4,
+            memory_mb: 8000,
+            simd: "avx2",
+        };
+        let settings = crate::settings::Settings::from_vars(all, resources).unwrap();
+        let app = Arc::new(App {
+            tts: Tts::new(settings).unwrap(),
+            ready: AtomicBool::new(true),
+            startup_error: Default::default(),
+        });
+        (router(app), dir)
+    }
+
+    async fn call(
+        router: &Router,
+        method: &str,
+        uri: &str,
+        key: Option<&str>,
+        body: &str,
+    ) -> (StatusCode, Value) {
+        let mut request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("content-type", "application/json");
+        if let Some(key) = key {
+            request = request.header("authorization", format!("Bearer {key}"));
+        }
+        let response = router
+            .clone()
+            .oneshot(request.body(Body::from(body.to_string())).unwrap())
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), 1 << 20)
+            .await
+            .unwrap();
+        (
+            status,
+            serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+        )
+    }
+
+    #[tokio::test]
+    async fn without_a_key_everything_is_open() {
+        let (router, _dir) = app(&[]);
+        let (status, body) = call(&router, "GET", "/v1/models", None, "").await;
+        assert_eq!(status, 200);
+        let ids: Vec<&str> = body["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["id"].as_str().unwrap())
+            .collect();
+        assert!(ids.contains(&"english") && ids.contains(&"africa-swh") && ids.contains(&"tts-1"));
+        let (status, _) = call(&router, "GET", "/v1/models", Some("anything"), "").await;
+        assert_eq!(status, 200);
+    }
+
+    #[tokio::test]
+    async fn with_a_key_the_api_needs_it_and_health_does_not() {
+        let (router, _dir) = app(&[("API_KEY", "k1,k2")]);
+        let (status, body) = call(&router, "GET", "/v1/models", None, "").await;
+        assert_eq!(status, 401);
+        assert_eq!(body["error"]["type"], "invalid_request_error");
+        let (status, body) = call(&router, "POST", "/v1/audio/speech", Some("wrong"), "{}").await;
+        assert_eq!(status, 401);
+        assert_eq!(body["error"]["code"], "invalid_api_key");
+        for key in ["k1", "k2"] {
+            assert_eq!(
+                call(&router, "GET", "/v1/models", Some(key), "").await.0,
+                200
+            );
+        }
+        let (status, body) = call(&router, "GET", "/health", None, "").await;
+        assert_eq!(status, 200);
+        assert_eq!(body["auth_required"], true);
+        let response = router
+            .clone()
+            .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+    }
+
+    #[tokio::test]
+    async fn speech_errors_have_openais_shape() {
+        let (router, _dir) = app(&[]);
+        for (body, param) in [
+            (r#"{"input":"Hi","voice":"nobody"}"#, "voice"),
+            (r#"{"input":"Hi","model":"klingon"}"#, "model"),
+            (r#"{"input":"","voice":"alloy"}"#, "input"),
+            (
+                r#"{"input":"Hi","response_format":"aac"}"#,
+                "response_format",
+            ),
+        ] {
+            let (status, json) = call(&router, "POST", "/v1/audio/speech", None, body).await;
+            assert_eq!(status, 400, "{body}");
+            assert_eq!(json["error"]["param"], param, "{body}");
+            assert!(json["error"]["message"].as_str().unwrap().len() > 5);
+        }
+        let (status, json) = call(&router, "POST", "/v1/audio/speech", None, "not json").await;
+        assert_eq!(status, 400);
+        assert!(json["error"]["message"].as_str().unwrap().contains("JSON"));
+        let (status, json) = call(&router, "GET", "/v1/nope", None, "").await;
+        assert_eq!(status, 404);
+        assert_eq!(json["error"]["message"], "Invalid URL (GET /v1/nope)");
+    }
+
+    #[tokio::test]
+    async fn voices_list_per_model() {
+        let (router, _dir) = app(&[]);
+        let (_, all) = call(&router, "GET", "/v1/audio/voices", None, "").await;
+        assert_eq!(all["data"].as_array().unwrap().len(), 27 + 2);
+        let (_, swahili) = call(&router, "GET", "/v1/audio/voices?model=sw", None, "").await;
+        let ids: Vec<&str> = swahili["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v["id"].as_str().unwrap())
+            .collect();
+        assert_eq!(ids, ["swh", "swh_2"]);
+        assert_eq!(swahili["default_voice"], "swh");
+        let (status, voice) = call(&router, "GET", "/v1/audio/voices/estelle", None, "").await;
+        assert_eq!(
+            (status.as_u16(), voice["language"].as_str()),
+            (200, Some("fr"))
+        );
+        let (status, _) = call(&router, "DELETE", "/v1/audio/voices/estelle", None, "").await;
+        assert_eq!(status, 400);
+        let (status, _) = call(
+            &router,
+            "DELETE",
+            "/v1/audio/voices/voice_missing",
+            None,
+            "",
+        )
+        .await;
+        assert_eq!(status, 404);
+    }
+
+    #[tokio::test]
+    async fn cloning_checks_consent_before_anything() {
+        let (router, _dir) = app(&[]);
+        let (status, json) =
+            call(&router, "POST", "/v1/audio/voices", None, r#"{"name":"x"}"#).await;
+        assert_eq!(status, 400);
+        assert_eq!(json["error"]["param"], "consent");
+        let (status, json) = call(
+            &router,
+            "POST",
+            "/v1/audio/voices",
+            None,
+            r#"{"type":"prompt","name":"x","prompt":"calm"}"#,
+        )
+        .await;
+        assert_eq!(status, 400);
+        assert_eq!(json["error"]["param"], "type");
+        let (_, phrases) = call(&router, "GET", "/v1/audio/consent_phrases", None, "").await;
+        assert_eq!(phrases["consent_required"], true);
+        let (router, _dir) = app(&[("REQUIRE_VOICE_CONSENT", "false")]);
+        let (_, phrases) = call(&router, "GET", "/v1/audio/consent_phrases", None, "").await;
+        assert_eq!(phrases["consent_required"], false);
+        let (status, _) = call(
+            &router,
+            "GET",
+            "/v1/audio/voice_consents/cons_missing",
+            None,
+            "",
+        )
+        .await;
+        assert_eq!(status, 404);
+    }
+
+    #[test]
+    fn keys_compare_whole() {
+        let keys = vec!["secret".to_string()];
+        assert!(key_is_valid(&keys, "secret"));
+        assert!(!key_is_valid(&keys, "secre"));
+        assert!(!key_is_valid(&keys, "secret2"));
+        assert!(!key_is_valid(&[], "secret"));
+    }
+}
