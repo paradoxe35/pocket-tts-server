@@ -460,7 +460,7 @@ The repository is a Cargo workspace:
 cargo build --release                 # x86-64-v3 by default, see .cargo/config.toml
 cargo test --workspace                # unit tests, the normalizer's table tests
 crates/tts-normalize-wasm/build.sh    # the WebAssembly package, in target/tts-normalize-wasm
-node --test crates/tts-normalize-wasm/tests/   # it in Node (parity: see the crate README)
+node --test crates/tts-normalize-wasm/tests/*.test.mjs   # it in Node (parity: see the crate README)
 python3 -m venv .venv && .venv/bin/pip install openai pytest faster-whisper jiwer
 tests/run.sh                          # OpenAI SDK tests with and without a key, cloning, floods
 bench/compare.sh 8                    # latency and real-time factor, en and fr

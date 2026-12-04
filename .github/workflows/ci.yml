@@ -44,7 +44,7 @@ jobs:
       - name: Build
         run: crates/tts-normalize-wasm/build.sh
       - name: Test in Node, with parity on the corpus
-        run: TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/
+        run: TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/*.test.mjs
       - name: Latency
         run: node crates/tts-normalize-wasm/bench.mjs
       - uses: actions/upload-artifact@v4

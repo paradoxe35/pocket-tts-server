@@ -20,7 +20,7 @@ if [ -n "${NO_WASM_OPT:-}" ]; then
   cp "$wasm" "$out/tts_normalize.wasm"
 else
   # The features rustc enables by default for wasm32 (its target_features section is stripped),
-  # all in Node 16.4+ and every current browser.
+  # all in Node 18+, Electron and current browsers.
   "${WASM_OPT:-wasm-opt}" -Oz --strip-debug --strip-producers \
     --enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int \
     --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue \

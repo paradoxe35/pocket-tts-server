@@ -1,6 +1,6 @@
 // Loads the built package (TTS_NORMALIZE_WASM_DIR, default target/tts-normalize-wasm) and checks
 // that it reads like the native crate: the expected texts come from its table tests.
-//   node --test crates/tts-normalize-wasm/tests/
+//   node --test crates/tts-normalize-wasm/tests/*.test.mjs
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";

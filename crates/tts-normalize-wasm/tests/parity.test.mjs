@@ -1,7 +1,7 @@
 // Replays the corpus of the native table tests through the WebAssembly build and requires the same
 // output for every text. Skipped without a corpus:
 //   TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl cargo test -p tts-normalize --test tables
-//   TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/
+//   TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/*.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -73,10 +73,10 @@ wasm32-unknown-unknown` and binaryen's `wasm-opt`; `NO_WASM_OPT=1` skips it), in
 `target/tts-normalize-wasm`. Then:
 
 ```bash
-node --test crates/tts-normalize-wasm/tests/     # the module in Node and in a worker thread
+node --test crates/tts-normalize-wasm/tests/*.test.mjs     # the module in Node and in a worker thread
 # parity with the native crate on every text of the table tests
 TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl cargo test -p tts-normalize --test tables
-TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/
+TTS_NORMALIZE_CORPUS=$PWD/target/corpus.jsonl node --test crates/tts-normalize-wasm/tests/*.test.mjs
 node crates/tts-normalize-wasm/bench.mjs          # latency
 ```
 
