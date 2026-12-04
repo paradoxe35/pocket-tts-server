@@ -1,4 +1,4 @@
-use super::{check, unchanged};
+use super::{check, keeps_sentences, unchanged};
 
 #[test]
 fn basics() {
@@ -7,7 +7,7 @@ fn basics() {
         &[
             (
                 "Am 25. Juli 1965 um 12:30 Uhr kamen 1.000 Menschen, also 2,5 %.",
-                "Am fünfundzwanzigsten Juli neunzehnhundertfünfundsechzig um zwölf Uhr dreißig kamen eintausend Menschen, also zwei Komma fünf Prozent.",
+                "Am fünfundzwanzigsten Juli neunzehnhundertfünfundsechzig um zwölf Uhr dreißig kamen tausend Menschen, also zwei Komma fünf Prozent.",
             ),
             (
                 "Das kostet 45,50 €.",
@@ -35,4 +35,332 @@ fn basics() {
         ],
     );
     unchanged("de", &["2.5", "12.30", "Version 2.0.1", "x86_64"]);
+}
+
+#[test]
+fn cardinals() {
+    check(
+        "de",
+        &[
+            ("0", "null"),
+            ("1", "eins"),
+            ("7", "sieben"),
+            ("11", "elf"),
+            ("16", "sechzehn"),
+            ("17", "siebzehn"),
+            ("21", "einundzwanzig"),
+            ("31", "einunddreißig"),
+            ("70", "siebzig"),
+            ("99", "neunundneunzig"),
+            ("100", "hundert"),
+            ("101", "hunderteins"),
+            ("121", "hunderteinundzwanzig"),
+            ("200", "zweihundert"),
+            ("1000", "tausend"),
+            ("1001 Nacht", "tausendeins Nacht"),
+            ("2000", "zweitausend"),
+            ("10000", "zehntausend"),
+            ("100000", "hunderttausend"),
+            ("1.000.000", "eine Million"),
+            ("2 000 000", "zwei Millionen"),
+            ("100 000 000", "hundert Millionen"),
+            ("1 000 000 000", "eine Milliarde"),
+            (
+                "1.234.567",
+                "eine Million zweihundertvierunddreißigtausendfünfhundertsiebenundsechzig",
+            ),
+            ("-4", "minus vier"),
+            ("007", "null null sieben"),
+            ("(42)", "(zweiundvierzig)"),
+        ],
+    );
+    unchanged(
+        "de",
+        &["COVID-19", "x86_64", "v1.2.3", "A4", "3D", "1.000.00"],
+    );
+}
+
+#[test]
+fn decimals_and_percent() {
+    check(
+        "de",
+        &[
+            ("3,14", "drei Komma eins vier"),
+            ("0,05", "null Komma null fünf"),
+            ("2,5", "zwei Komma fünf"),
+            (
+                "1.234,56",
+                "tausendzweihundertvierunddreißig Komma fünf sechs",
+            ),
+            ("25 %", "fünfundzwanzig Prozent"),
+            ("3,5%", "drei Komma fünf Prozent"),
+            ("1 %", "ein Prozent"),
+            ("21 %", "einundzwanzig Prozent"),
+            ("1,1 %", "eins Komma eins Prozent"),
+            ("10-20 %", "zehn bis zwanzig Prozent"),
+        ],
+    );
+    // An English decimal point and IP addresses stay.
+    unchanged("de", &["3.14", "192.168.1.1", "1,2,3"]);
+}
+
+#[test]
+fn ordinals() {
+    check(
+        "de",
+        &[
+            ("am 1. Mai", "am ersten Mai"),
+            ("am 3. Mai", "am dritten Mai"),
+            ("am 7. Mai", "am siebten Mai"),
+            ("am 8. Mai", "am achten Mai"),
+            ("am 20. Mai", "am zwanzigsten Mai"),
+            (
+                "Am 3. Oktober 1990",
+                "Am dritten Oktober neunzehnhundertneunzig",
+            ),
+            ("der 25. Dezember", "der fünfundzwanzigste Dezember"),
+            ("vom 1. Mai bis 3. Juni", "vom ersten Mai bis dritten Juni"),
+            ("den 2. Januar", "den zweiten Januar"),
+            ("1. Mai", "erster Mai"),
+            ("Das 25. Jubiläum", "Das fünfundzwanzigste Jubiläum"),
+            ("zum 3. Mal", "zum dritten Mal"),
+            ("der 2. Weltkrieg", "der zweite Weltkrieg"),
+            ("im 2. Weltkrieg", "im zweiten Weltkrieg"),
+            ("am 1. Tag", "am ersten Tag"),
+            ("zur 3. Runde", "zur dritten Runde"),
+            ("die 5. Klasse", "die fünfte Klasse"),
+            ("im 21. Jahrhundert", "im einundzwanzigsten Jahrhundert"),
+            ("des 20. Jahrhunderts", "des zwanzigsten Jahrhunderts"),
+            ("im 19. Jh. war", "im neunzehnten Jahrhundert war"),
+            ("Im 19. Jh.", "Im neunzehnten Jahrhundert."),
+            ("seinem 80. Geburtstag", "seinem achtzigsten Geburtstag"),
+            ("der 1. Platz", "der erste Platz"),
+            ("im 3. Stock", "im dritten Stock"),
+            ("die 9. Sinfonie", "die neunte Sinfonie"),
+            ("das 100. Mal", "das hundertste Mal"),
+        ],
+    );
+    // A number that ends a sentence or comes before a word that is no noun stays a cardinal.
+    check(
+        "de",
+        &[
+            ("Seite 5. Danach", "Seite fünf. Danach"),
+            ("Er wurde 3. Sie", "Er wurde drei. Sie"),
+            ("Es waren 5. Mai", "Es waren fünfter Mai"),
+        ],
+    );
+    unchanged("de", &["5.Mai", "1.Liga"]);
+}
+
+#[test]
+fn years_and_dates() {
+    check(
+        "de",
+        &[
+            ("1965", "neunzehnhundertfünfundsechzig"),
+            ("1900", "neunzehnhundert"),
+            ("1905", "neunzehnhundertfünf"),
+            ("1100", "elfhundert"),
+            ("1066", "tausendsechsundsechzig"),
+            ("2000", "zweitausend"),
+            ("2024", "zweitausendvierundzwanzig"),
+            ("im Jahr 800", "im Jahr achthundert"),
+            (
+                "1965-1970",
+                "neunzehnhundertfünfundsechzig bis neunzehnhundertsiebzig",
+            ),
+            ("15.03.2024", "fünfzehnter März zweitausendvierundzwanzig"),
+            ("2024-03-15", "fünfzehnter März zweitausendvierundzwanzig"),
+            ("15/03/2024", "fünfzehnter März zweitausendvierundzwanzig"),
+            (
+                "seit 01.09.1939",
+                "seit ersten September neunzehnhundertneununddreißig",
+            ),
+            ("am 3.10.1990", "am dritten Oktober neunzehnhundertneunzig"),
+        ],
+    );
+    unchanged("de", &["32.13.2024", "15.03.", "2024-13-45"]);
+}
+
+#[test]
+fn times() {
+    check(
+        "de",
+        &[
+            ("um 8 Uhr", "um acht Uhr"),
+            ("um 1 Uhr", "um ein Uhr"),
+            ("um 20 Uhr", "um zwanzig Uhr"),
+            ("12:30 Uhr", "zwölf Uhr dreißig"),
+            ("um 12:30", "um zwölf Uhr dreißig"),
+            ("um 13.45 Uhr", "um dreizehn Uhr fünfundvierzig"),
+            ("1:00 Uhr", "ein Uhr"),
+            ("0:15", "null Uhr fünfzehn"),
+            ("8:05 Uhr", "acht Uhr fünf"),
+            ("21:01", "einundzwanzig Uhr eins"),
+            ("von 9:00-17:00 Uhr", "von neun Uhr bis siebzehn Uhr"),
+            ("um 10:45.", "um zehn Uhr fünfundvierzig."),
+        ],
+    );
+    unchanged("de", &["um 25:00", "um 12:60", "12:30:45", "12.3 Uhr"]);
+}
+
+#[test]
+fn ranges_references_units_degrees_fractions() {
+    check(
+        "de",
+        &[
+            ("1-20", "eins bis zwanzig"),
+            ("Seiten 10–12", "Seiten zehn bis zwölf"),
+            ("5-10 km", "fünf bis zehn Kilometer"),
+            ("Johannes 3:16", "Johannes drei, sechzehn"),
+            ("Psalm 23:1-6", "Psalm dreiundzwanzig, eins bis sechs"),
+            ("1 kg", "ein Kilogramm"),
+            ("2,5 km", "zwei Komma fünf Kilometer"),
+            ("1 m", "ein Meter"),
+            ("100 m²", "hundert Quadratmeter"),
+            ("5ml", "fünf Milliliter"),
+            ("-5 °C", "minus fünf Grad Celsius"),
+            ("25°", "fünfundzwanzig Grad"),
+            ("1°", "ein Grad"),
+            ("37,5 °C", "siebenunddreißig Komma fünf Grad Celsius"),
+            ("1/2", "ein halb"),
+            ("3/4", "drei Viertel"),
+            ("½", "ein halb"),
+        ],
+    );
+    unchanged("de", &["3-1", "5G", "4K", "COVID-19", "2010-11"]);
+}
+
+#[test]
+fn currencies() {
+    check(
+        "de",
+        &[
+            ("5 €", "fünf Euro"),
+            ("1,50 €", "ein Euro fünfzig"),
+            ("1,01 €", "ein Euro eins"),
+            ("0,99 €", "neunundneunzig Cent"),
+            ("0,01 €", "ein Cent"),
+            ("€ 12", "zwölf Euro"),
+            ("101 €", "hundertein Euro"),
+            ("21 €", "einundzwanzig Euro"),
+            ("100 EUR", "hundert Euro"),
+            ("$ 5", "fünf Dollar"),
+            ("1 $", "ein Dollar"),
+            ("2 £", "zwei Pfund"),
+            ("1,5 Mio. Euro", "eins Komma fünf Millionen Euro"),
+            ("3 Mrd. €", "drei Milliarden Euro"),
+            ("Umsatz: 5 Mio. Danach", "Umsatz: fünf Millionen. Danach"),
+            ("10.000 FCFA", "zehntausend CFA-Franc"),
+        ],
+    );
+    unchanged("de", &["€", "100$abc"]);
+}
+
+#[test]
+fn symbols() {
+    check(
+        "de",
+        &[
+            ("§ 5", "Paragraf fünf"),
+            ("§§ 1-3", "Paragrafen eins bis drei"),
+            ("§ 53-55", "Paragrafen dreiundfünfzig bis fünfundfünfzig"),
+            ("A & B", "A und B"),
+            ("und/oder", "und oder"),
+            ("2 + 2 = 4", "zwei plus zwei gleich vier"),
+            ("#1", "Nummer eins"),
+            ("~50", "etwa fünfzig"),
+        ],
+    );
+    unchanged("de", &["A&B", "C++", "§", "km/h"]);
+}
+
+#[test]
+fn roman_numerals() {
+    check(
+        "de",
+        &[
+            ("Ludwig XIV", "Ludwig der Vierzehnte"),
+            ("Heinrich VIII", "Heinrich der Achte"),
+            ("Papst Johannes Paul II", "Papst Johannes Paul der Zweite"),
+            ("Friedrich II", "Friedrich der Zweite"),
+            ("Kapitel III", "Kapitel drei"),
+            ("Teil II", "Teil zwei"),
+            ("Anhang IV", "Anhang vier"),
+            ("Staffel XII", "Staffel zwölf"),
+        ],
+    );
+    // A single letter, a lowercase word before or a word that only looks like a numeral stays.
+    unchanged(
+        "de",
+        &["Karl V", "Malcolm X", "Vitamin C", "MIX", "XXL", "CIVIL"],
+    );
+}
+
+#[test]
+fn abbreviations() {
+    check(
+        "de",
+        &[
+            ("Hr. Müller", "Herr Müller"),
+            ("Hrn. Müller", "Herrn Müller"),
+            ("Fr. Schmidt", "Frau Schmidt"),
+            ("Frl. Meier", "Fräulein Meier"),
+            ("Dr. Weber", "Doktor Weber"),
+            ("Prof. Dr. Klein", "Professor Doktor Klein"),
+            ("St. Pauli", "Sankt Pauli"),
+            ("Nr. 5", "Nummer fünf"),
+            ("S. 12", "Seite zwölf"),
+            ("Abs. 2", "Absatz zwei"),
+            ("Art. 3", "Artikel drei"),
+            ("Kap. 4", "Kapitel vier"),
+            ("Bd. 2", "Band zwei"),
+            ("z. B. dies", "zum Beispiel dies"),
+            ("z.B. dies", "zum Beispiel dies"),
+            ("Z. B. dies", "Zum Beispiel dies"),
+            ("d. h. dies", "das heißt dies"),
+            ("D. h. dies", "Das heißt dies"),
+            ("z. T. dies", "zum Teil dies"),
+            ("u. a. dies", "unter anderem dies"),
+            ("v. a. dies", "vor allem dies"),
+            ("i. d. R. dies", "in der Regel dies"),
+            ("bzw. dies", "beziehungsweise dies"),
+            ("ca. 50", "circa fünfzig"),
+            (
+                "evtl. ggf. inkl. zzgl.",
+                "eventuell gegebenenfalls inklusive zuzüglich",
+            ),
+            ("vgl. bspw.", "vergleiche beispielsweise"),
+            ("300 v. Chr. und", "dreihundert vor Christus und"),
+            ("800 n. Chr. Ende.", "achthundert nach Christus. Ende."),
+            ("44 v.Chr. war", "vierundvierzig vor Christus war"),
+            ("Äpfel usw. und", "Äpfel und so weiter und"),
+            ("Äpfel usw.", "Äpfel und so weiter."),
+            ("Äpfel o. Ä.", "Äpfel oder Ähnliches."),
+            ("Äpfel etc. Dann", "Äpfel et cetera. Dann"),
+            ("Fr. 3. Mai", "Fr. dritter Mai"),
+        ],
+    );
+    // A title before a word that is no name, and "Fr." before a date (Freitag), stay.
+    unchanged(
+        "de",
+        &["Hr. und", "Dr.", "St. ist", "Nr. eins", "S. ist", "usw.x"],
+    );
+}
+
+#[test]
+fn sentence_ends_are_kept() {
+    keeps_sentences(
+        "de",
+        &[
+            "Er kam 1965. Sie kam 1970.",
+            "Es kostet 5 €. Danach 3,50 €.",
+            "Das war im Jh. Danach nicht.",
+            "Äpfel usw. Birnen usw.",
+            "Seite 5. Danach Seite 6.",
+            "Um 12:30 Uhr. Dann um 13 Uhr.",
+            "Das war v.Chr. Dann n.Chr.",
+            "Umsatz 5 Mio. Gewinn 1 Mio.",
+        ],
+    );
 }

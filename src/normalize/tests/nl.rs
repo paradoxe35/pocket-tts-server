@@ -1,4 +1,4 @@
-use super::{check, unchanged};
+use super::{check, keeps_sentences, unchanged};
 
 #[test]
 fn basics() {
@@ -7,7 +7,7 @@ fn basics() {
         &[
             (
                 "Op 25 juli 1965 om 12:30 kwamen 1.000 mensen, 2,5 %.",
-                "Op vijfentwintig juli negentienhonderd vijfenzestig om twaalf uur dertig kwamen duizend mensen, twee komma vijf procent.",
+                "Op vijfentwintig juli negentienvijfenzestig om twaalf uur dertig kwamen duizend mensen, twee komma vijf procent.",
             ),
             ("Het kost € 45,50.", "Het kost vijfenveertig euro vijftig."),
             (
@@ -20,10 +20,274 @@ fn basics() {
             ),
             (
                 "Willem III, hoofdstuk III",
-                "Willem de derde, hoofdstuk drie",
+                "Willem de Derde, hoofdstuk drie",
             ),
             ("A & B, 3 m", "A en B, drie meter"),
         ],
     );
     unchanged("nl", &["3.5", "1ste2", "Version 2.0.1", "2ste", "1de"]);
+}
+
+#[test]
+fn cardinals() {
+    check(
+        "nl",
+        &[
+            ("0", "nul"),
+            ("1", "één"),
+            ("11", "elf"),
+            ("16", "zestien"),
+            ("21", "eenentwintig"),
+            ("31", "eenendertig"),
+            ("23", "drieëntwintig"),
+            ("99", "negenennegentig"),
+            ("100", "honderd"),
+            ("101", "honderdeen"),
+            ("121", "honderdeenentwintig"),
+            ("1000", "duizend"),
+            ("1001", "duizend één"),
+            ("2000", "tweeduizend"),
+            ("21000", "eenentwintigduizend"),
+            ("1.234", "twaalfhonderdvierendertig"),
+            ("1.000.000", "één miljoen"),
+            ("2.500.000", "twee miljoen vijfhonderdduizend"),
+            ("100 000 000", "honderd miljoen"),
+            ("1 000 000 000", "één miljard"),
+            ("-4", "min vier"),
+            ("007", "nul nul zeven"),
+        ],
+    );
+    unchanged("nl", &["COVID-19", "x86_64", "v1.2.3", "A4", "3D"]);
+}
+
+#[test]
+fn decimals_and_percent() {
+    check(
+        "nl",
+        &[
+            ("3,14", "drie komma veertien"),
+            ("0,05", "nul komma nul vijf"),
+            ("2,50", "twee komma vijftig"),
+            ("1.234,56", "twaalfhonderdvierendertig komma zesenvijftig"),
+            ("25 %", "vijfentwintig procent"),
+            ("3,5%", "drie komma vijf procent"),
+            ("10-20 %", "tien tot twintig procent"),
+        ],
+    );
+    unchanged("nl", &["192.168.1.1", "1,2,3"]);
+}
+
+#[test]
+fn ordinals() {
+    check(
+        "nl",
+        &[
+            ("de 1e", "de eerste"),
+            ("de 1ste", "de eerste"),
+            ("de 2de", "de tweede"),
+            ("de 3de", "de derde"),
+            ("de 4e", "de vierde"),
+            ("de 8ste", "de achtste"),
+            ("de 19de", "de negentiende"),
+            ("de 20ste", "de twintigste"),
+            ("de 100ste", "de honderdste"),
+            ("de 101ste", "de honderdeerste"),
+            ("de 102de", "de honderdtweede"),
+            ("de 1000ste", "de duizendste"),
+            ("de 1000000ste", "de miljoenste"),
+            ("de 19e eeuw", "de negentiende eeuw"),
+            ("de XIXe eeuw", "de negentiende eeuw"),
+            ("de XIX eeuw", "de negentiende eeuw"),
+            ("de XIXde eeuw", "de negentiende eeuw"),
+            ("de Ve Republiek", "de vijfde Republiek"),
+        ],
+    );
+    // The suffix must fit the number.
+    unchanged("nl", &["2ste", "1de", "102ste", "20de", "1e2", "XXde"]);
+}
+
+#[test]
+fn years_and_dates() {
+    check(
+        "nl",
+        &[
+            ("1965", "negentienvijfenzestig"),
+            ("in 1900", "in negentienhonderd"),
+            ("in 1905", "in negentienhonderdvijf"),
+            ("1100", "elfhonderd"),
+            ("2000", "tweeduizend"),
+            ("2008", "tweeduizend acht"),
+            ("in 2024", "in tweeduizend vierentwintig"),
+            ("3 oktober 1990", "drie oktober negentiennegentig"),
+            ("1 mei", "één mei"),
+            ("1965-1970", "negentienvijfenzestig tot negentienzeventig"),
+            ("15-03-2024", "vijftien maart tweeduizend vierentwintig"),
+            ("15.03.2024", "vijftien maart tweeduizend vierentwintig"),
+            ("2024-03-15", "vijftien maart tweeduizend vierentwintig"),
+            ("300 v. Chr.", "driehonderd voor Christus."),
+        ],
+    );
+    unchanged("nl", &["32-13-2024", "2024-13-45"]);
+}
+
+#[test]
+fn times() {
+    check(
+        "nl",
+        &[
+            ("om 8 uur", "om acht uur"),
+            ("om 1 uur", "om één uur"),
+            ("om 12:30", "om twaalf uur dertig"),
+            ("12.30 uur", "twaalf uur dertig"),
+            ("om 13.45 uur", "om dertien uur vijfenveertig"),
+            ("1:00 uur", "één uur"),
+            ("0:15", "nul uur vijftien"),
+            ("van 9:00-17:00 uur", "van negen uur tot zeventien uur"),
+            ("om 10:45.", "om tien uur vijfenveertig."),
+        ],
+    );
+    unchanged("nl", &["om 25:00", "12:30:45", "12.30", "12.3 uur"]);
+}
+
+#[test]
+fn ranges_references_units_degrees_fractions() {
+    check(
+        "nl",
+        &[
+            ("1-20", "één tot twintig"),
+            ("pagina's 10–12", "pagina's tien tot twaalf"),
+            ("5-10 km", "vijf tot tien kilometer"),
+            ("Johannes 3:16", "Johannes drie, zestien"),
+            ("Psalm 23:1-6", "Psalm drieëntwintig, één tot zes"),
+            ("1 kg", "één kilogram"),
+            ("2,5 km", "twee komma vijf kilometer"),
+            ("100 m²", "honderd vierkante meter"),
+            ("-5 °C", "min vijf graden Celsius"),
+            ("1°", "één graad"),
+            ("25°", "vijfentwintig graden"),
+            ("37,5 °C", "zevenendertig komma vijf graden Celsius"),
+            ("1/2", "een half"),
+            ("3/4", "drie kwart"),
+            ("½", "een half"),
+        ],
+    );
+    unchanged("nl", &["3-1", "5G", "2010-11"]);
+}
+
+#[test]
+fn currencies() {
+    check(
+        "nl",
+        &[
+            ("€ 5", "vijf euro"),
+            ("5 €", "vijf euro"),
+            ("€ 1,50", "één euro vijftig"),
+            ("€ 0,99", "negenennegentig cent"),
+            ("€ 0,01", "één cent"),
+            ("€12", "twaalf euro"),
+            ("100 EUR", "honderd euro"),
+            ("$ 5", "vijf dollar"),
+            ("2 £", "twee pond"),
+            ("2 mln. euro", "twee miljoen euro"),
+            ("3 mld. Daarna", "drie miljard. Daarna"),
+        ],
+    );
+    unchanged("nl", &["€", "100$abc"]);
+}
+
+#[test]
+fn symbols() {
+    check(
+        "nl",
+        &[
+            ("§ 5", "paragraaf vijf"),
+            ("§§ 1-3", "paragrafen één tot drie"),
+            ("A & B", "A en B"),
+            ("en/of", "en of"),
+            ("2 + 2 = 4", "twee plus twee is gelijk aan vier"),
+            ("#1", "nummer één"),
+            ("~50", "ongeveer vijftig"),
+        ],
+    );
+    unchanged("nl", &["A&B", "C++", "§"]);
+}
+
+#[test]
+fn roman_numerals() {
+    check(
+        "nl",
+        &[
+            ("Willem III", "Willem de Derde"),
+            ("Lodewijk XIV", "Lodewijk de Veertiende"),
+            ("paus Johannes Paulus II", "paus Johannes Paulus de Tweede"),
+            ("hoofdstuk III", "hoofdstuk drie"),
+            ("bijlage IV", "bijlage vier"),
+            ("Deel II", "Deel twee"),
+        ],
+    );
+    unchanged(
+        "nl",
+        &["Karel V", "Malcolm X", "deel", "MIX", "XXL", "Lie", "Vee"],
+    );
+}
+
+#[test]
+fn abbreviations() {
+    check(
+        "nl",
+        &[
+            ("dhr. Jansen", "de heer Jansen"),
+            ("Dhr. Jansen", "De heer Jansen"),
+            ("mevr. de Vries", "mevrouw de Vries"),
+            ("Mevr. Smit", "Mevrouw Smit"),
+            ("dr. Bakker", "doctor Bakker"),
+            ("Dr. Bakker", "doctor Bakker"),
+            ("prof. Smit", "professor Smit"),
+            ("prof. dr. Smit", "professor doctor Smit"),
+            ("drs. Visser", "doctorandus Visser"),
+            ("ir. Visser", "ingenieur Visser"),
+            ("mr. Visser", "meester Visser"),
+            ("St. Nicolaas", "Sint Nicolaas"),
+            ("nr. 5", "nummer vijf"),
+            ("Nr. 5", "nummer vijf"),
+            ("blz. 12", "bladzijde twaalf"),
+            ("art. 3", "artikel drie"),
+            ("bijv. dit", "bijvoorbeeld dit"),
+            ("Bijv. dit", "Bijvoorbeeld dit"),
+            ("d.w.z. dit", "dat wil zeggen dit"),
+            ("o.a. dit", "onder andere dit"),
+            ("m.a.w. dit", "met andere woorden dit"),
+            ("i.p.v. dit", "in plaats van dit"),
+            ("m.b.t. dit", "met betrekking tot dit"),
+            ("1 t/m 5", "één tot en met vijf"),
+            ("ca. 50", "circa vijftig"),
+            ("evt. incl. excl.", "eventueel inclusief exclusief"),
+            ("300 v. Chr. en", "driehonderd voor Christus en"),
+            ("800 n. Chr. Einde.", "achthonderd na Christus. Einde."),
+            ("44 v.Chr. was", "vierenveertig voor Christus was"),
+            ("appels enz. en", "appels enzovoort en"),
+            ("appels enz.", "appels enzovoort."),
+            ("appels e.d. Dan", "appels en dergelijke. Dan"),
+        ],
+    );
+    unchanged(
+        "nl",
+        &["dr.x", "prof.x", "nr. een", "enz.x", "mr. de", "mr", "t/mx"],
+    );
+}
+
+#[test]
+fn sentence_ends_are_kept() {
+    keeps_sentences(
+        "nl",
+        &[
+            "Hij kwam in 1965. Zij kwam in 1970.",
+            "Het kost € 5. Daarna € 3,50.",
+            "Appels enz. Peren enz.",
+            "Om 12:30 uur. Dan om 13 uur.",
+            "In 300 v.Chr. Dan 300 n.Chr.",
+            "Omzet 5 mln. Winst 1 mln.",
+            "De 19e eeuw. De 20ste eeuw.",
+        ],
+    );
 }

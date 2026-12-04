@@ -1,6 +1,9 @@
 //! Dutch.
 
-use crate::normalize::language::{BASIC, Data, Language, abbreviations, strip_zeros};
+use crate::normalize::language::{
+    BASIC, Currency, Data, Language, abbreviations, n2words, strip_zeros,
+};
+use n2words::FormKind;
 
 pub struct Dutch;
 
@@ -45,16 +48,51 @@ static DATA: Data = Data {
         "zaterdag",
         "zondag",
     ],
+    hour_word_after: "uur",
     ordinal_suffixes: &["ste", "de", "e"],
-    counting_nouns: &["hoofdstuk", "deel", "boek", "akte", "artikel", "psalm"],
+    roman_suffixes: &["ste", "de", "e"],
+    counting_nouns: &[
+        "hoofdstuk",
+        "deel",
+        "boek",
+        "akte",
+        "artikel",
+        "psalm",
+        "bijlage",
+        "band",
+        "fase",
+        "klasse",
+        "type",
+        "sectie",
+        "niveau",
+        "seizoen",
+        "aflevering",
+        "jaargang",
+        "titel",
+        "groep",
+    ],
     century: "eeuw",
     abbreviations: abbreviations![
-        "dhr." => "de heer" Title, "Dhr." => "De heer" Title, "mevr." => "mevrouw" Title,
-        "Mevr." => "Mevrouw" Title, "Dr." => "dokter" Title, "St." => "Sint" Title,
-        "bijv." => "bijvoorbeeld" Phrase, "nr." => "nummer" Number, "Nr." => "nummer" Number,
+        "dhr." => "de heer" Phrase, "Dhr." => "De heer" Phrase, "mevr." => "mevrouw" Phrase,
+        "Mevr." => "Mevrouw" Phrase, "dr." => "doctor" Phrase, "Dr." => "doctor" Title,
+        "drs." => "doctorandus" Phrase, "ir." => "ingenieur" Phrase,
+        "prof." => "professor" Phrase, "Prof." => "professor" Title, "mr." => "meester" Title,
+        "St." => "Sint" Title, "nr." => "nummer" Number, "Nr." => "nummer" Number,
+        "blz." => "bladzijde" Number, "art." => "artikel" Number, "Art." => "artikel" Number,
+        "bijv." => "bijvoorbeeld" Phrase, "Bijv." => "Bijvoorbeeld" Phrase,
+        "d.w.z." => "dat wil zeggen" Phrase, "D.w.z." => "Dat wil zeggen" Phrase,
         "o.a." => "onder andere" Phrase, "m.a.w." => "met andere woorden" Phrase,
-        "v.Chr." => "voor Christus" PhraseEnd, "n.Chr." => "na Christus" PhraseEnd,
-        "enz." => "enzovoort" PhraseEnd,
+        "i.p.v." => "in plaats van" Phrase, "m.b.t." => "met betrekking tot" Phrase,
+        "t.a.v." => "ten aanzien van" Phrase, "t.o.v." => "ten opzichte van" Phrase,
+        "t/m" => "tot en met" Phrase, "ca." => "circa" Phrase, "Ca." => "Circa" Phrase,
+        "evt." => "eventueel" Phrase, "incl." => "inclusief" Phrase,
+        "excl." => "exclusief" Phrase, "resp." => "respectievelijk" Phrase,
+        "vgl." => "vergelijk" Phrase, "a.s." => "aanstaande" PhraseEnd,
+        "mln." => "miljoen" PhraseEnd, "mld." => "miljard" PhraseEnd,
+        "v. Chr." => "voor Christus" PhraseEnd, "v.Chr." => "voor Christus" PhraseEnd,
+        "n. Chr." => "na Christus" PhraseEnd, "n.Chr." => "na Christus" PhraseEnd,
+        "e.d." => "en dergelijke" PhraseEnd, "enz." => "enzovoort" PhraseEnd,
+        "etc." => "et cetera" PhraseEnd,
     ],
     currencies: [
         ["euro", "euro", "cent", "cent"],
@@ -95,21 +133,103 @@ static DATA: Data = Data {
     ..BASIC
 };
 
+/// "honderdvierendertig" and "honderdeerste" as one word, where `n2words` puts a space after
+/// "honderd" ("twaalfhonderd vierendertig"); "honderd miljoen" keeps it.
+fn join_hundreds(words: &str) -> String {
+    let mut out = String::with_capacity(words.len());
+    let mut rest = words;
+    while let Some(at) = rest.find("honderd ") {
+        let (head, tail) = rest.split_at(at + "honderd".len());
+        out.push_str(head);
+        let next = &tail[1..];
+        let scale = ["duizend", "miljoen", "miljard"]
+            .iter()
+            .any(|s| next.starts_with(s));
+        if scale {
+            out.push(' ');
+        }
+        rest = next;
+    }
+    out.push_str(rest);
+    out
+}
+
 impl Language for Dutch {
     fn data(&self) -> &'static Data {
         &DATA
     }
 
-    /// "1e", "2de", "8ste", "20ste".
+    /// "twaalfhonderdvierendertig", "honderdeerste", "miljoenste".
+    fn spell(&self, kind: FormKind, digits: &str) -> Option<String> {
+        let n: u64 = strip_zeros(digits).parse().ok()?;
+        if n > DATA.max {
+            return None;
+        }
+        let words = join_hundreds(&n2words(DATA.n2words, kind, digits, &[])?);
+        Some(match kind {
+            FormKind::Ordinal => words.strip_prefix("een ").unwrap_or(&words).into(),
+            _ => words,
+        })
+    }
+
+    /// "1e", "2de", "8ste", "20ste", "102de".
     fn ordinal_with_suffix(&self, digits: &str, suffix: &str) -> Option<String> {
         let n: u64 = strip_zeros(digits).parse().ok()?;
-        let ste = n == 1 || n == 8 || n >= 20;
+        let last = n % 100;
+        let ste = matches!(last, 0 | 1 | 8) || last >= 20;
         match suffix {
             "e" => self.ordinal(digits, false),
             "ste" if ste => self.ordinal(digits, false),
             "de" if !ste => self.ordinal(digits, false),
             _ => None,
         }
+    }
+
+    /// "negenennegentig cent" for less than a euro.
+    fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
+        let [one, many, minor_one, minor_many] = DATA.currencies[currency as usize];
+        match cents {
+            Some(c) if c.len() == 2 && strip_zeros(int) == "0" && strip_zeros(c) != "0" => {
+                let minor = if strip_zeros(c) == "1" {
+                    minor_one
+                } else {
+                    minor_many
+                };
+                Some(format!("{} {minor}", self.cardinal(c)?))
+            }
+            Some(fraction) if fraction.len() != 2 => {
+                Some(format!("{} {many}", self.decimal(int, fraction)?))
+            }
+            _ => {
+                let unit = if strip_zeros(int) == "1" { one } else { many };
+                let main = format!("{} {unit}", self.cardinal(int)?);
+                match cents.filter(|c| strip_zeros(c) != "0") {
+                    Some(c) => Some(format!("{main} {}", self.cardinal(c)?)),
+                    None => Some(main),
+                }
+            }
+        }
+    }
+
+    /// "negentienvijfenzestig", "negentienhonderdvijf", "tweeduizend vierentwintig".
+    fn year(&self, digits: &str) -> Option<String> {
+        let n: u64 = strip_zeros(digits).parse().ok()?;
+        if !(1100..=1999).contains(&n) {
+            return self.cardinal(digits);
+        }
+        let high = self.cardinal(&(n / 100).to_string())?;
+        Some(match n % 100 {
+            0 => format!("{high}honderd"),
+            low @ 1..=9 => format!("{high}honderd{}", self.cardinal(&low.to_string())?),
+            low => format!("{high}{}", self.cardinal(&low.to_string())?),
+        })
+    }
+
+    fn reads_as_year(&self, digits: &str) -> bool {
+        digits.len() == 4
+            && digits
+                .parse()
+                .is_ok_and(|n: u64| (1100..=1999).contains(&n))
     }
 
     fn time(&self, hours: u64, minutes: u64, _: bool) -> Option<String> {
@@ -126,8 +246,11 @@ impl Language for Dutch {
         Some(format!("{day} {name} {}", self.year(year)?))
     }
 
-    /// "Willem de derde".
+    /// "Willem de Derde".
     fn regnal(&self, value: u64) -> Option<String> {
-        Some(format!("de {}", self.ordinal(&value.to_string(), false)?))
+        let ordinal = self.ordinal(&value.to_string(), false)?;
+        let mut chars = ordinal.chars();
+        let first = chars.next()?.to_uppercase();
+        Some(format!("de {first}{}", chars.as_str()))
     }
 }
