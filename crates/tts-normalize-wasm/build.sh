@@ -19,7 +19,12 @@ mkdir -p "$out"
 if [ -n "${NO_WASM_OPT:-}" ]; then
   cp "$wasm" "$out/tts_normalize.wasm"
 else
-  "${WASM_OPT:-wasm-opt}" -Oz --strip-debug --strip-producers "$wasm" -o "$out/tts_normalize.wasm"
+  # The features rustc enables by default for wasm32 (its target_features section is stripped),
+  # all in Node 16.4+ and every current browser.
+  "${WASM_OPT:-wasm-opt}" -Oz --strip-debug --strip-producers \
+    --enable-bulk-memory --enable-bulk-memory-opt --enable-nontrapping-float-to-int \
+    --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue \
+    "$wasm" -o "$out/tts_normalize.wasm"
 fi
 cp "$here/js/tts_normalize.js" "$here/js/tts_normalize.d.ts" "$out/"
 echo "$version" > "$out/VERSION"
