@@ -14,38 +14,34 @@ through AfriSpeech's Africa TTS, with voice cloning and a web demo.
   **40–80 ms** and a request runs at **about 10× real time** on 4 threads.
 - **Safe under load:** a bounded queue, parallelism and threads derived from the machine
   (cgroup limits included), CPU pinning, a memory guard, and 429s with `Retry-After` when full.
+- **Numbers read as words:** dates, times, amounts and abbreviations written out in 12
+  languages before speaking ("12h30" → "douze heures trente").
 - **Everything from environment variables**, an optional API key, CORS, and a demo page at `/`.
 
 ![demo page](docs/demo.png)
 
-## How to start the server
+## Quick start
 
-**1. Run it.** With Docker:
+With Docker:
 
 ```bash
 docker run -d --name pocket-tts -p 8000:8000 -v pocket-tts-data:/data ghcr.io/paradoxe35/pocket-tts-server:latest
 ```
 
-Or download the Linux x86_64 binary from the [latest release](https://github.com/paradoxe35/pocket-tts-server/releases/latest)
-(use the `-v2` archive on CPUs without AVX2):
+Or with the Linux x86_64 binary from the [latest release](https://github.com/paradoxe35/pocket-tts-server/releases/latest)
+(the `-v2` archive on CPUs without AVX2):
 
 ```bash
-tar xzf pocket-tts-server-v0.1.2-x86_64-unknown-linux-gnu.tar.gz
-cd pocket-tts-server-v0.1.2-x86_64-unknown-linux-gnu
+tar xzf pocket-tts-server-v0.1.3-x86_64-unknown-linux-gnu.tar.gz
+cd pocket-tts-server-v0.1.3-x86_64-unknown-linux-gnu
 ./pocket-tts-server
 ```
 
-**2. Set what you need** (all optional): `API_KEY` to require a key, `PORT` (8000), `DATA_DIR`
-for downloads (`./data`, `/data` in Docker), `MODELS` for the languages to load. For example:
-`docker run -e API_KEY=change-me -e MODELS=english,french …` or
-`API_KEY=change-me MODELS=english,french ./pocket-tts-server`.
+**The first start** downloads the models and voices into the data directory: about 2.7 GB for
+the default 7 languages (about 0.4 GB for one). Downloads resume if interrupted, and later
+starts take about a second. `GET /health` answers `"status": "ok"` once everything is loaded.
 
-**3. Wait for the first start.** It downloads the models and voices into the data directory:
-about 2.7 GB for the default 7 languages (a single language is about 0.4 GB). Downloads resume
-if interrupted, and later starts take about a second. `GET /health` answers `"status": "ok"`
-once everything is loaded.
-
-**4. Try it.** Open <http://localhost:8000> for the demo page, or:
+Then open <http://localhost:8000> for the demo page, or:
 
 ```bash
 curl http://localhost:8000/v1/audio/speech \
@@ -56,22 +52,28 @@ curl http://localhost:8000/v1/audio/speech \
 
 Add `-H "Authorization: Bearer change-me"` when `API_KEY` is set.
 
-## Using it
+## Main settings
 
-### OpenAI SDKs
+All optional, as environment variables (`docker run -e MODELS=english,french …`):
+
+- `API_KEY`: require `Authorization: Bearer <key>` on `/v1` (unset: open);
+- `PORT`: the port to listen on (`8000`);
+- `MODELS`: the languages to load (`english,french,german,portuguese,italian,spanish,dutch`; add `africa` for Swahili and 91 more);
+- `DATA_DIR`: where models and voices go (`./data`, `/data` in Docker);
+- `OFFLINE=true`: never download, use what is in the data directory.
+
+All the others are under [Configuration](#configuration).
+
+## Use it from an OpenAI client
+
+Point any OpenAI SDK or app at `http://localhost:8000/v1`:
 
 ```python
 from openai import OpenAI
 
 client = OpenAI(base_url="http://localhost:8000/v1", api_key="change-me")  # any key when API_KEY is unset
-
 client.audio.speech.create(model="tts-1", voice="alloy", input="Hello world!").write_to_file("hello.mp3")
-
-# French, with the French native voice, streamed to a file as it is generated
-with client.audio.speech.with_streaming_response.create(
-    model="french", voice="estelle", input="Bonjour à tous !", response_format="wav"
-) as response:
-    response.stream_to_file("bonjour.wav")
+client.audio.speech.create(model="french", voice="estelle", input="Bonjour à tous !").write_to_file("bonjour.mp3")
 ```
 
 ```js
@@ -83,7 +85,14 @@ const speech = await client.audio.speech.create({ model: "tts-1", voice: "nova",
 fs.writeFileSync("hi.mp3", Buffer.from(await speech.arrayBuffer()));
 ```
 
-### Models, languages and voices
+## Models, languages and voices
+
+`model` picks the language (`english`, `french`, `fr`, `africa-swh`, … or an OpenAI name such as
+`tts-1`), `voice` a built-in voice, a cloned one or an OpenAI name (`alloy` is the model's native
+voice).
+
+<details>
+<summary>Model ids, the 27 built-in voices, OpenAI voice names, Africa TTS and the model licences</summary>
 
 `model` picks the language. It takes a model id (`english`, `french`, `german`, `portuguese`,
 `italian`, `spanish`, `dutch`, any of Kyutai's configs such as `french_24l` or
@@ -115,7 +124,15 @@ do. It is not in the default list because its licence forbids commercial use; en
 `MODELS=english,…,africa` (all 92 languages share one 440 MB model) or `MODELS=africa-swh`.
 `GET /v1/models` lists every enabled language, and `GET /v1/audio/voices?model=…` its voices.
 
-### Model aliases
+</details>
+
+## Model aliases
+
+OpenAI's model names (`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`, `pocket-tts`) work and pick the
+model of the voice's language.
+
+<details>
+<summary>How an alias picks a model, and listing aliases in <code>/v1/models</code></summary>
 
 An alias is another name for a model. Apps made for OpenAI often hard-code `tts-1` or
 `gpt-4o-mini-tts` and give no way to change it, so the server accepts OpenAI's model names in
@@ -133,7 +150,15 @@ its voice.
 (languages). Set `LIST_MODEL_ALIASES=true` to list them too, each with `"alias_of"` set to the
 default model. `GET /v1/models/tts-1` answers with the default model either way.
 
-### Streaming
+</details>
+
+## API
+
+OpenAI's `/v1/audio/speech`, `/v1/models` and custom-voice endpoints, streamed audio, and a few
+extensions.
+
+<details>
+<summary>Endpoints, streaming, request fields and the voice object</summary>
 
 The audio is sent as it is generated, with chunked transfer encoding: play `pcm` (16-bit,
 24 kHz, mono), `wav`, `mp3` or `opus` as it arrives. With `"stream_format": "sse"`, the
@@ -144,8 +169,6 @@ the model generates back to back.
 Other request fields: `speed` (0.25–4, a time stretch that keeps the pitch), `instructions`
 (accepted, ignored: Pocket TTS has no style prompt), `seed` (an extension, for repeatable
 audio) and `text_normalization` (an extension, see [Text normalization](#text-normalization)). `aac` is the one OpenAI format the server does not encode.
-
-## API
 
 All `/v1` endpoints require `Authorization: Bearer <key>` when `API_KEY` is set. Errors have
 OpenAI's shape: `{"error": {"message": "…", "type": "invalid_request_error", "param": "voice", "code": null}}`.
@@ -179,7 +202,15 @@ A voice object:
 "openai_aliases": {"alloy": "alba", …}}`. Built-in voices have `"type": "builtin"`, cloned
 ones OpenAI's `"audio_sample"`.
 
-### Voice cloning
+</details>
+
+## Voice cloning
+
+OpenAI's two steps: upload the speaker's consent recording, then a 10–20 s sample. Kyutai's
+models need the gated weights (`HF_TOKEN`) to clone.
+
+<details>
+<summary>The cloning API, which models can clone, where voices are kept, requirements and consent</summary>
 
 Cloning follows OpenAI's two steps:
 
@@ -227,6 +258,8 @@ the built-in voices, and Africa TTS (if enabled) still clones. Kyutai's terms pr
 only clone your own voice or one whose speaker gave explicit, informed consent, and tell
 listeners that the speech is synthetic.
 
+</details>
+
 ## Text normalization
 
 Pocket TTS reads text as written, so "1965", "12h30" or "2,5 %" come out badly or not at all.
@@ -238,6 +271,9 @@ numerals and abbreviations out as words in the model's language:
 > Le vingt-cinq juillet mille neuf cent soixante-cinq, à douze heures trente, mille personnes,
 > soit deux virgule cinq pour cent, et ou Louis quatorze, paragraphe cinquante-trois,
 > Apocalypse un, un à vingt.
+
+<details>
+<summary>Per-language support, turning it off, the request field, limits and sources</summary>
 
 It is on by default. `TEXT_NORMALIZATION=false` turns it off for the server, and a request can
 choose for itself with the extension field `text_normalization` (`false` reads that input as
@@ -286,11 +322,12 @@ Yoruba after [Wikipedia](https://en.wikipedia.org/wiki/Yoruba_numerals); Amharic
 Tigrinya after Gaim and Tesfamariam, [*Tigrinya Number Verbalization*](https://arxiv.org/abs/2601.03403).
 Each language has table tests in `crates/tts-normalize/tests/tables/`.
 
-The normalizer is its own crate, [`tts-normalize`](crates/tts-normalize), with no server code:
-other Rust programs can use it, and each release ships it as WebAssembly with a JS loader
-(`tts-normalize-wasm-<version>.tar.gz`) for Node, workers and browsers.
+</details>
 
 ## Configuration
+
+<details>
+<summary>All environment variables</summary>
 
 | Variable | Default | What |
 |---|---|---|
@@ -333,7 +370,15 @@ other Rust programs can use it, and each release ships it as WebAssembly with a 
 `THREADS` and `MAX_CONCURRENCY` are accepted as older names of `THREADS_PER_REQUEST` and
 `MAX_PARALLEL`.
 
+</details>
+
 ## Performance
+
+About 40–80 ms to the first audio and about 10× real time per request on 4 threads, with
+settings derived from the machine.
+
+<details>
+<summary>Before and after optimization, auto-tuning per machine size, and quality</summary>
 
 Measured on an Intel Xeon Gold 5412U (25 CPUs of a shared host), English and French, the
 `alba` and `estelle` voices, with `bench/compare.sh` and `bench/machines.sh`. *First audio* is
@@ -428,7 +473,12 @@ dropped word. \*Whisper splits and joins Swahili words differently ("kusomavitab
 its WER meaningless there; the character error rate is the useful figure (AfriSpeech reports
 1.2% CER for Swahili with a better Swahili ASR).
 
+</details>
+
 ## Why Rust, on Kyutai's port
+
+<details>
+<summary>Why this server vendors Kyutai's official Rust port</summary>
 
 PocketTTS has a Python reference (PyTorch), an official Rust port (`rust/` in Kyutai's repo, on
 the [xn-ptts](https://github.com/gradium-ai/xn-ptts) runtime), community ONNX exports (also used
@@ -445,9 +495,15 @@ by sherpa-onnx) and a Candle port. This server vendors the official port (`src/e
 Go was the other option, but would have to call a C/C++ runtime (ONNX Runtime) through cgo,
 with one export per model.
 
+</details>
+
 ## Development
 
-The repository is a Cargo workspace:
+The repository is a Cargo workspace: the server at the root and the text normalizer in
+`crates/`.
+
+<details>
+<summary>Workspace layout and building from source</summary>
 
 | Path | What it is |
 |---|---|
@@ -459,14 +515,54 @@ The repository is a Cargo workspace:
 ```bash
 cargo build --release                 # x86-64-v3 by default, see .cargo/config.toml
 cargo test --workspace                # unit tests, the normalizer's table tests
-crates/tts-normalize-wasm/build.sh    # the WebAssembly package, in target/tts-normalize-wasm
-node --test crates/tts-normalize-wasm/tests/*.test.mjs   # it in Node (parity: see the crate README)
 python3 -m venv .venv && .venv/bin/pip install openai pytest faster-whisper jiwer
 tests/run.sh                          # OpenAI SDK tests with and without a key, cloning, floods
 bench/compare.sh 8                    # latency and real-time factor, en and fr
 bench/machines.sh 1 2 4 8 16          # automatic settings on simulated machine sizes
 .venv/bin/python bench/quality.py --model french --lang fr   # Whisper round trip
 ```
+
+</details>
+
+<details>
+<summary>The text normalizer as WebAssembly (for Node, workers and browsers)</summary>
+
+Each release has `tts-normalize-wasm-<version>.tar.gz` and its `.sha256`: `tts_normalize.wasm`
+(a module without imports), `tts_normalize.js` (an ES module loader), `tts_normalize.d.ts`,
+`package.json` and `VERSION`. It runs in Node, worker threads, Electron, browsers and web
+workers.
+
+```js
+import { init } from "./tts-normalize-wasm-0.1.3/tts_normalize.js";
+
+const normalizer = await init();
+normalizer.normalize("Le 1er mai 2024.", "fr"); // "Le premier mai deux mille vingt-quatre."
+```
+
+To build and test it:
+
+```bash
+crates/tts-normalize-wasm/build.sh                        # into target/tts-normalize-wasm
+node --test crates/tts-normalize-wasm/tests/*.test.mjs    # in Node and a worker thread
+```
+
+The API, the parity test with the native crate and the latency are in the
+[crate README](crates/tts-normalize/README.md#from-js-webassembly).
+
+</details>
+
+<details>
+<summary>Contributing, and adding a normalizer language</summary>
+
+Run `cargo fmt`, `cargo clippy --workspace --all-targets -- -D warnings` and
+`cargo test --workspace` before a pull request (CI runs them, and the WebAssembly build and its
+Node tests). A server change that touches speech is worth a `tests/run.sh` run.
+
+To add a language to the normalizer, follow
+[Adding a language](crates/tts-normalize/README.md#adding-a-language): a module with the
+language's words and grammar, an entry in the registry, and table tests with reviewed sources.
+
+</details>
 
 ## Licences
 
