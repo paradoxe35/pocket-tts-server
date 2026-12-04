@@ -30,8 +30,8 @@ Or download the Linux x86_64 binary from the [latest release](https://github.com
 (use the `-v2` archive on CPUs without AVX2):
 
 ```bash
-tar xzf pocket-tts-server-v0.1.1-x86_64-unknown-linux-gnu.tar.gz
-cd pocket-tts-server-v0.1.1-x86_64-unknown-linux-gnu
+tar xzf pocket-tts-server-v0.1.2-x86_64-unknown-linux-gnu.tar.gz
+cd pocket-tts-server-v0.1.2-x86_64-unknown-linux-gnu
 ./pocket-tts-server
 ```
 
@@ -142,8 +142,8 @@ then `{"type": "speech.audio.done", "usage": {…}}`. Long inputs are split into
 the model generates back to back.
 
 Other request fields: `speed` (0.25–4, a time stretch that keeps the pitch), `instructions`
-(accepted, ignored: Pocket TTS has no style prompt), and `seed` (an extension, for repeatable
-audio). `aac` is the one OpenAI format the server does not encode.
+(accepted, ignored: Pocket TTS has no style prompt), `seed` (an extension, for repeatable
+audio) and `text_normalization` (an extension, see [Text normalization](#text-normalization)). `aac` is the one OpenAI format the server does not encode.
 
 ## API
 
@@ -227,6 +227,65 @@ the built-in voices, and Africa TTS (if enabled) still clones. Kyutai's terms pr
 only clone your own voice or one whose speaker gave explicit, informed consent, and tell
 listeners that the speech is synthetic.
 
+## Text normalization
+
+Pocket TTS reads text as written, so "1965", "12h30" or "2,5 %" come out badly or not at all.
+Before speaking, the server writes numbers, dates, times, amounts, units, symbols, Roman
+numerals and abbreviations out as words in the model's language:
+
+> Le 25 juillet 1965, à 12h30, 1 000 personnes, soit 2,5 %, et/ou Louis XIV, § 53, Apocalypse 1.1-20.
+>
+> Le vingt-cinq juillet mille neuf cent soixante-cinq, à douze heures trente, mille personnes,
+> soit deux virgule cinq pour cent, et ou Louis quatorze, paragraphe cinquante-trois,
+> Apocalypse un, un à vingt.
+
+It is on by default. `TEXT_NORMALIZATION=false` turns it off for the server, and a request can
+choose for itself with the extension field `text_normalization` (`false` reads that input as
+written, `true` normalizes it even when the server's setting is off). `GET /health` shows the
+server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes microseconds (about
+7 µs for a sentence, 0.3 ms for 4,000 characters).
+
+| Language | Support | What is read |
+|---|---|---|
+| English (`en`) | full | numbers, decimals, percentages, ordinals ("1st"), years ("nineteen sixty-five"), dates, times, amounts in €, $, £ and CFA francs, units, degrees, ranges, phone numbers, fractions, symbols (§, &, #, ~), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
+| French (`fr`) | full | the same, with "12h30", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs, "Jean 3.16" references; the traditional spelling ("vingt et un") |
+| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse"), "12.30 Uhr", "eine Person", "Ludwig XIV." |
+| Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "1.º", regnal ordinals ("Felipe II") |
+| Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "primeiro de janeiro" |
+| Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo" |
+| Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers |
+| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano"), shillings, units, dates, ranges, references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
+| Hausa, Yoruba, Amharic, Tigrinya (`hau`, `yor`, `amh`, `tir`) | partial | numbers, decimals and percentages only; Yoruba up to 100 (its counting by twenties has several accepted forms past that) |
+| The other Africa TTS languages | none | text as written |
+
+Why the other Africa TTS languages are not normalized: in the Bantu languages (Zulu, Xhosa,
+Kinyarwanda, Lingala, Shona, …) numbers agree with the noun class of what is counted, so a
+number cannot be spelled without parsing the noun; others count by twenties or fives with
+several accepted forms, or mark tone in ways their G2P tables need exactly; and for most there
+is no reviewed source of number words to test against. A wrong reading is worse than the digits,
+so they are left as written.
+
+**Limits.** The normalizer only rewrites what it recognizes and leaves everything it is unsure
+of exactly as written: tokens that do not end on a word boundary ("v1.2.3", "COVID-19",
+"x86_64", URLs), ambiguous dates (an English "03/04/2024"), times in languages without a clock
+reading. It reads one sentence at a time without parsing it, so agreement and case come from
+short word lists: a noun missing from them gets the default form ("eins" for a German "1"
+before an unknown word). A chapter and verse ("John 3:16") needs a known book name, or numbers
+that cannot be a time ("Baruch 3:5", "Psalm 119:105"); a capitalized word before "9:00"
+otherwise reads as a time. It never adds or removes a sentence end.
+
+**Sources.** Number words come from [`n2words`](https://crates.io/crates/n2words) where they are
+right, and are spelled in the server where they are not: Swahili after
+[Wikiversity](https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time),
+[elon.io](https://elon.io/grammar/swahili/numbers/hundreds-thousands-millions) and the
+[Rwanda Education Board's course](https://elearning.reb.rw/mod/resource/view.php?id=6832);
+Hausa after [omniglot](https://omniglot.com/language/numbers/hausa.htm) and
+[languagesandnumbers.com](https://www.languagesandnumbers.com/how-to-count-in-hausa/en/hau/);
+Yoruba after [Wikipedia](https://en.wikipedia.org/wiki/Yoruba_numerals); Amharic after
+[languagesandnumbers.com](https://www.languagesandnumbers.com/how-to-count-in-amharic/en/amh/);
+Tigrinya after Gaim and Tesfamariam, [*Tigrinya Number Verbalization*](https://arxiv.org/abs/2601.03403).
+Each language has table tests in `src/normalize/tests/`.
+
 ## Configuration
 
 | Variable | Default | What |
@@ -265,6 +324,7 @@ listeners that the speech is synthetic.
 | `WEB_UI` | `true` | Serve the demo page at `/` |
 | `LOG_LEVEL` | `info` | `error`, `warn`, `info`, `debug` |
 | `SEED` | random | Fixed noise seed for every request |
+| `TEXT_NORMALIZATION` | `true` | Write numbers, dates, amounts and abbreviations out as words before speaking (see [Text normalization](#text-normalization)) |
 
 `THREADS` and `MAX_CONCURRENCY` are accepted as older names of `THREADS_PER_REQUEST` and
 `MAX_PARALLEL`.
