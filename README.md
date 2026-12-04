@@ -1,0 +1,372 @@
+# Pocket TTS Server
+
+A fast, OpenAI-compatible text-to-speech server for Kyutai's
+[Pocket TTS](https://github.com/kyutai-labs/pocket-tts), made for CPUs. One small binary (or
+Docker image) that streams speech in 7 languages, plus Swahili and 91 other African languages
+through AfriSpeech's Africa TTS, with voice cloning and a web demo.
+
+- **OpenAI's API:** `POST /v1/audio/speech` (mp3, opus, flac, wav, pcm; chunked streaming or
+  `stream_format: "sse"`), `GET /v1/models`, OpenAI's custom-voice endpoints. OpenAI's SDKs
+  and any app with an "OpenAI TTS" setting work by changing the base URL. OpenAI's voice names
+  (`alloy`, `echo`, `nova`, …) map to built-in voices.
+- **Fast on CPU:** built on Kyutai's official Rust port, int8 weights, the models and voices
+  kept in memory, audio streamed while it is generated: the first audio arrives in about
+  **40–80 ms** and a request runs at **about 10× real time** on 4 threads.
+- **Safe under load:** a bounded queue, parallelism and threads derived from the machine
+  (cgroup limits included), CPU pinning, a memory guard, and 429s with `Retry-After` when full.
+- **Everything from environment variables**, an optional API key, CORS, and a demo page at `/`.
+
+![demo page](docs/demo.png)
+
+## How to start the server
+
+**1. Run it.** With Docker:
+
+```bash
+docker run -d --name pocket-tts -p 8000:8000 -v pocket-tts-data:/data ghcr.io/paradoxe35/pocket-tts-server:latest
+```
+
+Or download the Linux x86_64 binary from the [latest release](https://github.com/paradoxe35/pocket-tts-server/releases/latest)
+(use the `-v2` archive on CPUs without AVX2):
+
+```bash
+tar xzf pocket-tts-server-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
+cd pocket-tts-server-v0.1.0-x86_64-unknown-linux-gnu
+./pocket-tts-server
+```
+
+**2. Set what you need** (all optional): `API_KEY` to require a key, `PORT` (8000), `DATA_DIR`
+for downloads (`./data`, `/data` in Docker), `MODELS` for the languages to load. For example:
+`docker run -e API_KEY=change-me -e MODELS=english,french …` or
+`API_KEY=change-me MODELS=english,french ./pocket-tts-server`.
+
+**3. Wait for the first start.** It downloads the models and voices into the data directory:
+about 2.7 GB for the default 7 languages (a single language is about 0.4 GB). Downloads resume
+if interrupted, and later starts take about a second. `GET /health` answers `"status": "ok"`
+once everything is loaded.
+
+**4. Try it.** Open <http://localhost:8000> for the demo page, or:
+
+```bash
+curl http://localhost:8000/v1/audio/speech \
+  -H "Content-Type: application/json" \
+  -d '{"model": "tts-1", "input": "Hello! This is Pocket TTS.", "voice": "alloy"}' \
+  -o hello.mp3
+```
+
+Add `-H "Authorization: Bearer change-me"` when `API_KEY` is set.
+
+## Using it
+
+### OpenAI SDKs
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="change-me")  # any key when API_KEY is unset
+
+client.audio.speech.create(model="tts-1", voice="alloy", input="Hello world!").write_to_file("hello.mp3")
+
+# French, with the French native voice, streamed to a file as it is generated
+with client.audio.speech.with_streaming_response.create(
+    model="french", voice="estelle", input="Bonjour à tous !", response_format="wav"
+) as response:
+    response.stream_to_file("bonjour.wav")
+```
+
+```js
+import OpenAI from "openai";
+import fs from "node:fs";
+
+const client = new OpenAI({ baseURL: "http://localhost:8000/v1", apiKey: "change-me" });
+const speech = await client.audio.speech.create({ model: "tts-1", voice: "nova", input: "Hi there!" });
+fs.writeFileSync("hi.mp3", Buffer.from(await speech.arrayBuffer()));
+```
+
+### Models, languages and voices
+
+`model` picks the language. It takes a model id (`english`, `french`, `german`, `portuguese`,
+`italian`, `spanish`, `dutch`, any of Kyutai's configs such as `french_24l` or
+`english_7m_2026-10`, or `africa-<code>` such as `africa-swh`), a language code (`en`, `fr`,
+`sw`, …) or name (`Swahili`). OpenAI's model names (`tts-1`, `tts-1-hd`, `gpt-4o-mini-tts`)
+mean the default model.
+
+`voice` takes a built-in voice, a cloned voice's id (as a string or as `{"id": "voice_…"}`), or
+one of OpenAI's names. `alloy` (OpenAI's default) is the model's native voice: `alba` in
+English, `estelle` in French, `juergen` in German, `rafael` in Portuguese, `giovanni` in
+Italian, `lola` in Spanish, `daan` in Dutch, the language's own voice in Africa TTS. The others
+map to `ash`→paul, `ballad`→george, `cedar`→michael, `coral`→jane, `echo`→jean,
+`fable`→charles, `marin`→mary, `nova`→eve, `onyx`→javert, `sage`→anna, `shimmer`→vera,
+`verse`→marius. `VOICE_ALIASES` changes any of them.
+
+The 27 built-in voices of Kyutai's demo work with every Kyutai model: alba, anna, azelma,
+bill_boerst, caro_davy, charles, cosette, eponine, eve, fantine, george, jane, jean, javert,
+marius, mary, michael, paul, peter_yearsley, stuart_bell and vera (English recordings), estelle
+(French), juergen (German), rafael (Portuguese), giovanni (Italian), lola (Spanish) and daan
+(Dutch).
+
+| Model | Languages | Weights | Licence |
+|---|---|---|---|
+| Kyutai Pocket TTS (default) | English, French, German, Portuguese, Italian, Spanish, Dutch, and the larger `*_24l` and smaller English variants | [`kyutai/pocket-tts-without-voice-cloning`](https://huggingface.co/kyutai/pocket-tts-without-voice-cloning), or [`kyutai/pocket-tts`](https://huggingface.co/kyutai/pocket-tts) with `HF_TOKEN` | CC-BY-4.0 |
+| AfriSpeech Africa TTS (opt-in: `MODELS=…,africa`) | Swahili and 91 more African languages, one voice each (two for 17) | [`AfriSpeech/africa-tts`](https://huggingface.co/AfriSpeech/africa-tts) | **CC-BY-NC-4.0, non-commercial** |
+
+**Swahili** works through Africa TTS, a Pocket TTS model trained on IPA: the server converts
+the text with [africa-g2p](https://github.com/AfriSpeech/africa-g2p)'s tables, as its authors
+do. It is not in the default list because its licence forbids commercial use; enable it with
+`MODELS=english,…,africa` (all 92 languages share one 440 MB model) or `MODELS=africa-swh`.
+`GET /v1/models` lists every enabled language, and `GET /v1/audio/voices?model=…` its voices.
+
+### Streaming
+
+The audio is sent as it is generated, with chunked transfer encoding: play `pcm` (16-bit,
+24 kHz, mono), `wav`, `mp3` or `opus` as it arrives. With `"stream_format": "sse"`, the
+response is OpenAI's server-sent events: `{"type": "speech.audio.delta", "audio": "<base64>"}`
+then `{"type": "speech.audio.done", "usage": {…}}`. Long inputs are split into sentences, which
+the model generates back to back.
+
+Other request fields: `speed` (0.25–4, a time stretch that keeps the pitch), `instructions`
+(accepted, ignored: Pocket TTS has no style prompt), and `seed` (an extension, for repeatable
+audio). `aac` is the one OpenAI format the server does not encode.
+
+## API
+
+All `/v1` endpoints require `Authorization: Bearer <key>` when `API_KEY` is set. Errors have
+OpenAI's shape: `{"error": {"message": "…", "type": "invalid_request_error", "param": "voice", "code": null}}`.
+
+| Method and path | What | |
+|---|---|---|
+| `POST /v1/audio/speech` | Speech from text | OpenAI |
+| `GET /v1/models`, `GET /v1/models/{id}` | Enabled models (languages) and OpenAI's model names | OpenAI |
+| `GET /v1/audio/voices[?model=]` | Built-in and cloned voices | extension |
+| `GET /v1/audio/voices/{id}` | One voice | extension |
+| `POST /v1/audio/voices` | Clone a voice from a recording | OpenAI |
+| `DELETE /v1/audio/voices/{id}` | Delete a cloned voice | OpenAI |
+| `GET /v1/audio/consent_phrases` | What the speaker reads for consent | OpenAI (shape: extension) |
+| `POST /v1/audio/voice_consents` | Upload a consent recording | OpenAI |
+| `GET /v1/audio/voice_consents`, `GET /v1/audio/voice_consents/{id}` | List (`after`, `limit`) and get consents | OpenAI |
+| `POST /v1/audio/voice_consents/{id}` | Rename a consent (`{"name": …}`) | OpenAI |
+| `DELETE /v1/audio/voice_consents/{id}` | Delete a consent | OpenAI |
+| `GET /health` | Status, settings, queue and statistics (never needs the key) | |
+| `GET /` | The demo page | |
+
+A voice object:
+
+```json
+{"id": "estelle", "object": "audio.voice", "name": "Estelle", "type": "builtin", "language": "fr",
+ "gender": "female", "license": "CC0-1.0", "created_at": 0, "models": ["french"]}
+{"id": "voice_3f9c…", "object": "audio.voice", "name": "Narrator", "type": "audio_sample", "language": "en",
+ "sample_duration": 14.2, "consent": "cons_81aa…", "created_at": 1796000000, "models": ["english", "french"]}
+```
+
+`GET /v1/audio/voices` returns `{"object": "list", "data": [voice…], "default_voice": "alba",
+"openai_aliases": {"alloy": "alba", …}}`. Built-in voices have `"type": "builtin"`, cloned
+ones OpenAI's `"audio_sample"`.
+
+### Voice cloning
+
+Cloning follows OpenAI's two steps:
+
+```bash
+# 1. The speaker reads the consent phrase (GET /v1/audio/consent_phrases) and you upload it.
+curl localhost:8000/v1/audio/voice_consents -F name="Jane Doe" -F language=en -F recording=@consent.wav
+# {"id": "cons_…", "object": "audio.voice_consent", "name": "Jane Doe", "language": "en", "created_at": …}
+
+# 2. Upload 10–20 s of clear speech (3–60 s accepted; wav, mp3, flac, ogg, opus, webm, m4a).
+curl localhost:8000/v1/audio/voices -F name="Jane" -F audio_sample=@sample.wav -F consent=cons_…
+# {"id": "voice_…", "object": "audio.voice", "name": "Jane", "type": "audio_sample", "sample_duration": 14.2, …}
+
+# 3. Speak with it.
+curl localhost:8000/v1/audio/speech -H "Content-Type: application/json" \
+  -d '{"model": "english", "voice": {"id": "voice_…"}, "input": "Hello!"}' -o jane.mp3
+```
+
+`POST /v1/audio/voices` takes `name`, `audio_sample` (a file), `consent` (a consent id;
+required unless `REQUIRE_VOICE_CONSENT=false`), and the extensions `language` (shown in
+listings) and `model` (the model to prepare it for first). `type: "prompt"` is refused. The
+OpenAI SDKs work as is: `client.audio.voice_consents.create(...)`, `client.audio.voices.create(...)`.
+
+Voices are kept in `VOICES_DIR` (`<DATA_DIR>/voices`): `voice_…/voice.json`, `sample.wav`, and
+the voice state computed for each model, so a voice is never computed twice and survives
+restarts. An audio file dropped in that folder (`narrator.wav`) becomes the voice `narrator`.
+
+**Requirements and consent.** Kyutai's models clone voices only with the gated
+[`kyutai/pocket-tts`](https://huggingface.co/kyutai/pocket-tts) weights: accept its terms on
+Hugging Face and start the server with `HF_TOKEN`. Without them, the Kyutai models speak only
+the built-in voices, and Africa TTS (if enabled) still clones. Kyutai's terms prohibit
+*"voice impersonation or cloning without explicit and lawful consent"* and deceptive uses:
+only clone your own voice or one whose speaker gave explicit, informed consent, and tell
+listeners that the speech is synthetic.
+
+## Configuration
+
+| Variable | Default | What |
+|---|---|---|
+| `API_KEY` | unset (open) | Required as `Authorization: Bearer …` on `/v1` when set; several keys can be comma-separated |
+| `HOST`, `PORT` | `0.0.0.0`, `8000` | Address to listen on |
+| `DATA_DIR` | `./data` (`/data` in Docker) | Where downloads and voices go |
+| `MODELS_DIR` | `<DATA_DIR>/models` | Model weights, tokenizers and built-in voices (download cache) |
+| `VOICES_DIR` | `<DATA_DIR>/voices` | Cloned voices and consents |
+| `MODELS` | `english,french,german,portuguese,italian,spanish,dutch` | Models to download and load: Kyutai configs, language codes, `africa` (all 92) or `africa-<code>` |
+| `VOICES` | `all` | Built-in voices to download at startup (the others are fetched on first use) |
+| `DEFAULT_MODEL` | first of `MODELS` | Model for OpenAI's model names and requests without `model` |
+| `DEFAULT_VOICE` | the model's native voice | Voice for requests without `voice` |
+| `VOICE_ALIASES` | | Extra names, `alias=voice,…` (e.g. `alloy=estelle`) |
+| `HF_TOKEN` | | Hugging Face token, for the gated voice-cloning weights |
+| `HF_ENDPOINT` | `https://huggingface.co` | Hugging Face mirror |
+| `OFFLINE` | `false` | Never download, use the cache only |
+| `QUANTIZE` | `true` on AVX2/NEON builds | int8 weights: faster, half the memory, same quality (see Performance) |
+| `PRELOAD` | `true` | Load every model at startup (otherwise on first use) |
+| `CPU_BUDGET` | cores − 1 above 2 cores | CPUs the server may use; it pins itself to them |
+| `THREADS_PER_REQUEST` | from `CPU_BUDGET` | Threads of the tensor pool |
+| `MAX_PARALLEL` | from `CPU_BUDGET` and memory | Generations at once |
+| `MAX_QUEUE` | `8 × MAX_PARALLEL` (≥ 16) | Requests waiting for a slot; more get a 429 with `Retry-After` |
+| `QUEUE_TIMEOUT_SECS` | `120` | Longest wait in the queue before a 429 |
+| `MEMORY_GUARD_MB` | `256` | No new generation starts while less memory than this is free |
+| `NICE` | `10` | Lower priority than other processes, so the host stays responsive (`0` to turn off) |
+| `PIN_CPUS` | `true` | Pin the process to `CPU_BUDGET` CPUs (one per physical core first) |
+| `SELF_TUNE` | `true` | Measure the CPU at startup and lower `MAX_PARALLEL` if it is slow |
+| `AUDIO_CACHE_MB` | `32` | Memory for recent responses, served again without generating (`0` to turn off) |
+| `MAX_INPUT_CHARS` | `4096` | Longest `input` (OpenAI's limit) |
+| `MAX_UPLOAD_MB` | `10` | Largest recording upload |
+| `VOICE_CLONING` | `true` | Enable the voice and consent endpoints |
+| `REQUIRE_VOICE_CONSENT` | `true` | Require a consent id to clone a voice |
+| `CORS_ORIGINS` | `*` | Allowed origins, comma-separated, or `off` |
+| `WEB_UI` | `true` | Serve the demo page at `/` |
+| `LOG_LEVEL` | `info` | `error`, `warn`, `info`, `debug` |
+| `SEED` | random | Fixed noise seed for every request |
+
+`THREADS` and `MAX_CONCURRENCY` are accepted as older names of `THREADS_PER_REQUEST` and
+`MAX_PARALLEL`.
+
+## Performance
+
+Measured on an Intel Xeon Gold 5412U (25 CPUs of a shared host), English and French, the
+`alba` and `estelle` voices, with `bench/compare.sh` and `bench/machines.sh`. *First audio* is
+the time from sending the request to the first byte of audio; *RTF* is seconds of audio per
+second of generation (higher is faster; 1 is real time).
+
+### Before and after optimization
+
+"Before" is Kyutai's Rust port as it comes: f32 weights, a generic x86-64 build, 4 threads.
+"After" is this server's defaults (int8 weights on an x86-64-v3 build, settings from the core
+count).
+
+| One request at a time | First audio, before → after | RTF, before → after |
+|---|---|---|
+| English, short (5 words) | 37 → 32 ms | 7.8 → 10.0× |
+| English, medium (25 words) | 69 → 82 ms | 8.6 → 9.6× |
+| English, long (100 words) | 50 → 56 ms | 8.4 → 10.5× |
+| French, short | 42 → 38 ms | 7.6 → 10.5× |
+| French, medium | 66 → 80 ms | 8.4 → 10.1× |
+| French, long | 57 → 55 ms | 8.6 → 10.6× |
+| **Memory** (English and French loaded) | 1.23 GB → 0.64–0.93 GB | |
+| **12 requests at once** (medium) | 26.9× real time in total on 22.6 cores → **43.9×** on 17.9 cores; first audio p50 207 → 235 ms | |
+
+What was tried, measured the same way:
+
+| Technique | Result | Kept |
+|---|---|---|
+| int8 weights (`QUANTIZE`) on an x86-64-v3 build | +25% on one request, +63% total throughput, half the memory; same Whisper WER (below) | yes, default on AVX2 and ARM |
+| int8 weights on a generic x86-64 build | 2.5× **slower** (xn picks its int8 kernels at compile time) | no: the release ships a v3 build and a `-v2` one that keeps f32 |
+| x86-64-v3 build, f32 | same speed as generic (f32 matmuls dispatch at run time) | yes, needed for int8 |
+| More threads per request: 6 on 8 cores | 1.5× real time instead of 8×: the thread pool's dispatch costs more than it saves | capped at 4 |
+| Fat LTO + mimalloc | +2% speed, +40% memory | no |
+| Smaller English models (`english_18m`, `english_7m`, `english_2m`) | 1.5×, 1.7× and 4.5× faster than `english`, same WER on the test sentences | available, not default |
+| Warm-up generation at startup | the first request is as fast as the next ones | yes |
+| Audio cache (`AUDIO_CACHE_MB`) | an identical request is answered from memory | yes |
+| Voice states cached in memory and on disk | a voice is computed once (cloned voices: 0.4 s, then never again) | yes |
+
+### Machine sizes and the rule behind the defaults
+
+The server reads the CPUs it may use (affinity and cgroup quota, so `docker --cpus` and
+Kubernetes limits count), physical cores (hyper-threads count once), free memory (cgroup limit
+included) and SIMD support, then derives:
+
+- `CPU_BUDGET` = cores − 1 above 2 cores (one stays free for the host), all of them otherwise;
+- `THREADS_PER_REQUEST` = ¾ of the budget, between 1 and 4;
+- `MAX_PARALLEL` = 0.6 × the budget, rounded up, and no more than free memory / 64 MB;
+- the queue holds 8 × `MAX_PARALLEL` requests (at least 16); more get a 429 with `Retry-After`.
+
+It logs the result at startup. With `SELF_TUNE`, a short generation at startup measures the CPU
+and lowers `MAX_PARALLEL` on slow machines, so that each stream stays at 1.5× real time or more.
+At run time, the parallelism goes down by one when the running generations fall under 1.3× real
+time (for instance when other processes take the CPU), and back up above 2×; running requests are
+never stopped. A client that disconnects stops its generation.
+
+The rule comes from sweeping threads per request × parallel requests on 1 to 16 cores
+(`bench/sweep.sh`): one generation is fastest with about ¾ of the cores in its thread pool, never
+more than 4, and total throughput stops growing at about 0.6 parallel generations per core,
+where each one still runs at 2–4× real time. Past that, requests only slow each other down (16
+at once on 16 cores gave less throughput than 12). Measured with the defaults, each machine
+simulated with `taskset` (one CPU per physical core), English, medium text:
+
+| Cores | Chosen: threads × parallel | One request: first audio, RTF | At the limit: total RTF, per request, first audio p50 | CPU used | Memory |
+|---|---|---|---|---|---|
+| 1 | 1 × 1 | 261 ms, 2.5× | 2.5×, 2.5×, 261 ms | 1.0 | 0.32 GB |
+| 2 | 2 × 2 | 153 ms, 4.1× | 4.8×, 2.5×, 345 ms | 2.0 | 0.49 GB |
+| 4 | 3 × 2 | 121 ms, 5.5× | 6.3×, 3.3×, 268 ms | 3.0 | 0.51 GB |
+| 8 | 4 × 5 | 86 ms, 8.9× | 17.4×, 3.5×, 239 ms | 6.9 | 0.89 GB |
+| 16 | 4 × 9 | 79 ms, 9.1× | 35.6×, 4.1×, 220 ms | 14.4 | 1.11 GB |
+
+Twice as many requests as the limit give the same total throughput: the extra ones wait in the
+queue. Flooding a 4-CPU-budget server with 50 requests at once (`tests/flood.py`): `/health`
+answered in 1 ms (p50) and 46 ms at worst, 27 requests completed, 23 got a clean 429 with
+`Retry-After`, and the server used 4.0 CPUs on average.
+
+**Recommended settings:** the defaults. On a 1–2 core VPS, `MODELS=english` (or one language)
+keeps memory around 0.3 GB, and `english_7m_2026-10` is about twice as fast if its voice is good
+enough for you. On a shared host, `CPU_BUDGET` sets how much the server may take.
+
+### Quality
+
+No listening was possible here, so each clip was checked by transcribing it with Whisper
+(`bench/quality.py`, 8 sentences per language) and by its duration (2–5 words per second):
+
+| Language | Word error rate | Character error rate | Whisper |
+|---|---|---|---|
+| English (f32 and int8) | 2.0% | 1.4% | small |
+| French (f32 and int8) | 5.8% | 5.3% | small |
+| Swahili (Africa TTS) | 47%* | 7.7% | medium |
+
+The English and French errors are almost all numbers written as digits ("9" for "nine") and one
+dropped word. \*Whisper splits and joins Swahili words differently ("kusomavitabu"), which makes
+its WER meaningless there; the character error rate is the useful figure (AfriSpeech reports
+1.2% CER for Swahili with a better Swahili ASR).
+
+## Why Rust, on Kyutai's port
+
+PocketTTS has a Python reference (PyTorch), an official Rust port (`rust/` in Kyutai's repo, on
+the [xn-ptts](https://github.com/gradium-ai/xn-ptts) runtime), community ONNX exports (also used
+by sherpa-onnx) and a Candle port. This server vendors the official port (`src/engine`, MIT):
+
+- it is the fastest CPU runtime available for it. xn was written for batch-1 decoding of this
+  model, with int8 kernels and a persistent thread pool, and runs a request at about 10× real
+  time on 4 threads here; PyTorch needs a Python runtime and a 200 MB+ library;
+- it is Kyutai's: it reads all their configs (the 7 languages, the 24-layer and small English
+  models, community configs such as Africa TTS) and gets their fixes; ONNX exports cover one
+  model each and lag behind;
+- it makes a single static-ish binary with no runtime dependency, which keeps the image small.
+
+Go was the other option, but would have to call a C/C++ runtime (ONNX Runtime) through cgo,
+with one export per model.
+
+## Development
+
+```bash
+cargo build --release                 # x86-64-v3 by default, see .cargo/config.toml
+cargo test                            # unit tests
+python3 -m venv .venv && .venv/bin/pip install openai pytest faster-whisper jiwer
+tests/run.sh                          # OpenAI SDK tests with and without a key, cloning, floods
+bench/compare.sh 8                    # latency and real-time factor, en and fr
+bench/machines.sh 1 2 4 8 16          # automatic settings on simulated machine sizes
+.venv/bin/python bench/quality.py --model french --lang fr   # Whisper round trip
+```
+
+## Licences
+
+The code is MIT. It includes Kyutai's Rust port (MIT) and africa-g2p's C converter
+(Apache-2.0), see [THIRD_PARTY.md](THIRD_PARTY.md). No weights or voices are in this repository
+or the image: they are downloaded from Hugging Face at startup, under their own licences.
+Kyutai's models are CC-BY-4.0. The built-in voices come from recordings under CC0, CC-BY-4.0
+(VCTK, Alba MacKenna, CML-TTS), or CC-BY-NC-4.0 for `cosette` (Expresso) and `jean` (EARS):
+don't use those two commercially. Africa TTS is CC-BY-NC-4.0, for non-commercial use only.

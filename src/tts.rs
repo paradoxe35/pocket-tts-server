@@ -1,0 +1,704 @@
+//! The speech service: the networks kept in memory, the voice states cached per network, the
+//! text front ends, and a bounded number of generations at a time.
+
+use crate::catalog::{self, ModelSpec};
+use crate::engine::config::Config;
+use crate::engine::model::{CpuBackend, LoadOptions, TtsModel, VoiceState};
+use crate::g2p::G2p;
+use crate::settings::Settings;
+use crate::voices::VoiceStore;
+use anyhow::{Context, Result, bail};
+use std::any::Any;
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// A voice state of one network, whatever its backend.
+#[derive(Clone)]
+pub struct Voice(Arc<dyn Any + Send + Sync>);
+
+pub type ChunkSink<'a> = dyn FnMut(&[f32]) -> Result<()> + Send + 'a;
+
+pub trait Network: Send + Sync {
+    fn sample_rate(&self) -> usize;
+    fn can_clone(&self) -> bool;
+    fn voice_from_source(&self, source: &str) -> Result<Voice>;
+    fn voice_from_samples(&self, samples: Vec<f32>, sample_rate: u32) -> Result<Voice>;
+    fn export_voice(&self, voice: &Voice, path: &Path) -> Result<()>;
+    fn generate(
+        &self,
+        voice: &Voice,
+        text: &str,
+        seed: u64,
+        stop: &AtomicBool,
+        on_chunk: &mut ChunkSink,
+    ) -> Result<()>;
+}
+
+impl<Q: CpuBackend + 'static> Network for TtsModel<Q>
+where
+    TtsModel<Q>: Send + Sync,
+    VoiceState<Q>: Send + Sync,
+{
+    fn sample_rate(&self) -> usize {
+        TtsModel::sample_rate(self)
+    }
+
+    fn can_clone(&self) -> bool {
+        TtsModel::can_clone(self)
+    }
+
+    fn voice_from_source(&self, source: &str) -> Result<Voice> {
+        Ok(Voice(Arc::new(
+            self.get_state_for_audio_prompt(source, true)?,
+        )))
+    }
+
+    fn voice_from_samples(&self, samples: Vec<f32>, sample_rate: u32) -> Result<Voice> {
+        Ok(Voice(Arc::new(self.state_for_samples(
+            samples,
+            sample_rate,
+            true,
+        )?)))
+    }
+
+    fn export_voice(&self, voice: &Voice, path: &Path) -> Result<()> {
+        downcast::<Q>(voice)?.export(path)
+    }
+
+    fn generate(
+        &self,
+        voice: &Voice,
+        text: &str,
+        seed: u64,
+        stop: &AtomicBool,
+        on_chunk: &mut ChunkSink,
+    ) -> Result<()> {
+        let state = downcast::<Q>(voice)?;
+        let max_tokens = crate::engine::defaults::MAX_TOKEN_PER_CHUNK;
+        self.generate_audio_stream(state, text, max_tokens, None, seed, stop, on_chunk)
+    }
+}
+
+fn downcast<Q: CpuBackend + 'static>(voice: &Voice) -> Result<&VoiceState<Q>>
+where
+    VoiceState<Q>: Send + Sync,
+{
+    voice
+        .0
+        .downcast_ref::<VoiceState<Q>>()
+        .context("this voice state belongs to another backend")
+}
+
+fn load_network(name: &str, quantize: bool) -> Result<Arc<dyn Network>> {
+    let (config, origin) = Config::load(Some(name), None)?;
+    let options = LoadOptions::default();
+    if quantize {
+        match TtsModel::<xn::quantized::Q80F32>::load(config.clone(), origin.clone(), &options) {
+            Ok(model) => return Ok(Arc::new(model)),
+            // Some small models have layers that int8 blocks do not divide.
+            Err(e) => log::warn!("{name} cannot run in int8 ({e:#}), loading it in f32"),
+        }
+    }
+    Ok(Arc::new(
+        TtsModel::<xn::Unquantized<f32, xn::CpuDevice>>::load(config, origin, &options)?,
+    ))
+}
+
+/// Where a voice comes from, for one network.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VoiceSource {
+    /// A file `get_state_for_audio_prompt` reads: a state or a recording, local or remote.
+    Builtin(String),
+    /// A voice of the voice directory, by id.
+    Custom(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedVoice {
+    pub id: String,
+    pub source: VoiceSource,
+}
+
+/// An error a client caused, as opposed to one of the server.
+#[derive(Debug)]
+pub struct BadRequest {
+    pub message: String,
+    pub param: Option<&'static str>,
+    pub not_found: bool,
+}
+
+impl std::fmt::Display for BadRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for BadRequest {}
+
+pub fn bad_request(param: &'static str, message: impl Into<String>) -> anyhow::Error {
+    BadRequest {
+        message: message.into(),
+        param: Some(param),
+        not_found: false,
+    }
+    .into()
+}
+
+pub fn not_found(message: impl Into<String>) -> anyhow::Error {
+    BadRequest {
+        message: message.into(),
+        param: None,
+        not_found: true,
+    }
+    .into()
+}
+
+#[derive(Default)]
+pub struct Metrics {
+    pub requests: AtomicU64,
+    pub failures: AtomicU64,
+    pub rejected: AtomicU64,
+    pub cache_hits: AtomicU64,
+    pub audio_ms: AtomicU64,
+    pub generation_ms: AtomicU64,
+    pub first_audio_ms_total: AtomicU64,
+}
+
+type VoiceKey = (String, String);
+
+/// A network once loaded, and the lock its loading holds, apart so that asking whether it is
+/// loaded never waits for a load.
+#[derive(Default)]
+struct NetworkSlot {
+    loaded: std::sync::RwLock<Option<Arc<dyn Network>>>,
+    loading: Mutex<()>,
+}
+
+impl NetworkSlot {
+    fn get(&self) -> Option<Arc<dyn Network>> {
+        self.loaded
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+}
+
+pub struct Tts {
+    pub settings: Settings,
+    pub models: Vec<ModelSpec>,
+    pub store: VoiceStore,
+    pub metrics: Metrics,
+    pub started: Instant,
+    pub admission: Arc<crate::admission::Admission>,
+    pub audio_cache: crate::cache::AudioCache,
+    networks: HashMap<String, NetworkSlot>,
+    g2p: Mutex<HashMap<String, Arc<G2p>>>,
+    voices: Mutex<HashMap<VoiceKey, Voice>>,
+    voice_locks: Mutex<HashMap<VoiceKey, Arc<Mutex<()>>>>,
+}
+
+pub fn config_names() -> Vec<&'static str> {
+    crate::engine::config::available_languages()
+}
+
+impl Tts {
+    pub fn new(settings: Settings) -> Result<Self> {
+        let configs = config_names();
+        let mut models: Vec<ModelSpec> = Vec::new();
+        for entry in &settings.models {
+            let specs = catalog::expand_model(entry, &configs).with_context(|| {
+                format!("MODELS: unknown model `{entry}`, use a language (english, fr, ...), a config ({}) or africa", configs.join(", "))
+            })?;
+            for spec in specs {
+                if !models.iter().any(|m| m.id == spec.id) {
+                    models.push(spec);
+                }
+            }
+        }
+        let default =
+            catalog::resolve_model(&settings.default_model, &configs).with_context(|| {
+                format!("DEFAULT_MODEL: unknown model `{}`", settings.default_model)
+            })?;
+        if !models.iter().any(|m| m.id == default.id) {
+            bail!(
+                "DEFAULT_MODEL `{}` is not one of MODELS",
+                settings.default_model
+            )
+        }
+        models.sort_by_key(|m| (m.id != default.id, m.is_africa(), m.language_name.clone()));
+        let networks = models
+            .iter()
+            .map(|m| (m.network.clone(), NetworkSlot::default()))
+            .collect();
+        Ok(Self {
+            store: VoiceStore::open(&settings.voices_dir)?,
+            audio_cache: crate::cache::AudioCache::new(settings.audio_cache_mb * 1024 * 1024),
+            admission: crate::admission::Admission::new(
+                settings.max_parallel,
+                settings.max_queue,
+                settings.memory_guard_mb,
+            ),
+            settings,
+            models,
+            metrics: Metrics::default(),
+            started: Instant::now(),
+            networks,
+            g2p: Mutex::default(),
+            voices: Mutex::default(),
+            voice_locks: Mutex::default(),
+        })
+    }
+
+    pub fn default_model(&self) -> &ModelSpec {
+        &self.models[0]
+    }
+
+    pub fn model(&self, id: &str) -> Option<&ModelSpec> {
+        self.models.iter().find(|m| m.id == id)
+    }
+
+    /// The model a request names: one of ours, OpenAI's names, or nothing for the default.
+    pub fn resolve_model(&self, name: Option<&str>) -> Result<&ModelSpec> {
+        let name = name.map(str::trim).filter(|n| !n.is_empty());
+        let Some(name) = name else {
+            return Ok(self.default_model());
+        };
+        if catalog::OPENAI_MODELS
+            .iter()
+            .any(|m| m.eq_ignore_ascii_case(name))
+        {
+            return Ok(self.default_model());
+        }
+        catalog::resolve_model(name, &config_names())
+            .and_then(|spec| self.model(&spec.id))
+            .ok_or_else(|| {
+                bad_request(
+                    "model",
+                    format!("The model `{name}` does not exist or is not enabled on this server. GET /v1/models lists the available ones."),
+                )
+            })
+    }
+
+    pub fn network_is_loaded(&self, network: &str) -> bool {
+        self.networks
+            .get(network)
+            .is_some_and(|slot| slot.get().is_some())
+    }
+
+    pub fn network(&self, name: &str) -> Result<Arc<dyn Network>> {
+        let slot = self
+            .networks
+            .get(name)
+            .with_context(|| format!("network {name} is not enabled"))?;
+        if let Some(network) = slot.get() {
+            return Ok(network);
+        }
+        let _loading = slot.loading.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(network) = slot.get() {
+            return Ok(network);
+        }
+        let start = Instant::now();
+        let network = load_network(name, self.settings.quantize)
+            .with_context(|| format!("cannot load the {name} model"))?;
+        log::info!(
+            "loaded {name} in {} ms (voice cloning: {}{})",
+            start.elapsed().as_millis(),
+            if network.can_clone() { "yes" } else { "no" },
+            if self.settings.quantize { ", int8" } else { "" }
+        );
+        *slot.loaded.write().unwrap_or_else(|e| e.into_inner()) = Some(network.clone());
+        Ok(network)
+    }
+
+    /// Whether some enabled network that is loaded can clone voices; `None` when none is loaded.
+    pub fn cloning_network(&self) -> Option<String> {
+        let mut networks: Vec<&String> = self.networks.keys().collect();
+        networks.sort_by_key(|n| *n != &self.default_model().network);
+        networks
+            .into_iter()
+            .find(|name| self.networks[*name].get().is_some_and(|n| n.can_clone()))
+            .cloned()
+    }
+
+    pub fn can_clone(&self, network: &str) -> bool {
+        self.networks
+            .get(network)
+            .and_then(NetworkSlot::get)
+            .is_some_and(|n| n.can_clone())
+    }
+
+    fn g2p(&self, code: &str) -> Result<Arc<G2p>> {
+        let mut tables = self.g2p.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(g2p) = tables.get(code) {
+            return Ok(g2p.clone());
+        }
+        let path = crate::download::download_if_necessary(&catalog::africa_g2p_source(code))?;
+        let g2p = Arc::new(G2p::load(&path).with_context(|| format!("G2P table of {code}"))?);
+        tables.insert(code.to_string(), g2p.clone());
+        Ok(g2p)
+    }
+
+    /// The text as the model reads it: IPA for Africa TTS.
+    pub fn front_end(&self, spec: &ModelSpec, text: &str) -> Result<String> {
+        match &spec.g2p {
+            None => Ok(text.to_string()),
+            Some(code) => self.g2p(code)?.to_ipa(text),
+        }
+    }
+
+    /// The voice a request names for `spec`: a voice of the voice directory, a built-in voice, an
+    /// alias, or OpenAI's names. `None` picks the default voice.
+    pub fn resolve_voice(&self, spec: &ModelSpec, name: Option<&str>) -> Result<ResolvedVoice> {
+        let name = name.map(str::trim).filter(|n| !n.is_empty());
+        let name = match name {
+            Some(name) => name.to_string(),
+            None => self
+                .settings
+                .default_voice
+                .clone()
+                .unwrap_or_else(|| catalog::native_voice(spec)),
+        };
+        if let Some(voice) = self.store.get(&name) {
+            return Ok(ResolvedVoice {
+                id: voice.id,
+                source: VoiceSource::Custom(name),
+            });
+        }
+        if let Some(source) = builtin_source(spec, &name) {
+            return Ok(ResolvedVoice {
+                id: name.to_lowercase(),
+                source: VoiceSource::Builtin(source),
+            });
+        }
+        let lower = name.to_lowercase();
+        let alias = self
+            .settings
+            .voice_aliases
+            .iter()
+            .find(|(alias, _)| *alias == lower)
+            .map(|(_, voice)| voice.clone())
+            .or_else(|| {
+                catalog::OPENAI_VOICES
+                    .iter()
+                    .find(|(alias, _)| *alias == lower)
+                    .map(|(alias, voice)| {
+                        if *alias == "alloy" || spec.is_africa() {
+                            catalog::native_voice(spec)
+                        } else {
+                            voice.to_string()
+                        }
+                    })
+            });
+        if let Some(target) = alias {
+            if let Some(voice) = self.store.get(&target) {
+                return Ok(ResolvedVoice {
+                    id: voice.id,
+                    source: VoiceSource::Custom(target),
+                });
+            }
+            if let Some(source) = builtin_source(spec, &target) {
+                return Ok(ResolvedVoice {
+                    id: target.to_lowercase(),
+                    source: VoiceSource::Builtin(source),
+                });
+            }
+        }
+        Err(bad_request(
+            "voice",
+            format!(
+                "The voice `{name}` is not available for the model `{}`. GET /v1/audio/voices?model={} lists its voices.",
+                spec.id, spec.id
+            ),
+        ))
+    }
+
+    /// The voice state, from the memory cache, the voice directory's saved states, or computed.
+    pub fn voice(
+        &self,
+        spec: &ModelSpec,
+        voice: &ResolvedVoice,
+    ) -> Result<(Arc<dyn Network>, Voice)> {
+        let network = self.network(&spec.network)?;
+        let key = (spec.network.clone(), voice.id.clone());
+        if let Some(state) = self
+            .voices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&key)
+        {
+            return Ok((network, state.clone()));
+        }
+        let lock = self
+            .voice_locks
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(key.clone())
+            .or_default()
+            .clone();
+        let _guard = lock.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(state) = self
+            .voices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&key)
+        {
+            return Ok((network, state.clone()));
+        }
+        let start = Instant::now();
+        let state = match &voice.source {
+            VoiceSource::Builtin(source) => network.voice_from_source(source)?,
+            VoiceSource::Custom(id) => self.custom_voice_state(&network, &spec.network, id)?,
+        };
+        log::info!(
+            "voice {} ready for {} in {} ms",
+            voice.id,
+            spec.network,
+            start.elapsed().as_millis()
+        );
+        self.voices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key, state.clone());
+        Ok((network, state))
+    }
+
+    fn custom_voice_state(
+        &self,
+        network: &Arc<dyn Network>,
+        network_name: &str,
+        id: &str,
+    ) -> Result<Voice> {
+        let voice = self
+            .store
+            .get(id)
+            .ok_or_else(|| not_found(format!("No voice with id `{id}`")))?;
+        let state_path = self.store.state_path(&voice, network_name);
+        if state_path.exists() {
+            match network.voice_from_source(&state_path.to_string_lossy()) {
+                Ok(state) => return Ok(state),
+                Err(e) => log::warn!("recomputing the state of {id}: {e:#}"),
+            }
+        }
+        if !network.can_clone() {
+            bail!(bad_request("voice", clone_unavailable(network_name)))
+        }
+        let (samples, rate) = self.store.read_sample(&voice)?;
+        let state = network.voice_from_samples(samples, rate)?;
+        if let Err(e) = network.export_voice(&state, &state_path) {
+            log::warn!("cannot save the state of {id}: {e:#}");
+        }
+        Ok(state)
+    }
+
+    pub fn forget_voice(&self, id: &str) {
+        self.audio_cache.clear();
+        self.voices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|(_, voice), _| voice != id);
+    }
+
+    pub fn seed(&self) -> u64 {
+        self.settings.seed.unwrap_or_else(rand::random)
+    }
+
+    /// Downloads what the enabled models need, then loads them and their default voices when
+    /// `PRELOAD` is set.
+    pub fn prepare(&self) -> Result<()> {
+        let start = Instant::now();
+        let mut sources: Vec<String> = Vec::new();
+        let mut networks: Vec<&str> = Vec::new();
+        for spec in &self.models {
+            if !networks.contains(&spec.network.as_str()) {
+                networks.push(&spec.network);
+            }
+            match &spec.g2p {
+                Some(code) => {
+                    sources.push(catalog::africa_g2p_source(code));
+                    sources.extend(catalog::africa_voices(code).into_iter().map(|(_, _, s)| s));
+                }
+                None => {
+                    for voice in catalog::BUILTIN_VOICES {
+                        let wanted = match &self.settings.voices {
+                            None => true,
+                            Some(list) => {
+                                list.iter().any(|v| v.eq_ignore_ascii_case(voice.id))
+                                    || voice.id == catalog::native_voice(spec)
+                            }
+                        };
+                        if wanted {
+                            sources.push(crate::engine::defaults::get_predefined_voice(
+                                &spec.network,
+                                voice.id,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        sources.dedup();
+        let downloads: Vec<&String> = sources
+            .iter()
+            .filter(|s| !matches!(crate::download::cached_path(s), Ok(Some(_))))
+            .collect();
+        if !downloads.is_empty() {
+            log::info!("downloading {} voice and text files", downloads.len());
+        }
+        parallel(&downloads, 8, |source| {
+            crate::download::download_if_necessary(source).map(|_| ())
+        })?;
+        let mut failures = Vec::new();
+        if self.settings.preload {
+            let results: Vec<(String, Result<()>)> = std::thread::scope(|s| {
+                let handles: Vec<_> = networks
+                    .iter()
+                    .map(|name| {
+                        (
+                            name.to_string(),
+                            s.spawn(move || self.network(name).map(|_| ())),
+                        )
+                    })
+                    .collect();
+                handles
+                    .into_iter()
+                    .map(|(name, h)| {
+                        (
+                            name,
+                            h.join()
+                                .unwrap_or_else(|_| Err(anyhow::anyhow!("panicked"))),
+                        )
+                    })
+                    .collect()
+            });
+            for (name, result) in results {
+                if let Err(e) = result {
+                    failures.push(format!("{name}: {e:#}"));
+                }
+            }
+            for spec in &self.models {
+                if !self.network_is_loaded(&spec.network)
+                    || spec.is_africa() && spec.id != self.default_model().id
+                {
+                    continue;
+                }
+                let voice = self.resolve_voice(spec, None)?;
+                self.voice(spec, &voice)?;
+            }
+        }
+        if !failures.is_empty() {
+            bail!("cannot load {}", failures.join("; "))
+        }
+        if self.settings.preload {
+            self.warm_up();
+        }
+        log::info!("ready in {:.1} s", start.elapsed().as_secs_f64());
+        Ok(())
+    }
+
+    /// One short generation, so that the first request does not pay for cold caches, and with
+    /// `SELF_TUNE` a measure of this CPU: on a machine too slow for the rule's parallelism, the
+    /// ceiling goes down so that each stream stays faster than real time.
+    fn warm_up(&self) {
+        let spec = self.default_model().clone();
+        let Ok(voice) = self.resolve_voice(&spec, None) else {
+            return;
+        };
+        let Ok((network, state)) = self.voice(&spec, &voice) else {
+            return;
+        };
+        let Ok(text) = self.front_end(&spec, "This is a short sentence to warm up the model.")
+        else {
+            return;
+        };
+        let stop = AtomicBool::new(false);
+        // The first run pays for cold caches and the pool's start: measure the second.
+        let mut measured = (0usize, Duration::ZERO);
+        for _ in 0..2 {
+            let mut samples = 0usize;
+            let start = Instant::now();
+            let mut sink = |pcm: &[f32]| -> Result<()> {
+                samples += pcm.len();
+                Ok(())
+            };
+            if let Err(e) = network.generate(&state, &text, 0, &stop, &mut sink) {
+                log::warn!("warm-up failed: {e:#}");
+                return;
+            }
+            measured = (samples, start.elapsed());
+        }
+        let (samples, elapsed) = measured;
+        let rtf = samples as f64 / network.sample_rate() as f64 / elapsed.as_secs_f64();
+        let s = &self.settings;
+        let cores_used = (s.threads + 1).min(s.cpu_budget) as f64;
+        let per_core = rtf / cores_used;
+        let affordable = ((per_core * s.cpu_budget as f64) / 1.5).floor().max(1.0) as usize;
+        log::info!(
+            "warm-up: {rtf:.1}x real time on {} threads, about {per_core:.2}x per core",
+            s.threads
+        );
+        if s.self_tune && affordable < s.max_parallel {
+            log::warn!(
+                "this CPU is slow for {} parallel generations: running at most {affordable} (set MAX_PARALLEL or SELF_TUNE=false to override)",
+                s.max_parallel
+            );
+            self.admission.cap(affordable);
+        }
+    }
+}
+
+pub fn clone_unavailable(network: &str) -> String {
+    if network == catalog::AFRICA_NETWORK {
+        return "This model cannot clone voices.".into();
+    }
+    "Voice cloning needs Kyutai's gated weights: accept the terms at https://huggingface.co/kyutai/pocket-tts, set HF_TOKEN to a token of that account, and restart the server.".into()
+}
+
+fn builtin_source(spec: &ModelSpec, name: &str) -> Option<String> {
+    let lower = name.to_lowercase();
+    if spec.is_africa() {
+        let code = lower.trim_end_matches("_2");
+        return catalog::africa_voices(code)
+            .into_iter()
+            .find(|(id, _, _)| *id == lower)
+            .map(|(_, _, source)| source);
+    }
+    catalog::BUILTIN_VOICES
+        .iter()
+        .find(|v| v.id == lower)
+        .map(|v| crate::engine::defaults::get_predefined_voice(&spec.network, v.id))
+}
+
+/// Runs `job` on each item with up to `width` threads, and returns the first error.
+fn parallel<T: Sync>(
+    items: &[T],
+    width: usize,
+    job: impl Fn(&T) -> Result<()> + Sync,
+) -> Result<()> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let errors = Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..width.min(items.len()) {
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(item) = items.get(i) else { break };
+                    if let Err(e) = job(item) {
+                        errors.lock().unwrap_or_else(|e| e.into_inner()).push(e);
+                    }
+                }
+            });
+        }
+    });
+    match errors
+        .into_inner()
+        .unwrap_or_else(|e| e.into_inner())
+        .into_iter()
+        .next()
+    {
+        Some(e) => Err(e),
+        None => Ok(()),
+    }
+}

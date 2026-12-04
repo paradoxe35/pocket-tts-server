@@ -1,0 +1,15 @@
+services:
+  pocket-tts:
+    image: ghcr.io/paradoxe35/pocket-tts-server:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - pocket-tts-data:/data
+    environment:
+      # API_KEY: change-me
+      # HF_TOKEN: hf_...   # for voice cloning with Kyutai's gated weights
+      MODELS: english,french,german,portuguese,italian,spanish,dutch
+    restart: unless-stopped
+
+volumes:
+  pocket-tts-data:

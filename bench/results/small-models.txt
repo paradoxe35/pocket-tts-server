@@ -1,0 +1,12 @@
+{"model": "english", "lang": "en", "size": "medium", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 141, "first_p95_ms": 186, "rtf_mean": 8.15, "audio_s": 16.6, "throughput": 8.11, "wall_s": 2.04, "cpu_cores": 5.6, 
+{"model": "english", "lang": "en", "size": "long", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 115, "first_p95_ms": 124, "rtf_mean": 7.6, "audio_s": 60.8, "throughput": 7.6, "wall_s": 8.0, "cpu_cores": 5.8, "rss_
+{"model": "english", "lang": "en", "voice": "alba", "speed": 1.0, "wer": 0.02, "cer": 0.0138, "whisper": "small", "durations_ok": true}
+{"model": "english_18m_2026-10", "lang": "en", "size": "medium", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 37, "first_p95_ms": 46, "rtf_mean": 12.41, "audio_s": 16.2, "throughput": 12.01, "wall_s": 1.35, "cpu_c
+{"model": "english_18m_2026-10", "lang": "en", "size": "long", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 24, "first_p95_ms": 26, "rtf_mean": 16.45, "audio_s": 57.1, "throughput": 16.45, "wall_s": 3.47, "cpu_cor
+{"model": "english_18m_2026-10", "lang": "en", "voice": "alba", "speed": 1.0, "wer": 0.02, "cer": 0.0138, "whisper": "small", "durations_ok": true}
+{"model": "english_7m_2026-10", "lang": "en", "size": "medium", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 19, "first_p95_ms": 22, "rtf_mean": 11.58, "audio_s": 17.6, "throughput": 11.28, "wall_s": 1.56, "cpu_co
+{"model": "english_7m_2026-10", "lang": "en", "size": "long", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 15, "first_p95_ms": 16, "rtf_mean": 17.96, "audio_s": 57.6, "throughput": 17.95, "wall_s": 3.21, "cpu_core
+{"model": "english_7m_2026-10", "lang": "en", "voice": "alba", "speed": 1.0, "wer": 0.02, "cer": 0.0138, "whisper": "small", "durations_ok": true}
+{"model": "english_2m_2026-10", "lang": "en", "size": "medium", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 9, "first_p95_ms": 9, "rtf_mean": 45.54, "audio_s": 17.4, "throughput": 45.44, "wall_s": 0.38, "cpu_core
+{"model": "english_2m_2026-10", "lang": "en", "size": "long", "concurrency": 1, "requests": 2, "failed": 0, "first_p50_ms": 7, "first_p95_ms": 7, "rtf_mean": 36.22, "audio_s": 59.4, "throughput": 36.2, "wall_s": 1.64, "cpu_cores":
+{"model": "english_2m_2026-10", "lang": "en", "voice": "alba", "speed": 1.0, "wer": 0.02, "cer": 0.0138, "whisper": "small", "durations_ok": true}

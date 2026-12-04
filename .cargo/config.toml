@@ -1,0 +1,4 @@
+# xn picks its int8 kernels at compile time: build x86 for AVX2 CPUs (x86-64-v3, Haswell and
+# later, every AMD Zen). The release also ships an x86-64-v2 build for older CPUs.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v3"]

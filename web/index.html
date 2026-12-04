@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket TTS Server</title>
+<style>
+:root {
+  --bg: #f6f5f2; --card: #ffffff; --ink: #1c1b19; --muted: #6b6860; --line: #e4e1da;
+  --accent: #e4572e; --accent-ink: #ffffff; --soft: #fbeee9; --ok: #2f8f5b; --bad: #c53030;
+  --radius: 14px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141413; --card: #1d1c1a; --ink: #f1efe9; --muted: #a29e94; --line: #2f2d29; --soft: #2a1f1b; --shadow: none; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 28px 16px 64px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+h1 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+h1 span { color: var(--accent); }
+.sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.pill { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.pill.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 16px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+select, input[type=text], input[type=password], textarea {
+  width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px; outline: none; transition: border-color .15s;
+}
+select:focus, input:focus, textarea:focus { border-color: var(--accent); }
+textarea { min-height: 140px; resize: vertical; line-height: 1.55; }
+.meta { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button:disabled { opacity: .5; cursor: default; }
+button.small { padding: 5px 10px; font-size: 13px; font-weight: 500; }
+.speed { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.speed input { accent-color: var(--accent); }
+.stats { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 14px; min-height: 20px; }
+.stats b { color: var(--ink); font-weight: 600; }
+.bar { height: 4px; background: var(--line); border-radius: 4px; overflow: hidden; margin-top: 14px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.error { color: var(--bad); font-size: 13px; margin-top: 10px; white-space: pre-wrap; }
+.hidden { display: none !important; }
+details summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+details summary::-webkit-details-marker { display: none; }
+details summary::after { content: "+"; color: var(--muted); font-size: 20px; }
+details[open] summary::after { content: "−"; }
+.notice { background: var(--soft); border-radius: 10px; padding: 12px 14px; font-size: 13px; margin: 14px 0; }
+.phrase { font-style: italic; border-left: 3px solid var(--accent); padding: 6px 10px; margin: 8px 0; }
+.rec { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rec .state { font-size: 13px; color: var(--muted); }
+.rec input[type=file] { max-width: 100%; font-size: 13px; }
+.voices { list-style: none; margin: 12px 0 0; padding: 0; }
+.voices li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; word-break: break-all; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin: 12px 0; text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--ink); }
+.check input { margin-top: 3px; accent-color: var(--accent); }
+footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 28px; }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Pocket <span>TTS</span> Server</h1>
+      <div class="sub">Kyutai's Pocket TTS on CPU, with an OpenAI-compatible API</div>
+    </div>
+    <span id="status" class="pill">connecting…</span>
+  </header>
+
+  <section id="keyCard" class="card hidden">
+    <label for="apiKey">API key</label>
+    <input id="apiKey" type="password" placeholder="This server requires an API key" autocomplete="off">
+    <div class="meta"><span>Kept in this browser only.</span><span></span></div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <div><label for="model">Language</label><select id="model"></select></div>
+      <div><label for="voice">Voice</label><select id="voice"></select></div>
+    </div>
+    <div style="margin-top:14px">
+      <label for="text">Text</label>
+      <textarea id="text" spellcheck="false"></textarea>
+      <div class="meta"><span id="count">0 characters</span><span id="limit"></span></div>
+    </div>
+    <div class="controls">
+      <button id="play" class="primary">▶ Play</button>
+      <button id="stop" disabled>■ Stop</button>
+      <button id="download" disabled>⬇ Download</button>
+      <select id="format" style="width:auto" aria-label="Download format"><option value="wav">wav</option><option value="mp3">mp3</option><option value="opus">opus</option><option value="flac">flac</option></select>
+      <span class="speed">Speed <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1" aria-label="Speed"><span id="speedValue">1.00×</span></span>
+    </div>
+    <div class="bar"><i id="progress"></i></div>
+    <div class="stats" id="stats"></div>
+    <div class="error" id="error"></div>
+  </section>
+
+  <section class="card" id="cloneCard">
+    <details id="cloneDetails">
+      <summary>Clone a voice</summary>
+      <div id="cloneOff" class="notice hidden"></div>
+      <div id="cloneOn">
+        <div class="notice">
+          <b>Consent first.</b> Only clone a voice you own, or one whose speaker gave you explicit, informed permission.
+          Impersonating someone, deceiving listeners or using a voice without consent is prohibited by Kyutai's terms and may be illegal.
+        </div>
+        <div class="row">
+          <div><label for="cloneName">Voice name</label><input id="cloneName" type="text" placeholder="e.g. Narrator"></div>
+          <div id="consentLangBox"><label for="consentLang">Consent language</label><select id="consentLang"></select></div>
+        </div>
+        <div id="consentStep" style="margin-top:14px">
+          <label>1 · Consent recording</label>
+          <div class="sub">The speaker reads this sentence aloud:</div>
+          <div class="phrase" id="phrase"></div>
+          <div class="rec">
+            <button class="small" id="recConsent">● Record</button>
+            <input type="file" id="consentFile" accept="audio/*" aria-label="Consent recording file">
+            <span class="state" id="consentState"></span>
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          <label id="sampleLabel">2 · Voice sample (10–20 s of clear speech)</label>
+          <div class="rec">
+            <button class="small" id="recSample">● Record</button>
+            <input type="file" id="sampleFile" accept="audio/*" aria-label="Voice sample file">
+            <span class="state" id="sampleState"></span>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="consentBox"> <span>I am the speaker, or I have the speaker's explicit consent to create and use a synthetic copy of this voice.</span></label>
+        <button id="createVoice" class="primary" disabled>Create voice</button>
+        <div class="error" id="cloneError"></div>
+        <ul class="voices" id="customVoices"></ul>
+      </div>
+    </details>
+  </section>
+
+  <footer>
+    API: <code>POST /v1/audio/speech</code> · <code>GET /v1/models</code> · <code>GET /v1/audio/voices</code> ·
+    <a href="https://github.com/paradoxe35/pocket-tts-server">GitHub</a> · Model by <a href="https://kyutai.org/">Kyutai</a>
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const SAMPLES = {
+  en: "Hello world. I am Kyutai's Pocket TTS. I'm fast enough to run on small CPUs. I hope you'll like me.",
+  fr: "Bonjour le monde. Je suis le TTS de poche de Kyutai. Je suis assez rapide pour fonctionner sur de petits CPU. J'espère que vous m'aimerez.",
+  de: "Hallo Welt. Ich bin Pocket TTS von Kyutai. Ich bin schnell genug, um auch auf kleinen CPUs zu laufen. Ich hoffe, ich gefalle dir.",
+  pt: "Olá mundo. Eu sou o Pocket TTS da Kyutai. Sou rápido o suficiente para rodar em CPUs pequenas. Espero que você goste de mim.",
+  it: "Ciao mondo. Sono il Pocket TTS di Kyutai. Sono abbastanza veloce da funzionare su piccole CPU. Spero che ti piacerò.",
+  es: "Hola mundo. Soy el Pocket TTS de Kyutai. Soy lo suficientemente rápido para funcionar en pequeñas CPU. Espero que te guste.",
+  nl: "Hallo wereld. Ik ben Pocket TTS van Kyutai. Ik ben snel genoeg om op kleine CPU's te draaien. Ik hoop dat je me leuk vindt.",
+  sw: "Habari za asubuhi. Karibu kwenye huduma yetu ya kubadilisha maandishi kuwa sauti. Tunafurahi kukuhudumia leo.",
+};
+const RATE = 24000;
+let health = {}, models = [], phrases = [], audioCtx = null, controller = null, pcmChunks = [];
+let consentBlob = null, sampleBlob = null, lastRequest = null;
+
+function savedKey() { try { return localStorage.getItem("ptts-key") || ""; } catch { return ""; } }
+function headers(extra = {}) { const k = $("apiKey").value.trim(); return k ? { ...extra, Authorization: "Bearer " + k } : extra; }
+async function api(path, options = {}) {
+  const r = await fetch(path, { ...options, headers: headers(options.headers || {}) });
+  if (!r.ok) {
+    let message = r.status + " " + r.statusText;
+    try { const j = await r.json(); message = j.error?.message || message; } catch {}
+    throw new Error(message);
+  }
+  return r;
+}
+function showError(where, e) { $(where).textContent = e ? (e.message || String(e)) : ""; }
+
+async function refreshHealth() {
+  try {
+    health = await (await fetch("/health")).json();
+    const s = $("status");
+    s.className = "pill " + (health.status === "ok" ? "ok" : health.status === "error" ? "bad" : "");
+    s.textContent = health.status === "ok" ? `ready · ${health.models_enabled} language${health.models_enabled > 1 ? "s" : ""}` :
+      health.status === "error" ? "startup error" : `loading models…`;
+    $("keyCard").classList.toggle("hidden", !health.auth_required);
+    $("limit").textContent = `max ${health.max_input_chars}`;
+    $("consentStep").classList.toggle("hidden", !health.require_voice_consent);
+    $("consentLangBox").classList.toggle("hidden", !health.require_voice_consent);
+    $("sampleLabel").textContent = (health.require_voice_consent ? "2 · " : "") + "Voice sample (10–20 s of clear speech)";
+    $("cloneOff").classList.toggle("hidden", !!health.voice_cloning);
+    $("cloneOn").classList.toggle("hidden", !health.voice_cloning);
+    $("cloneOff").textContent = "Voice cloning is not available on this server: it needs Kyutai's gated weights (accept the terms at huggingface.co/kyutai/pocket-tts, then start the server with HF_TOKEN) or the Africa TTS model.";
+    if (health.status !== "ok") setTimeout(() => refreshHealth().then(loadModels), 2000);
+  } catch { setTimeout(refreshHealth, 3000); }
+}
+
+async function loadModels() {
+  try {
+    const data = (await (await api("/v1/models")).json()).data.filter((m) => !m.alias_of);
+    models = data;
+    const sel = $("model"), current = sel.value;
+    sel.innerHTML = "";
+    const groups = { kyutai: document.createElement("optgroup"), africa: document.createElement("optgroup") };
+    groups.kyutai.label = "Kyutai Pocket TTS"; groups.africa.label = "Africa TTS (non-commercial)";
+    for (const m of data) {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.language_name + (m.id.includes("_") ? ` (${m.id})` : "");
+      groups[m.owned_by === "afrispeech" ? "africa" : "kyutai"].appendChild(o);
+    }
+    for (const g of Object.values(groups)) if (g.children.length) sel.appendChild(g);
+    if (current && data.some((m) => m.id === current)) sel.value = current;
+    await loadVoices();
+    showError("error");
+  } catch (e) { showError("error", e); }
+}
+
+async function loadVoices() {
+  const model = models.find((m) => m.id === $("model").value);
+  if (!model) return;
+  const res = await (await api("/v1/audio/voices?model=" + encodeURIComponent(model.id))).json();
+  const sel = $("voice"), previous = sel.value;
+  sel.innerHTML = "";
+  const native = document.createElement("optgroup"), others = document.createElement("optgroup"), custom = document.createElement("optgroup");
+  native.label = model.language_name; others.label = "Other voices"; custom.label = "Your voices";
+  for (const v of res.data) {
+    const o = document.createElement("option");
+    o.value = v.id;
+    o.textContent = v.name + (v.type === "builtin" && v.language !== model.language ? ` · ${v.language}` : "") + (v.gender ? ` · ${v.gender}` : "");
+    (v.type !== "builtin" ? custom : v.language === model.language ? native : others).appendChild(o);
+  }
+  for (const g of [native, custom, others]) if (g.children.length) sel.appendChild(g);
+  const sameModel = sel.dataset.model === model.id;
+  sel.value = sameModel && res.data.some((v) => v.id === previous) ? previous : res.default_voice;
+  sel.dataset.model = model.id;
+  const text = $("text");
+  if (!text.value.trim() || Object.values(SAMPLES).includes(text.value)) text.value = SAMPLES[model.language] || "";
+  updateCount();
+  renderCustom(res.data.filter((v) => v.type !== "builtin"));
+}
+
+function updateCount() { $("count").textContent = `${[...$("text").value].length} characters`; }
+
+function stopPlayback() {
+  if (controller) controller.abort();
+  controller = null;
+  if (audioCtx) { audioCtx.close(); audioCtx = null; }
+  $("play").disabled = false; $("stop").disabled = true;
+}
+
+async function play() {
+  stopPlayback();
+  showError("error");
+  const input = $("text").value.trim();
+  if (!input) return;
+  const body = { model: $("model").value, voice: $("voice").value, input, response_format: "pcm", speed: parseFloat($("speed").value) };
+  lastRequest = body;
+  controller = new AbortController();
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
+  const ctx = audioCtx;
+  pcmChunks = [];
+  $("play").disabled = true; $("stop").disabled = false; $("download").disabled = true;
+  const start = performance.now();
+  let first = 0, samples = 0, playhead = 0, carry = null;
+  $("progress").style.width = "5%";
+  try {
+    const r = await api("/v1/audio/speech", { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" }, signal: controller.signal });
+    const reader = r.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      let bytes = value;
+      if (carry) { const m = new Uint8Array(carry.length + bytes.length); m.set(carry); m.set(bytes, carry.length); bytes = m; carry = null; }
+      if (bytes.length % 2) { carry = bytes.slice(-1); bytes = bytes.slice(0, -1); }
+      if (!bytes.length) continue;
+      if (!first) first = performance.now() - start;
+      const ints = new Int16Array(bytes.slice().buffer);
+      const floats = Float32Array.from(ints, (s) => s / 32768);
+      pcmChunks.push(ints);
+      samples += floats.length;
+      const buf = ctx.createBuffer(1, floats.length, RATE);
+      buf.copyToChannel(floats, 0);
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.connect(ctx.destination);
+      playhead = Math.max(playhead, ctx.currentTime + 0.05);
+      src.start(playhead);
+      playhead += buf.duration;
+      const elapsed = (performance.now() - start) / 1000;
+      $("progress").style.width = "60%";
+      $("stats").innerHTML = `<span>first audio <b>${Math.round(first)} ms</b></span><span>audio <b>${(samples / RATE).toFixed(1)} s</b></span><span>generated at <b>${(samples / RATE / elapsed).toFixed(1)}× real time</b></span>`;
+    }
+    $("progress").style.width = "100%";
+    $("download").disabled = !samples;
+    const wait = Math.max(0, (playhead - ctx.currentTime) * 1000);
+    setTimeout(() => { if (audioCtx === ctx) stopPlayback(); }, wait + 100);
+  } catch (e) {
+    if (e.name !== "AbortError") showError("error", e);
+    stopPlayback();
+  } finally {
+    setTimeout(() => ($("progress").style.width = "0"), 800);
+  }
+}
+
+function wavFromPcm(chunks) {
+  const total = chunks.reduce((n, c) => n + c.length, 0);
+  const buf = new ArrayBuffer(44 + total * 2), v = new DataView(buf);
+  const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF"); v.setUint32(4, 36 + total * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, total * 2, true);
+  let o = 44; for (const c of chunks) { new Int16Array(buf, o, c.length).set(c); o += c.length * 2; }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+async function download() {
+  const format = $("format").value;
+  try {
+    $("download").disabled = true;
+    let blob;
+    if (format === "wav") blob = wavFromPcm(pcmChunks);
+    else blob = await (await api("/v1/audio/speech", { method: "POST", body: JSON.stringify({ ...lastRequest, response_format: format }), headers: { "Content-Type": "application/json" } })).blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `speech-${lastRequest.voice}.${format}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { showError("error", e); }
+  $("download").disabled = false;
+}
+
+function recorder(button, stateEl, onDone, maxSeconds) {
+  let rec = null, timer = null;
+  button.addEventListener("click", async () => {
+    if (rec) { rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      rec = new MediaRecorder(stream);
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        clearInterval(timer);
+        const type = (rec.mimeType || "audio/webm").split(";")[0];
+        const blob = new Blob(chunks, { type });
+        rec = null;
+        button.textContent = "● Record";
+        stateEl.textContent = `recorded ${(blob.size / 1024).toFixed(0)} KB`;
+        onDone(blob);
+      };
+      rec.start();
+      const t0 = Date.now();
+      button.textContent = "■ Stop";
+      timer = setInterval(() => {
+        const s = (Date.now() - t0) / 1000;
+        stateEl.textContent = `recording… ${s.toFixed(0)} s`;
+        if (s >= maxSeconds && rec) rec.stop();
+      }, 250);
+    } catch (e) { stateEl.textContent = "microphone unavailable: " + e.message; }
+  });
+}
+
+function updateCreate() {
+  const needConsent = health.require_voice_consent;
+  $("createVoice").disabled = !($("cloneName").value.trim() && sampleBlob && $("consentBox").checked && (!needConsent || consentBlob));
+}
+
+function extFor(blob) { return ({ "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a", "audio/wav": "wav", "audio/x-wav": "wav", "audio/mpeg": "mp3", "audio/flac": "flac" })[blob.type] || (blob.name || "").split(".").pop() || "wav"; }
+
+async function createVoice() {
+  showError("cloneError");
+  $("createVoice").disabled = true;
+  $("createVoice").textContent = "Creating…";
+  try {
+    let consentId = null;
+    if (health.require_voice_consent) {
+      const f = new FormData();
+      f.append("name", $("cloneName").value.trim());
+      f.append("language", $("consentLang").value);
+      f.append("recording", consentBlob, "consent." + extFor(consentBlob));
+      consentId = (await (await api("/v1/audio/voice_consents", { method: "POST", body: f })).json()).id;
+    }
+    const f = new FormData();
+    f.append("name", $("cloneName").value.trim());
+    f.append("audio_sample", sampleBlob, "sample." + extFor(sampleBlob));
+    if (consentId) f.append("consent", consentId);
+    const model = models.find((m) => m.id === $("model").value);
+    if (model && model.voice_cloning) { f.append("model", model.id); f.append("language", model.language); }
+    const voice = await (await api("/v1/audio/voices", { method: "POST", body: f })).json();
+    await loadVoices();
+    if ([...$("voice").options].some((o) => o.value === voice.id)) $("voice").value = voice.id;
+    $("cloneName").value = ""; sampleBlob = null; consentBlob = null; $("consentBox").checked = false;
+    $("sampleState").textContent = ""; $("consentState").textContent = ""; $("sampleFile").value = ""; $("consentFile").value = "";
+  } catch (e) { showError("cloneError", e); }
+  $("createVoice").textContent = "Create voice";
+  updateCreate();
+}
+
+function renderCustom(voices) {
+  const ul = $("customVoices");
+  ul.innerHTML = "";
+  for (const v of voices) {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = `${v.name} · ${v.sample_duration} s · ${v.id}`;
+    const del = document.createElement("button");
+    del.className = "small"; del.textContent = "Delete";
+    del.onclick = async () => {
+      if (!confirm(`Delete the voice "${v.name}"?`)) return;
+      try { await api("/v1/audio/voices/" + encodeURIComponent(v.id), { method: "DELETE" }); await loadVoices(); }
+      catch (e) { showError("cloneError", e); }
+    };
+    li.append(span, del);
+    ul.appendChild(li);
+  }
+}
+
+async function loadPhrases() {
+  try {
+    phrases = (await (await api("/v1/audio/consent_phrases")).json()).data;
+    const sel = $("consentLang");
+    sel.innerHTML = "";
+    for (const p of phrases) { const o = document.createElement("option"); o.value = p.language; o.textContent = p.language; sel.appendChild(o); }
+    showPhrase();
+  } catch {}
+}
+function showPhrase() { const p = phrases.find((x) => x.language === $("consentLang").value); $("phrase").textContent = p ? p.text : ""; }
+
+$("apiKey").value = savedKey();
+$("apiKey").addEventListener("change", () => { try { localStorage.setItem("ptts-key", $("apiKey").value.trim()); } catch {} loadModels(); loadPhrases(); });
+$("model").addEventListener("change", () => loadVoices().catch((e) => showError("error", e)));
+$("text").addEventListener("input", updateCount);
+$("speed").addEventListener("input", () => ($("speedValue").textContent = parseFloat($("speed").value).toFixed(2) + "×"));
+$("play").addEventListener("click", play);
+$("stop").addEventListener("click", stopPlayback);
+$("download").addEventListener("click", download);
+$("consentLang").addEventListener("change", showPhrase);
+$("cloneName").addEventListener("input", updateCreate);
+$("consentBox").addEventListener("change", updateCreate);
+$("createVoice").addEventListener("click", createVoice);
+$("consentFile").addEventListener("change", (e) => { consentBlob = e.target.files[0] || null; updateCreate(); });
+$("sampleFile").addEventListener("change", (e) => { sampleBlob = e.target.files[0] || null; updateCreate(); });
+recorder($("recConsent"), $("consentState"), (b) => { consentBlob = b; updateCreate(); }, 20);
+recorder($("recSample"), $("sampleState"), (b) => { sampleBlob = b; updateCreate(); }, 30);
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") play(); });
+refreshHealth().then(() => { loadModels(); loadPhrases(); });
+</script>
+</body>
+</html>

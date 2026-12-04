@@ -1,0 +1,7 @@
+/target
+/data
+*.wav
+/bench/results/*.log
+__pycache__/
+.venv/
+node_modules/

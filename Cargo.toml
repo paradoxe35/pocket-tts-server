@@ -1,0 +1,57 @@
+[package]
+name = "pocket-tts-server"
+version = "0.1.0"
+edition = "2024"
+description = "A fast, OpenAI-compatible text-to-speech server for Kyutai's Pocket TTS, on CPU"
+license = "MIT"
+repository = "https://github.com/paradoxe35/pocket-tts-server"
+readme = "README.md"
+publish = false
+
+[[bin]]
+name = "pocket-tts-server"
+path = "src/main.rs"
+
+[dependencies]
+# Kyutai's official Rust port runs on xn-ptts, through the fork it pins.
+ptts = { git = "https://github.com/gabrieldemarmiesse/xn-ptts", rev = "7efa26973f81bba42cf2ace8da2c1eb9b605d54d", default-features = false, features = ["audio"] }
+xn = "0.2.11"
+
+anyhow = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "multipart", "query", "json"] }
+base64 = "0.22"
+bytes = "1"
+flacenc = "0.5"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+half = "2"
+libc = "0.2"
+log = "0.4"
+mp3lame-encoder = "0.3"
+ogg = "0.9"
+opus = "0.3"
+rand = { version = "0.9", default-features = false, features = ["std", "std_rng", "os_rng"] }
+rand_distr = "0.5"
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls", "stream"] }
+safetensors = "0.7"
+sentencepiece = { version = "0.14", features = ["static"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+sha2 = "0.10"
+symphonia = { version = "0.5.3", features = ["all"] }
+tokenizers = { version = "0.23.1", default-features = false, features = ["fancy-regex"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "net", "time", "fs"] }
+tokio-stream = "0.1"
+tower-http = { version = "0.6", features = ["cors"] }
+
+[build-dependencies]
+cc = "1"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
