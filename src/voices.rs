@@ -10,6 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
 pub const SAMPLE_RATE: u32 = 24_000;
+/// The version of the voice states: 2 since recordings are prepared (`crate::reference`) before
+/// conditioning on them. States of an earlier version are computed again.
+const STATE_VERSION: u32 = 2;
 pub const MIN_SAMPLE_SECONDS: f64 = 3.0;
 pub const MAX_SAMPLE_SECONDS: f64 = 60.0;
 const AUDIO_EXTENSIONS: &[&str] = &[
@@ -200,7 +203,32 @@ impl VoiceStore {
 
     /// The voice state computed for `network`, the same for its f32 and int8 weights.
     pub fn state_path(&self, voice: &CustomVoice, network: &str) -> PathBuf {
-        voice.dir.join(format!("state.{network}.safetensors"))
+        voice
+            .dir
+            .join(format!("state.{network}.v{STATE_VERSION}.safetensors"))
+    }
+
+    /// States of `network` computed by earlier versions, from the recording as they prepared it,
+    /// the newest last.
+    pub fn stale_states(&self, voice: &CustomVoice, network: &str) -> Vec<PathBuf> {
+        let Ok(entries) = std::fs::read_dir(&voice.dir) else {
+            return Vec::new();
+        };
+        let prefix = format!("state.{network}.");
+        let mut stale: Vec<(u32, PathBuf)> = entries
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                let version = name.strip_prefix(&prefix)?.strip_suffix("safetensors")?;
+                let version = match version {
+                    "" => 1,
+                    v => v.strip_prefix('v')?.strip_suffix('.')?.parse().ok()?,
+                };
+                (version < STATE_VERSION).then(|| (version, entry.path()))
+            })
+            .collect();
+        stale.sort();
+        stale.into_iter().map(|(_, path)| path).collect()
     }
 
     pub fn read_sample(&self, voice: &CustomVoice) -> Result<(Vec<f32>, u32)> {
@@ -551,6 +579,38 @@ mod tests {
         assert!(reopened.get(&voice.id).is_none());
         assert!(!dir.path().join(&voice.id).exists());
         assert!(!reopened.delete(&voice.id).unwrap());
+    }
+
+    #[test]
+    fn states_of_earlier_versions_are_stale() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = VoiceStore::open(dir.path()).unwrap();
+        let voice = store.create("Me", None, None, &tone(4.0)).unwrap();
+        assert!(store.stale_states(&voice, "english").is_empty());
+        for name in [
+            "state.english.v1.safetensors",
+            "state.english.safetensors",
+            "state.english_24l.safetensors",
+            "state.english.v9.safetensors",
+            "state.english.vx.safetensors",
+        ] {
+            std::fs::write(voice.dir.join(name), b"x").unwrap();
+        }
+        std::fs::write(store.state_path(&voice, "english"), b"x").unwrap();
+        assert_eq!(
+            store.state_path(&voice, "english"),
+            voice.dir.join("state.english.v2.safetensors")
+        );
+        let stale: Vec<String> = store
+            .stale_states(&voice, "english")
+            .iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            stale,
+            ["state.english.safetensors", "state.english.v1.safetensors"]
+        );
+        assert_eq!(store.stale_states(&voice, "english_24l").len(), 1);
     }
 
     #[test]

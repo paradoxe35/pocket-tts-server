@@ -336,7 +336,9 @@ impl Tts {
         voice: &crate::voices::CustomVoice,
         network: &str,
     ) -> bool {
-        self.can_clone(network) || self.store.state_path(voice, network).exists()
+        self.can_clone(network)
+            || self.store.state_path(voice, network).exists()
+            || !self.store.stale_states(voice, network).is_empty()
     }
 
     pub fn network_is_loaded(&self, network: &str) -> bool {
@@ -390,11 +392,16 @@ impl Tts {
 
     /// Loads a stand-in for a network, which says whether it clones and speaks silence.
     #[cfg(test)]
-    pub fn set_fake_network(&self, name: &str, clones: bool) {
+    pub fn set_fake_network(&self, name: &str, clones: bool) -> Arc<FakeNetwork> {
+        let fake = Arc::new(FakeNetwork {
+            clones,
+            prompts: Mutex::default(),
+        });
         *self.networks[name]
             .loaded
             .write()
-            .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(FakeNetwork(clones)));
+            .unwrap_or_else(|e| e.into_inner()) = Some(fake.clone());
+        fake
     }
 
     pub fn can_clone(&self, network: &str) -> bool {
@@ -565,13 +572,29 @@ impl Tts {
                 Err(e) => log::warn!("recomputing the state of {id}: {e:#}"),
             }
         }
+        let stale = self.store.stale_states(&voice, network_name);
         if !network.can_clone() {
+            // Without the cloning weights, a state from an earlier version is the only one.
+            if let Some(path) = stale.last() {
+                return network.voice_from_source(&path.to_string_lossy());
+            }
             bail!(bad_request("voice", clone_unavailable(network_name)))
         }
         let (samples, rate) = self.store.read_sample(&voice)?;
-        let state = network.voice_from_samples(samples, rate)?;
-        if let Err(e) = network.export_voice(&state, &state_path) {
-            log::warn!("cannot save the state of {id}: {e:#}");
+        let prepared = crate::reference::prepare(&samples, rate);
+        log::debug!(
+            "voice {id}: recording of {:.1} s prepared to {:.1} s",
+            samples.len() as f64 / rate as f64,
+            prepared.len() as f64 / rate as f64
+        );
+        let state = network.voice_from_samples(prepared, rate)?;
+        match network.export_voice(&state, &state_path) {
+            Ok(()) => {
+                for path in stale {
+                    let _ = std::fs::remove_file(path);
+                }
+            }
+            Err(e) => log::warn!("cannot save the state of {id}: {e:#}"),
         }
         Ok(state)
     }
@@ -743,7 +766,11 @@ pub fn clone_unavailable(network: &str) -> String {
 }
 
 #[cfg(test)]
-struct FakeNetwork(bool);
+pub struct FakeNetwork {
+    clones: bool,
+    /// The length of each recording it was conditioned on.
+    pub prompts: Mutex<Vec<usize>>,
+}
 
 #[cfg(test)]
 impl Network for FakeNetwork {
@@ -752,14 +779,18 @@ impl Network for FakeNetwork {
     }
 
     fn can_clone(&self) -> bool {
-        self.0
+        self.clones
     }
 
     fn voice_from_source(&self, _: &str) -> Result<Voice> {
         Ok(Voice(Arc::new(())))
     }
 
-    fn voice_from_samples(&self, _: Vec<f32>, _: u32) -> Result<Voice> {
+    fn voice_from_samples(&self, samples: Vec<f32>, _: u32) -> Result<Voice> {
+        self.prompts
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(samples.len());
         Ok(Voice(Arc::new(())))
     }
 
@@ -945,6 +976,74 @@ mod tests {
         let english = tts.resolve_model(None).unwrap().clone();
         let resolved = tts.resolve_voice(&english, Some(&voice.id)).unwrap();
         assert_eq!(resolved.source, VoiceSource::Custom(voice.id.clone()));
+    }
+
+    fn recording(silence: f64, speech: f64) -> Vec<f32> {
+        let mut samples = vec![0.0; (silence * 24000.0) as usize];
+        samples.extend((0..(speech * 24000.0) as usize).map(|i| (i as f32 * 0.05).sin() * 0.01));
+        samples.extend(vec![0.0; (silence * 24000.0) as usize]);
+        samples
+    }
+
+    #[test]
+    fn cloned_voices_are_conditioned_on_the_prepared_recording() {
+        let (tts, _dir) = tts(&[]);
+        let fake = tts.set_fake_network("english", true);
+        let voice = tts
+            .store
+            .create("Me", None, None, &recording(2.0, 15.0))
+            .unwrap();
+        let english = tts.resolve_model(None).unwrap().clone();
+        let resolved = tts.resolve_voice(&english, Some(&voice.id)).unwrap();
+        tts.voice(&english, &resolved).unwrap();
+        let heard = fake.prompts.lock().unwrap()[0] as f64 / 24000.0;
+        assert!(heard <= crate::reference::MAX_SECONDS, "{heard}");
+        assert!(tts.store.state_path(&voice, "english").exists());
+        assert_eq!(tts.store.read_sample(&voice).unwrap().0.len(), 19 * 24000);
+    }
+
+    #[test]
+    fn states_of_earlier_versions_are_computed_again_when_the_model_can_clone() {
+        let (tts, _dir) = tts(&[]);
+        let voice = tts
+            .store
+            .create("Me", None, None, &recording(0.5, 4.0))
+            .unwrap();
+        let old = voice.dir.join("state.english.safetensors");
+        std::fs::write(&old, b"state").unwrap();
+        let english = tts.resolve_model(None).unwrap().clone();
+        let resolved = tts.resolve_voice(&english, Some(&voice.id)).unwrap();
+
+        let fake = tts.set_fake_network("english", false);
+        assert!(tts.custom_voice_works_with(&voice, "english"));
+        tts.voice(&english, &resolved).unwrap();
+        assert!(fake.prompts.lock().unwrap().is_empty());
+        assert!(old.exists() && !tts.store.state_path(&voice, "english").exists());
+
+        tts.forget_voice(&voice.id);
+        let fake = tts.set_fake_network("english", true);
+        tts.voice(&english, &resolved).unwrap();
+        assert_eq!(fake.prompts.lock().unwrap().len(), 1);
+        assert!(!old.exists() && tts.store.state_path(&voice, "english").exists());
+
+        tts.forget_voice(&voice.id);
+        let fake = tts.set_fake_network("english", true);
+        tts.voice(&english, &resolved).unwrap();
+        assert!(fake.prompts.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_voice_without_any_state_needs_a_model_that_clones() {
+        let (tts, _dir) = tts(&[]);
+        let voice = tts
+            .store
+            .create("Me", None, None, &recording(0.5, 4.0))
+            .unwrap();
+        tts.set_fake_network("english", false);
+        assert!(!tts.custom_voice_works_with(&voice, "english"));
+        let english = tts.resolve_model(None).unwrap().clone();
+        let resolved = tts.resolve_voice(&english, Some(&voice.id)).unwrap();
+        assert!(tts.voice(&english, &resolved).is_err());
     }
 
     #[test]

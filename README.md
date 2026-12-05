@@ -264,6 +264,16 @@ Voices are kept in `VOICES_DIR` (`<DATA_DIR>/voices`): `voice_…/voice.json`, `
 the voice state computed for each model, so a voice is never computed twice and survives
 restarts. An audio file dropped in that folder (`narrator.wav`) becomes the voice `narrator`.
 
+**How the recording is prepared.** Before the model hears it, the recording is trimmed of
+silence at both ends, cut to at most 10 s at a pause between words, and brought to −27 LUFS
+(ITU-R BS.1770-4 integrated loudness, with less gain when a peak would pass −1 dBFS).
+`sample.wav` keeps the recording as uploaded. For Swahili spoken with voices cloned from French
+recordings, this took the character error rate from 18–57% to 4–8% (see
+[Collapsed generations](#collapsed-generations)). Voices cloned with 0.1.3 or earlier need
+nothing: on first use, their state is computed again from `sample.wav`
+(`state.<model>.v2.safetensors` replaces `state.<model>.safetensors`), except for a model that
+cannot clone (Kyutai's without `HF_TOKEN`), which keeps using the state it has.
+
 **Requirements and consent.** Kyutai's models clone voices only with the gated
 [`kyutai/pocket-tts`](https://huggingface.co/kyutai/pocket-tts) weights: accept its terms on
 Hugging Face and start the server with `HF_TOKEN`. Without them, the Kyutai models speak only
