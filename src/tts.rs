@@ -2,6 +2,7 @@
 //! text front ends, and a bounded number of generations at a time.
 
 use crate::catalog::{self, ModelSpec};
+use crate::collapse::Guard;
 use crate::engine::config::Config;
 use crate::engine::model::{CpuBackend, LoadOptions, TtsModel, VoiceState};
 use crate::g2p::G2p;
@@ -32,6 +33,7 @@ pub trait Network: Send + Sync {
         voice: &Voice,
         text: &str,
         seed: u64,
+        guard: Option<&Guard>,
         stop: &AtomicBool,
         on_chunk: &mut ChunkSink,
     ) -> Result<()>;
@@ -73,12 +75,13 @@ where
         voice: &Voice,
         text: &str,
         seed: u64,
+        guard: Option<&Guard>,
         stop: &AtomicBool,
         on_chunk: &mut ChunkSink,
     ) -> Result<()> {
         let state = downcast::<Q>(voice)?;
         let max_tokens = crate::engine::defaults::MAX_TOKEN_PER_CHUNK;
-        self.generate_audio_stream(state, text, max_tokens, None, seed, stop, on_chunk)
+        self.generate_audio_stream(state, text, max_tokens, None, seed, guard, stop, on_chunk)
     }
 }
 
@@ -165,6 +168,7 @@ pub struct Metrics {
     pub audio_ms: AtomicU64,
     pub generation_ms: AtomicU64,
     pub first_audio_ms_total: AtomicU64,
+    pub collapse: crate::collapse::Stats,
 }
 
 type VoiceKey = (String, String);
@@ -732,7 +736,7 @@ impl Tts {
                 samples += pcm.len();
                 Ok(())
             };
-            if let Err(e) = network.generate(&state, &text, 0, &stop, &mut sink) {
+            if let Err(e) = network.generate(&state, &text, 0, None, &stop, &mut sink) {
                 log::warn!("warm-up failed: {e:#}");
                 return;
             }
@@ -803,6 +807,7 @@ impl Network for FakeNetwork {
         _: &Voice,
         _: &str,
         _: u64,
+        _: Option<&Guard>,
         _: &AtomicBool,
         on_chunk: &mut ChunkSink,
     ) -> Result<()> {

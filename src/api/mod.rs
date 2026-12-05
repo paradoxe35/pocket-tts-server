@@ -268,6 +268,11 @@ async fn health(State(app): State<SharedApp>) -> Response {
         },
         "max_input_chars": tts.settings.max_input_chars,
         "text_normalization": tts.settings.text_normalization,
+        "collapse_check": match tts.settings.collapse_check {
+            crate::settings::CollapseCheck::Cloned => "cloned",
+            crate::settings::CollapseCheck::All => "all",
+        },
+        "collapse_retries": tts.settings.collapse_retries,
         "uptime_seconds": tts.started.elapsed().as_secs(),
         "queue": {
             "active": queue.active,
@@ -286,6 +291,9 @@ async fn health(State(app): State<SharedApp>) -> Response {
             "generation_seconds": generation_ms as f64 / 1000.0,
             "real_time_factor": if generation_ms > 0 { audio_ms as f64 / generation_ms as f64 } else { 0.0 },
             "mean_first_audio_ms": m.first_audio_ms_total.load(Ordering::Relaxed).checked_div(requests).unwrap_or(0),
+            "chunks_checked": m.collapse.checked.load(Ordering::Relaxed),
+            "chunks_regenerated": m.collapse.retried.load(Ordering::Relaxed),
+            "chunks_still_collapsed": m.collapse.kept_failing.load(Ordering::Relaxed),
         },
     });
     let code = if status == "ok" {
@@ -446,6 +454,9 @@ mod tests {
         let (status, body) = call(&router, "GET", "/health", None, "").await;
         assert_eq!(status, 200);
         assert_eq!(body["auth_required"], true);
+        assert_eq!(body["collapse_retries"], 2);
+        assert_eq!(body["collapse_check"], "cloned");
+        assert_eq!(body["stats"]["chunks_regenerated"], 0);
         let response = router
             .clone()
             .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())

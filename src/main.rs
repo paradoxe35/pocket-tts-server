@@ -2,6 +2,7 @@ mod admission;
 mod api;
 mod cache;
 mod catalog;
+mod collapse;
 mod download;
 mod encode;
 mod engine;

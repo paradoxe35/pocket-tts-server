@@ -284,6 +284,60 @@ listeners that the speech is synthetic.
 
 </details>
 
+## Collapsed generations
+
+Now and then a generation collapses: silence, speech cut short, or babbling (often words of the
+cloned recording) instead of the text. It happens mostly with cloned voices, such as a voice
+cloned from a French recording that speaks Swahili. The server checks each chunk of a cloned
+voice once it is generated and generates it again, up to twice, when it collapsed.
+
+<details>
+<summary>The check, its calibration, what it costs, and the measures for Swahili</summary>
+
+**The check.** A chunk (a sentence, or a few short ones) collapsed when its seconds of speech
+(20 ms frames above −50 dBFS) are under `letters / 40` or over `letters / 10 + 0.5`, counting the
+letters and digits of the text the model reads (the IPA for Africa TTS), or when the model never
+ended it. It is generated again with the next noise, at most `COLLAPSE_RETRIES` times (`2`), and
+the attempt nearest to the limits is kept. Retries run in the request's slot, so they count
+against `MAX_PARALLEL` like any generation. `GET /health` counts `chunks_checked`,
+`chunks_regenerated` and `chunks_still_collapsed`, the log has a line for each, and
+`LOG_LEVEL=debug` shows every check.
+
+**What it costs.** A checked chunk is sent once it is whole, so the first audio comes after the
+first sentence is generated: 360–600 ms (median) instead of 70–100 ms streamed. That is why it
+guards cloned voices only (`COLLAPSE_CHECK=cloned`): `COLLAPSE_CHECK=all` checks built-in voices
+too, and `COLLAPSE_RETRIES=0` turns it off.
+
+**Calibration.** 150 sentences per language from [Tatoeba](https://tatoeba.org) (1 to 60 words,
+and 10 paragraphs of 4 sentences), spoken by `alba` and `george` in English, `estelle` and
+`charles` in French, `swh`, `swh_2` and six voices cloned from French recordings in Swahili: 1,800
+generations, transcribed with [MMS](https://huggingface.co/facebook/mms-1b-all) (`eng`, `fra`,
+`swh`). Normal speech (a character error rate under 20%) has 0.030–0.13 s of speech per letter in
+all three languages, so one set of limits serves every model. Over the 1,363 normal one-chunk
+generations (272 English, 249 French, 842 Swahili), none fails the check. Over the 1,040 chunks
+of the built-in voices, one does: the last chunk of a paragraph by `swh_2`, which is garbled.
+With `COLLAPSE_CHECK=all`, another 264 chunks of built-in voices passed it, none regenerated.
+Of the one-chunk generations heard as collapsed (an error rate of 50% or more) with the cloned
+voices, the check catches 36 of 81: silence, cut-short speech and babbling. The others say wrong
+words in about the right time, which no duration check can tell.
+
+**Swahili with voices cloned from French recordings.** Three
+[LibriVox](https://librivox.org) recordings (public domain): 20 s of two readers, and the second
+one 18 dB quieter between 1.5 s and 1 s of silence, as a phone records it. Character error rate
+over the same 150 sentences, with the built-in `swh` and `swh_2` at 2.1% and 2.2%:
+
+| Clone from | 0.1.3 | Prepared recording | Retries only | 0.1.4 (both) |
+|---|---|---|---|---|
+| Reader 1 | 18.3% | 4.2% | 15.8% | 4.2% |
+| Reader 2 | 28.6% | 6.4% | 19.4% | 5.2% |
+| Reader 2, quiet | 57.3% | 8.3% | 55.2% | 6.8% |
+
+With 0.1.4, 4 of the 564 chunks of the three voices failed the check, and their second attempt
+passed. With the recordings unprepared, 43 failed, 32 passed on a retry and 11 failed three
+times.
+
+</details>
+
 ## Text normalization
 
 Pocket TTS reads text as written, so "1965", "12h30" or "2,5 %" come out badly or not at all.
@@ -390,6 +444,8 @@ Each language has table tests in `crates/tts-normalize/tests/tables/`.
 | `LOG_LEVEL` | `info` | `error`, `warn`, `info`, `debug` |
 | `SEED` | random | Fixed noise seed for every request |
 | `TEXT_NORMALIZATION` | `true` | Write numbers, dates, amounts and abbreviations out as words before speaking (see [Text normalization](#text-normalization)) |
+| `COLLAPSE_CHECK` | `cloned` | Which voices' generations are checked for collapse: `cloned` or `all` (see [Collapsed generations](#collapsed-generations)) |
+| `COLLAPSE_RETRIES` | `2` | How many times a collapsed chunk is generated again (`0` turns the check off) |
 
 `THREADS` and `MAX_CONCURRENCY` are accepted as older names of `THREADS_PER_REQUEST` and
 `MAX_PARALLEL`.

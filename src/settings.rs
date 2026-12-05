@@ -20,6 +20,15 @@ pub enum Cors {
     Origins(Vec<String>),
 }
 
+/// Which generations the collapse check guards: each chunk of theirs is generated whole and
+/// checked before it is sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CollapseCheck {
+    /// Cloned voices, where collapses happen.
+    Cloned,
+    All,
+}
+
 #[derive(Debug, Clone)]
 pub struct Settings {
     pub host: IpAddr,
@@ -62,6 +71,10 @@ pub struct Settings {
     pub preload: bool,
     pub web_ui: bool,
     pub text_normalization: bool,
+    pub collapse_check: CollapseCheck,
+    /// How many times a chunk that fails the collapse check is generated again; 0 turns the
+    /// check off.
+    pub collapse_retries: usize,
     pub voice_cloning: bool,
     pub require_voice_consent: bool,
     pub max_upload_bytes: usize,
@@ -209,6 +222,15 @@ impl Settings {
             preload: flag(get("PRELOAD"), "PRELOAD", true)?,
             web_ui: flag(get("WEB_UI"), "WEB_UI", true)?,
             text_normalization: flag(get("TEXT_NORMALIZATION"), "TEXT_NORMALIZATION", true)?,
+            collapse_check: match get("COLLAPSE_CHECK")
+                .map(str::to_ascii_lowercase)
+                .as_deref()
+            {
+                None | Some("cloned") => CollapseCheck::Cloned,
+                Some("all") => CollapseCheck::All,
+                Some(v) => bail!("COLLAPSE_CHECK must be cloned or all, got `{v}`"),
+            },
+            collapse_retries: number(get("COLLAPSE_RETRIES"), "COLLAPSE_RETRIES", 2)?,
             voice_cloning: flag(get("VOICE_CLONING"), "VOICE_CLONING", true)?,
             require_voice_consent: flag(
                 get("REQUIRE_VOICE_CONSENT"),
@@ -305,6 +327,8 @@ mod tests {
         assert!(s.preload && s.web_ui && s.voice_cloning);
         assert!(!s.list_model_aliases);
         assert_eq!(s.quantize, FAST_INT8);
+        assert_eq!(s.collapse_retries, 2);
+        assert_eq!(s.collapse_check, CollapseCheck::Cloned);
     }
 
     #[test]
@@ -336,6 +360,8 @@ mod tests {
             ("SEED", "7"),
             ("MAX_UPLOAD_MB", "5"),
             ("LIST_MODEL_ALIASES", "true"),
+            ("COLLAPSE_RETRIES", "0"),
+            ("COLLAPSE_CHECK", "All"),
         ])
         .unwrap();
         assert_eq!(s.port, 9000);
@@ -365,6 +391,8 @@ mod tests {
         assert_eq!(s.seed, Some(7));
         assert_eq!(s.max_upload_bytes, 5 * 1024 * 1024);
         assert!(s.list_model_aliases);
+        assert_eq!(s.collapse_retries, 0);
+        assert_eq!(s.collapse_check, CollapseCheck::All);
     }
 
     #[test]
@@ -383,6 +411,8 @@ mod tests {
         assert!(parse(&[("HOST", "not-an-ip")]).is_err());
         assert!(parse(&[("VOICE_ALIASES", "alloy")]).is_err());
         assert!(parse(&[("LOG_LEVEL", "loud")]).is_err());
+        assert!(parse(&[("COLLAPSE_RETRIES", "-1")]).is_err());
+        assert!(parse(&[("COLLAPSE_CHECK", "some")]).is_err());
     }
 
     #[test]

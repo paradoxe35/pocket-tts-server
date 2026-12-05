@@ -2,6 +2,7 @@
 //! xn-ptts: loading a config's weights, conditioning on a voice, and generating audio chunk by
 //! chunk while a second thread decodes it.
 
+use crate::collapse::Guard;
 use crate::engine::config::{Config, FlowType, Origin};
 use crate::engine::defaults;
 use crate::engine::rng::NoiseRng;
@@ -391,7 +392,9 @@ impl<Q: CpuBackend> TtsModel<Q> {
 
     /// Port of `generate_audio_stream`: splits the text into chunks and generates them one after
     /// the other from the voice state, calling `on_chunk` with the audio as it is decoded.
-    /// Setting `stop` ends the generation early.
+    /// Setting `stop` ends the generation early. With a `guard`, each chunk is checked once
+    /// generated, generated again while it fails the check (up to `guard.retries` times), and
+    /// sent whole: the best of its attempts.
     #[allow(clippy::too_many_arguments)]
     pub fn generate_audio_stream(
         &self,
@@ -400,6 +403,7 @@ impl<Q: CpuBackend> TtsModel<Q> {
         max_tokens: usize,
         frames_after_eos: Option<usize>,
         seed: u64,
+        guard: Option<&Guard>,
         stop: &AtomicBool,
         on_chunk: &mut (dyn FnMut(&[f32]) -> Result<()> + Send),
     ) -> Result<()> {
@@ -418,11 +422,33 @@ impl<Q: CpuBackend> TtsModel<Q> {
             }
             let (text, frames_after_eos_guess) = prepare_text_prompt(&chunk, &self.text_options)?;
             let frames = frames_after_eos.unwrap_or(frames_after_eos_guess + 2);
-            self.generate_short_text(voice, &text, frames, &mut rng, stop, on_chunk)?;
+            let Some(guard) = guard else {
+                self.generate_short_text(voice, &text, frames, &mut rng, stop, on_chunk)?;
+                continue;
+            };
+            let generate = || -> Result<(Vec<f32>, bool)> {
+                let mut audio = Vec::new();
+                let ended = self.generate_short_text(
+                    voice,
+                    &text,
+                    frames,
+                    &mut rng,
+                    stop,
+                    &mut |pcm: &[f32]| {
+                        audio.extend_from_slice(pcm);
+                        Ok(())
+                    },
+                )?;
+                Ok((audio, ended))
+            };
+            if let Some(audio) = guard.best_of(&text, self.sample_rate(), stop, generate)? {
+                on_chunk(&audio)?;
+            }
         }
         Ok(())
     }
 
+    /// Returns whether the model ended the speech itself, before the length limit.
     fn generate_short_text(
         &self,
         voice: &VoiceState<Q>,
@@ -431,7 +457,7 @@ impl<Q: CpuBackend> TtsModel<Q> {
         rng: &mut NoiseRng,
         stop: &AtomicBool,
         on_chunk: &mut (dyn FnMut(&[f32]) -> Result<()> + Send),
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let tokens = self.tokenizer.encode(text)?;
         let max_gen_len = self.estimate_max_gen_len(tokens.len());
         let seq_budget = voice.len() + tokens.len() + max_gen_len;
@@ -467,7 +493,7 @@ impl<Q: CpuBackend> TtsModel<Q> {
                 .unwrap_or_else(|_| Err(anyhow::anyhow!("the decoder panicked")));
             (generated, decoded)
         });
-        generated?;
+        let ended = generated?;
         let total_samples = decoded?;
 
         let audio_ms = total_samples * 1000 / sample_rate;
@@ -476,9 +502,10 @@ impl<Q: CpuBackend> TtsModel<Q> {
             "Generated: {audio_ms} ms of audio in {generation_ms} ms so {:.2}x faster than real-time",
             audio_ms as f64 / generation_ms as f64
         );
-        Ok(())
+        Ok(ended)
     }
 
+    /// Returns whether the model signalled the end of speech.
     fn autoregressive_generation(
         &self,
         state: &mut TTSState<Q>,
@@ -487,7 +514,7 @@ impl<Q: CpuBackend> TtsModel<Q> {
         rng: &mut NoiseRng,
         latent_tx: &std::sync::mpsc::Sender<Option<Tensor<Q::T, Q::B>>>,
         stop: &AtomicBool,
-    ) -> Result<()> {
+    ) -> Result<bool> {
         let mut previous: Option<Tensor<Q::T, Q::B>> = None;
         let mut eos_step = None;
         let mut step_times = Vec::new();
@@ -530,7 +557,7 @@ impl<Q: CpuBackend> TtsModel<Q> {
             let mean = step_times.iter().sum::<u128>() / step_times.len() as u128;
             log::debug!("Average generation step time: {mean} ms");
         }
-        Ok(())
+        Ok(eos_step.is_some())
     }
 
     /// Decodes the latents as they come, as many as are queued in one call, and hands the audio

@@ -3,8 +3,9 @@
 
 use super::{ApiError, ApiResult, SharedApp};
 use crate::encode::{self, Format};
+use crate::settings::CollapseCheck;
 use crate::stretch::Stretcher;
-use crate::tts::bad_request;
+use crate::tts::{VoiceSource, bad_request};
 use axum::body::{Body, Bytes};
 use axum::extract::State;
 use axum::http::header;
@@ -160,6 +161,7 @@ pub async fn create(State(app): State<SharedApp>, body: Bytes) -> ApiResult {
     let normalize = request
         .text_normalization
         .unwrap_or(app.tts.settings.text_normalization);
+    let guarded = collapse_check_applies(&app.tts.settings, &voice.source);
 
     let content_type = match valid.stream {
         StreamFormat::Audio => valid.format.content_type(),
@@ -277,7 +279,12 @@ pub async fn create(State(app): State<SharedApp>, body: Bytes) -> ApiResult {
                 }
                 Ok(())
             };
-            network.generate(&state, &text, seed, &stop, &mut on_chunk)
+            let guard = guarded.then(|| crate::collapse::Guard {
+                retries: app.tts.settings.collapse_retries,
+                limits: crate::collapse::LIMITS,
+                stats: &app.tts.metrics.collapse,
+            });
+            network.generate(&state, &text, seed, guard.as_ref(), &stop, &mut on_chunk)
         };
         let tail = stretcher.finish();
         let mut end = encoder.push(&tail).unwrap_or_default();
@@ -348,6 +355,15 @@ pub async fn create(State(app): State<SharedApp>, body: Bytes) -> ApiResult {
         Ok::<Bytes, std::convert::Infallible>,
     ));
     Ok(audio_response(content_type, body))
+}
+
+/// Whether the chunks of a generation are checked for collapse, and generated again if needed.
+fn collapse_check_applies(settings: &crate::settings::Settings, voice: &VoiceSource) -> bool {
+    settings.collapse_retries > 0
+        && match settings.collapse_check {
+            CollapseCheck::All => true,
+            CollapseCheck::Cloned => matches!(voice, VoiceSource::Custom(_)),
+        }
 }
 
 fn audio_response(content_type: &'static str, body: Body) -> axum::response::Response {
@@ -463,6 +479,33 @@ mod tests {
         assert!(parse_request(b"{").is_err());
         assert!(parse_request(b"").is_err());
         assert!(parse_request(br#"{"input": 5}"#).is_err());
+    }
+
+    #[test]
+    fn the_collapse_check_guards_cloned_voices_by_default() {
+        let settings = |vars: &[(&str, &str)]| {
+            crate::settings::Settings::from_vars(
+                vars.iter().map(|(k, v)| (k.to_string(), v.to_string())),
+                crate::resources::Resources {
+                    cpus: 4.0,
+                    cpu_quota: false,
+                    logical_cpus: 4,
+                    physical_cores: 4,
+                    memory_mb: 8000,
+                    simd: "avx2",
+                },
+            )
+            .unwrap()
+        };
+        let cloned = VoiceSource::Custom("voice_1".into());
+        let builtin = VoiceSource::Builtin("alba".into());
+        let default = settings(&[]);
+        assert!(collapse_check_applies(&default, &cloned));
+        assert!(!collapse_check_applies(&default, &builtin));
+        let all = settings(&[("COLLAPSE_CHECK", "all")]);
+        assert!(collapse_check_applies(&all, &cloned) && collapse_check_applies(&all, &builtin));
+        let off = settings(&[("COLLAPSE_CHECK", "all"), ("COLLAPSE_RETRIES", "0")]);
+        assert!(!collapse_check_applies(&off, &cloned) && !collapse_check_applies(&off, &builtin));
     }
 
     #[test]
