@@ -68,14 +68,15 @@ fn builtin_objects(app: &SharedApp, model: Option<&catalog::ModelSpec>) -> Vec<V
             continue;
         }
         let code = spec.g2p.as_deref().unwrap_or_default();
-        for (id, name, _) in catalog::africa_voices(code) {
+        for voice in catalog::africa_voices(code) {
             out.push(json!({
-                "id": id,
+                "id": voice.id,
                 "object": "audio.voice",
-                "name": name,
+                "name": voice.name,
                 "created_at": 0,
                 "type": "builtin",
                 "language": spec.language,
+                "gender": voice.gender,
                 "license": "CC-BY-NC-4.0",
                 "models": [spec.id],
             }));

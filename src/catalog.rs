@@ -291,101 +291,103 @@ pub fn is_openai_model(name: &str) -> bool {
         .any(|m| m.eq_ignore_ascii_case(name.trim()))
 }
 
-/// The Africa TTS model's languages, by ISO 639-3 code, sorted by name, and whether a second
-/// voice (Bible readings, `voices/jw/`) exists for it.
-pub const AFRICA_LANGUAGES: &[(&str, &str, bool)] = &[
-    ("aha", "Ahanta", false),
-    ("ajg", "Aja", false),
-    ("amh", "Amharic", true),
-    ("bci", "Baoule", false),
-    ("bas", "Bassa (Cameroon)", false),
-    ("bsq", "Bassa (Liberia)", false),
-    ("pov", "Bissau Guinean Creole", false),
-    ("bum", "Boulou", false),
-    ("tso", "Changana (Mozambique)", true),
-    ("toi", "Chitonga", false),
-    ("tog", "Chitonga (Malawi)", false),
-    ("tum", "Chitumbuka", false),
-    ("yao", "Chiyao", false),
-    ("cjk", "Chokwe", false),
-    ("cce", "Chopi", false),
-    ("bem", "Cibemba", false),
-    ("nya", "Cinyanja", true),
-    ("dga", "Dagaare", false),
-    ("naq", "Damara", false),
-    ("ada", "Dangme", false),
-    ("din", "Dinka", false),
-    ("dua", "Douala", false),
-    ("bin", "Edo", false),
-    ("ewe", "Ewe", false),
-    ("ewo", "Ewondo", false),
-    ("fat", "Fante", false),
-    ("fon", "Fon", false),
-    ("gur", "Frafra", false),
-    ("gaa", "Ga", false),
-    ("toh", "Gitonga", false),
-    ("guw", "Gun", false),
-    ("gxx", "Guéré", false),
-    ("hau", "Hausa", true),
-    ("her", "Herero", false),
-    ("ibo", "Igbo", true),
-    ("iso", "Isoko", false),
-    ("dyu", "Jula", false),
-    ("kbp", "Kabiye", false),
-    ("kea", "Kabuverdianu", false),
-    ("kab", "Kabyle", false),
-    ("kam", "Kamba", false),
-    ("kik", "Kikuyu", false),
-    ("lub", "Kiluba", false),
-    ("kmb", "Kimbundu", false),
-    ("nnb", "Kinande", false),
-    ("kin", "Kinyarwanda", true),
-    ("run", "Kirundi", true),
-    ("kss", "Kisi", false),
-    ("sop", "Kisonge", false),
-    ("xpe", "Kpelle", false),
-    ("kri", "Krio", false),
-    ("leh", "Lenje", false),
-    ("lin", "Lingala", false),
-    ("lom", "Loma", false),
-    ("ngl", "Lomwe", false),
-    ("lug", "Luganda", false),
-    ("lun", "Lunda", false),
-    ("lue", "Luvale", false),
-    ("vmw", "Macua", false),
-    ("mgh", "Makhuwa-Meetto", false),
-    ("mlg", "Malagasy", false),
-    ("shr", "Mashi", false),
-    ("mfe", "Mauritian Creole", false),
-    ("mer", "Meru", false),
-    ("mos", "Mooré", false),
-    ("ndo", "Ndonga", false),
-    ("nba", "Ngangela", false),
-    ("ngb", "Ngbandi (Northern)", false),
-    ("nse", "Nsenga (Mozambique)", false),
-    ("nzi", "Nzema", false),
-    ("tll", "Otetela", false),
-    ("rng", "Ronga", false),
-    ("sag", "Sango", false),
-    ("sfw", "Sehwi", false),
-    ("seh", "Sena", false),
-    ("nso", "Sepedi", true),
-    ("sna", "Shona", true),
-    ("swh", "Swahili", true),
-    ("ssw", "Swati", true),
-    ("tir", "Tigrinya", true),
-    ("tiv", "Tiv", false),
-    ("tui", "Toupouri", false),
-    ("tsc", "Tshwa", false),
-    ("twi", "Twi", true),
-    ("umb", "Umbundu", false),
-    ("urh", "Urhobo", false),
-    ("ven", "Venda", true),
-    ("wol", "Wolof", false),
-    ("xho", "Xhosa", true),
-    ("daf", "Yacouba", false),
-    ("yor", "Yoruba", true),
-    ("zul", "Zulu", true),
+/// The Africa TTS model's languages, by ISO 639-3 code, sorted by name, the gender of the
+/// language's voice, and that of its second voice (Bible readings, `voices/jw/`) when it has one.
+/// The genders come from the speaker labels of `voices/voices.json` and from each recording's
+/// pitch, formants and two speech classifiers (README, Africa TTS voices).
+pub const AFRICA_LANGUAGES: &[(&str, &str, &str, Option<&str>)] = &[
+    ("aha", "Ahanta", "male", None),
+    ("ajg", "Aja", "male", None),
+    ("amh", "Amharic", "female", Some("male")),
+    ("bci", "Baoule", "male", None),
+    ("bas", "Bassa (Cameroon)", "male", None),
+    ("bsq", "Bassa (Liberia)", "male", None),
+    ("pov", "Bissau Guinean Creole", "male", None),
+    ("bum", "Boulou", "male", None),
+    ("tso", "Changana (Mozambique)", "female", Some("male")),
+    ("toi", "Chitonga", "male", None),
+    ("tog", "Chitonga (Malawi)", "male", None),
+    ("tum", "Chitumbuka", "male", None),
+    ("yao", "Chiyao", "male", None),
+    ("cjk", "Chokwe", "male", None),
+    ("cce", "Chopi", "male", None),
+    ("bem", "Cibemba", "male", None),
+    ("nya", "Cinyanja", "female", Some("male")),
+    ("dga", "Dagaare", "male", None),
+    ("naq", "Damara", "male", None),
+    ("ada", "Dangme", "male", None),
+    ("din", "Dinka", "male", None),
+    ("dua", "Douala", "male", None),
+    ("bin", "Edo", "male", None),
+    ("ewe", "Ewe", "male", None),
+    ("ewo", "Ewondo", "male", None),
+    ("fat", "Fante", "male", None),
+    ("fon", "Fon", "male", None),
+    ("gur", "Frafra", "male", None),
+    ("gaa", "Ga", "male", None),
+    ("toh", "Gitonga", "male", None),
+    ("guw", "Gun", "male", None),
+    ("gxx", "Guéré", "male", None),
+    ("hau", "Hausa", "female", Some("male")),
+    ("her", "Herero", "male", None),
+    ("ibo", "Igbo", "female", Some("male")),
+    ("iso", "Isoko", "male", None),
+    ("dyu", "Jula", "male", None),
+    ("kbp", "Kabiye", "male", None),
+    ("kea", "Kabuverdianu", "female", None),
+    ("kab", "Kabyle", "male", None),
+    ("kam", "Kamba", "male", None),
+    ("kik", "Kikuyu", "male", None),
+    ("lub", "Kiluba", "male", None),
+    ("kmb", "Kimbundu", "male", None),
+    ("nnb", "Kinande", "male", None),
+    ("kin", "Kinyarwanda", "female", Some("male")),
+    ("run", "Kirundi", "female", Some("male")),
+    ("kss", "Kisi", "male", None),
+    ("sop", "Kisonge", "male", None),
+    ("xpe", "Kpelle", "male", None),
+    ("kri", "Krio", "male", None),
+    ("leh", "Lenje", "male", None),
+    ("lin", "Lingala", "male", None),
+    ("lom", "Loma", "male", None),
+    ("ngl", "Lomwe", "male", None),
+    ("lug", "Luganda", "male", None),
+    ("lun", "Lunda", "male", None),
+    ("lue", "Luvale", "male", None),
+    ("vmw", "Macua", "male", None),
+    ("mgh", "Makhuwa-Meetto", "male", None),
+    ("mlg", "Malagasy", "male", None),
+    ("shr", "Mashi", "male", None),
+    ("mfe", "Mauritian Creole", "male", None),
+    ("mer", "Meru", "male", None),
+    ("mos", "Mooré", "male", None),
+    ("ndo", "Ndonga", "male", None),
+    ("nba", "Ngangela", "male", None),
+    ("ngb", "Ngbandi (Northern)", "male", None),
+    ("nse", "Nsenga (Mozambique)", "male", None),
+    ("nzi", "Nzema", "male", None),
+    ("tll", "Otetela", "male", None),
+    ("rng", "Ronga", "male", None),
+    ("sag", "Sango", "male", None),
+    ("sfw", "Sehwi", "male", None),
+    ("seh", "Sena", "male", None),
+    ("nso", "Sepedi", "female", Some("male")),
+    ("sna", "Shona", "female", Some("male")),
+    ("swh", "Swahili", "female", Some("male")),
+    ("ssw", "Swati", "male", Some("male")),
+    ("tir", "Tigrinya", "female", Some("female")),
+    ("tiv", "Tiv", "male", None),
+    ("tui", "Toupouri", "male", None),
+    ("tsc", "Tshwa", "male", None),
+    ("twi", "Twi", "female", Some("male")),
+    ("umb", "Umbundu", "male", None),
+    ("urh", "Urhobo", "male", None),
+    ("ven", "Venda", "female", Some("male")),
+    ("wol", "Wolof", "male", None),
+    ("xho", "Xhosa", "female", Some("male")),
+    ("daf", "Yacouba", "male", None),
+    ("yor", "Yoruba", "female", Some("male")),
+    ("zul", "Zulu", "female", Some("male")),
 ];
 
 /// ISO 639-1 codes of the African languages that have one.
@@ -453,7 +455,7 @@ pub fn expand_model(entry: &str, configs: &[&str]) -> Option<Vec<ModelSpec>> {
         return Some(
             AFRICA_LANGUAGES
                 .iter()
-                .map(|(code, _, _)| africa_spec(code))
+                .map(|(code, ..)| africa_spec(code))
                 .collect(),
         );
     }
@@ -483,8 +485,8 @@ pub fn resolve_model(name: &str, configs: &[&str]) -> Option<ModelSpec> {
 fn africa_code(name: &str) -> Option<&'static str> {
     AFRICA_LANGUAGES
         .iter()
-        .find(|(code, lang, _)| *code == name || lang.eq_ignore_ascii_case(name))
-        .map(|(code, _, _)| *code)
+        .find(|(code, lang, ..)| *code == name || lang.eq_ignore_ascii_case(name))
+        .map(|(code, ..)| *code)
         .or_else(|| {
             AFRICA_ISO1
                 .iter()
@@ -508,10 +510,7 @@ fn kyutai_spec(config: &str) -> ModelSpec {
 }
 
 fn africa_spec(code: &str) -> ModelSpec {
-    let (code, name, _) = AFRICA_LANGUAGES
-        .iter()
-        .find(|(c, _, _)| *c == code)
-        .unwrap();
+    let (code, name, ..) = AFRICA_LANGUAGES.iter().find(|(c, ..)| *c == code).unwrap();
     let language = AFRICA_ISO1
         .iter()
         .find(|(_, c)| c == code)
@@ -537,22 +536,34 @@ pub fn native_voice(spec: &ModelSpec) -> String {
     }
 }
 
+/// A built-in voice of an Africa TTS language.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AfricaVoice {
+    pub id: String,
+    pub name: String,
+    pub gender: &'static str,
+    pub source: String,
+}
+
 /// The built-in voices of an Africa TTS language: its own, and a second one for some.
-pub fn africa_voices(code: &str) -> Vec<(String, String, String)> {
-    let Some((code, name, second)) = AFRICA_LANGUAGES.iter().find(|(c, _, _)| *c == code) else {
+pub fn africa_voices(code: &str) -> Vec<AfricaVoice> {
+    let Some((code, name, gender, second)) = AFRICA_LANGUAGES.iter().find(|(c, ..)| *c == code)
+    else {
         return Vec::new();
     };
-    let mut voices = vec![(
-        code.to_string(),
-        name.to_string(),
-        africa_voice_source(code, false),
-    )];
-    if *second {
-        voices.push((
-            format!("{code}_2"),
-            format!("{name} 2"),
-            africa_voice_source(code, true),
-        ));
+    let mut voices = vec![AfricaVoice {
+        id: code.to_string(),
+        name: name.to_string(),
+        gender,
+        source: africa_voice_source(code, false),
+    }];
+    if let Some(gender) = second {
+        voices.push(AfricaVoice {
+            id: format!("{code}_2"),
+            name: format!("{name} 2"),
+            gender,
+            source: africa_voice_source(code, true),
+        });
     }
     voices
 }
@@ -626,5 +637,41 @@ mod tests {
         }
         assert_eq!(africa_voices("swh").len(), 2);
         assert_eq!(africa_voices("ada").len(), 1);
+        assert_eq!(
+            AFRICA_LANGUAGES
+                .iter()
+                .filter(|(.., second)| second.is_some())
+                .count(),
+            17
+        );
+        for (code, ..) in AFRICA_LANGUAGES {
+            for voice in africa_voices(code) {
+                assert!(["female", "male"].contains(&voice.gender), "{}", voice.id);
+            }
+        }
+    }
+
+    #[test]
+    fn africa_voices_have_their_speakers_gender() {
+        let gender = |id: &str| {
+            let code = id.trim_end_matches("_2");
+            africa_voices(code)
+                .into_iter()
+                .find(|v| v.id == id)
+                .unwrap()
+                .gender
+        };
+        assert_eq!(gender("swh"), "female");
+        assert_eq!(gender("swh_2"), "male");
+        assert_eq!(gender("tir_2"), "female");
+        assert_eq!(gender("ssw"), "male");
+        assert_eq!(gender("kea"), "female");
+        assert_eq!(gender("lin"), "male");
+        let female = AFRICA_LANGUAGES
+            .iter()
+            .flat_map(|(code, ..)| africa_voices(code))
+            .filter(|v| v.gender == "female")
+            .count();
+        assert_eq!(female, 18);
     }
 }

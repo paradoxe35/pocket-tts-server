@@ -124,6 +124,20 @@ do. It is not in the default list because its licence forbids commercial use; en
 `MODELS=english,…,africa` (all 92 languages share one 440 MB model) or `MODELS=africa-swh`.
 `GET /v1/models` lists every enabled language, and `GET /v1/audio/voices?model=…` its voices.
 
+**The gender of the Africa TTS voices** (`"gender"` in the voice object) is that of the speaker
+of each voice's prompt recording. 17 language voices come from the `africa-female-speech-v2`
+dataset and are labelled `female` in AfriSpeech's `voices/voices.json`; the 75 others and the
+17 second voices (`_2`, Bible readings) have no label. So each of the 109 recordings was also
+measured: median pitch (Praat and YIN), formant spacing, and two speech classifiers
+(`audeering/wav2vec2-large-robust-24-ft-age-gender` and a wav2vec2 gender classifier). 18
+voices are female: the 16 labelled ones whose recording agrees (median pitch 184–244 Hz), `kea`
+(160 Hz, both classifiers above 0.97 female) and `tir_2` (178 Hz, from the same female
+dataset). The 91 others are male: the audEERING classifier gives each at least 0.83 male and
+the other one agrees on all but `ada` (144 Hz, short formant spacing); their median pitch is
+81–176 Hz, except `kab` (193 Hz, 0.999 male for both). `swh_2` is male (118 Hz). One label
+disagrees with its recording: `ssw` is labelled `female`, but its prompt is a man's voice
+(106 Hz, 0.999 male for both classifiers), so it is listed as `male`.
+
 </details>
 
 ## Model aliases

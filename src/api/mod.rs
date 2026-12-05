@@ -492,6 +492,25 @@ mod tests {
             .map(|v| v["id"].as_str().unwrap())
             .collect();
         assert_eq!(ids, ["swh", "swh_2"]);
+        let genders: Vec<&str> = swahili["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v["gender"].as_str().unwrap())
+            .collect();
+        assert_eq!(genders, ["female", "male"]);
+        assert!(
+            all["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|v| v["gender"].is_string())
+        );
+        let (_, swh_2) = call(&router, "GET", "/v1/audio/voices/swh_2", None, "").await;
+        assert_eq!(
+            (swh_2["name"].as_str(), swh_2["gender"].as_str()),
+            (Some("Swahili 2"), Some("male"))
+        );
         assert_eq!(swahili["default_voice"], "swh");
         let (status, voice) = call(&router, "GET", "/v1/audio/voices/estelle", None, "").await;
         assert_eq!(

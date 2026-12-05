@@ -601,7 +601,7 @@ impl Tts {
             match &spec.g2p {
                 Some(code) => {
                     sources.push(catalog::africa_g2p_source(code));
-                    sources.extend(catalog::africa_voices(code).into_iter().map(|(_, _, s)| s));
+                    sources.extend(catalog::africa_voices(code).into_iter().map(|v| v.source));
                 }
                 None => {
                     for voice in catalog::BUILTIN_VOICES {
@@ -791,8 +791,8 @@ fn builtin_source(spec: &ModelSpec, name: &str) -> Option<String> {
         let code = lower.trim_end_matches("_2");
         return catalog::africa_voices(code)
             .into_iter()
-            .find(|(id, _, _)| *id == lower)
-            .map(|(_, _, source)| source);
+            .find(|v| v.id == lower)
+            .map(|v| v.source);
     }
     catalog::BUILTIN_VOICES
         .iter()
