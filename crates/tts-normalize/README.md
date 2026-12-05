@@ -31,7 +31,7 @@ any other language comes back as written.
 
 ```toml
 [dependencies]
-tts-normalize = { git = "https://github.com/paradoxe35/pocket-tts-server", tag = "v0.1.3" }
+tts-normalize = { git = "https://github.com/paradoxe35/pocket-tts-server", tag = "v0.1.4" }
 ```
 
 ```rust
@@ -54,7 +54,7 @@ Each release has `tts-normalize-wasm-<version>.tar.gz` (and its `.sha256`), with
 - `package.json` and `VERSION`.
 
 ```js
-import { init } from "./tts-normalize-wasm-0.1.3/tts_normalize.js";
+import { init } from "./tts-normalize-wasm-0.1.4/tts_normalize.js";
 
 const normalizer = await init(); // the .wasm next to the loader
 normalizer.normalize("Le 1er mai 2024.", "fr"); // "Le premier mai deux mille vingt-quatre."
