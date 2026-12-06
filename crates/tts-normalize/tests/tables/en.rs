@@ -570,7 +570,7 @@ fn sentence_ends_and_times_in_capitals() {
             ("SEE YOU IN MARCH.", "See you in march."),
         ],
     );
-    unchanged("en", &["Status: OK. ETA: ASAP.", "Done. NO WAY. Really."]);
+    unchanged("en", &["Status: OK. ETA: ASAP."]);
 }
 
 #[test]
@@ -719,13 +719,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
         ],
     );
-    unchanged(
-        "en",
-        &[
-            "We met the FBI, CIA AND NSA yesterday.",
-            "Done. I AM HERE. Really.",
-        ],
-    );
+    unchanged("en", &["We met the FBI, CIA AND NSA yesterday."]);
 }
 
 #[test]
@@ -887,6 +881,35 @@ fn abbreviated_books_before_a_reference_in_capitals() {
                 "Call the FBI. 3:15 is the deadline.",
                 "Call the FBI. three fifteen is the deadline.",
             ),
+        ],
+    );
+}
+
+#[test]
+fn short_sentences_of_common_words_in_capitals() {
+    check(
+        "en",
+        &[
+            ("Done. I AM HERE. Really.", "Done. I am here. Really."),
+            ("Done. NO WAY. Really.", "Done. No way. Really."),
+            (
+                "He asked me. WHY? Nobody knew.",
+                "He asked me. Why? Nobody knew.",
+            ),
+            (
+                "THEN WHY DIDN'T THEY KEEP IT THAT WAY? He asked.",
+                "Then why didn't they keep it that way? He asked.",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "Status: OK. ETA: ASAP.",
+            "NATO meets EU.",
+            "They came back. US. Nobody else.",
+            "It broke. IBM PC. It works now.",
+            "They met. FBI, CIA AND NSA. Then they left.",
         ],
     );
 }

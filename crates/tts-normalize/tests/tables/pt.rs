@@ -552,3 +552,14 @@ fn abbreviated_books_before_a_reference_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn short_sentences_of_common_words_in_capitals() {
+    check(
+        "pt",
+        &[
+            ("Há um Deus. EU SEI.", "Há um Deus. Eu sei."),
+            ("Ele perguntou. NÃO. Nunca.", "Ele perguntou. Não. Nunca."),
+        ],
+    );
+}

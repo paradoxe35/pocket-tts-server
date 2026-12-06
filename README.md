@@ -441,19 +441,20 @@ capitals with one of three letters or fewer, that one stays as written when it i
 ("IBM RESEARCH" is "IBM Research"; a listed acronym next to a long word is read as a word, "IT
 DEPARTMENT" is "it department", as "SA PROPRE" is "sa propre"), and so do two short words that are
 not both common words ("IBM PC"); a list of common and long words is a clause ("BEIDES, HERR UND
-CHRISTUS" is "beides, Herr und christus"); a word in capitals in a sentence of its own stays as
+CHRISTUS" is "beides, Herr und christus"); a word in capitals that is the whole text stays as
 written ("NON.", "WHY?"), and so does a hyphenated one ("LUI-MÊME"); a short sentence in capitals
 with an acronym that cannot be read as a word stays as written ("THE FBI IS HERE."); a name before a
 Roman numeral is capitalized even when it is a noun ("LA PAGE XII" is "La Page XII"); a month away
 from a number is lowercased in a sentence in capitals ("SEE YOU IN MARCH." is "See you in march.");
-a short sentence in capitals next to normal text stays as written ("Status: OK. ETA: ASAP."); and in
-a sentence in capitals, a Roman numeral with an ordinal suffix before a word is read as one ("LA VE
-RÉPUBLIQUE"), so a word written alike is too ("SON IRE ÉTAIT" is "son première"), unless it reads as
-a word ("EEN VIDE BOVEN" is "een vide boven", and so is a rare "DE VIDE KLAS"); it needs a short
-word before it, so a name written alike is read as a number only there ("XIE JINPING" and "LE
-PRÉSIDENT XIE" stay names, "LA FILLE DE XIE JINPING" is "de onzième jinping"), and a word after a
-title is capitalized as a name, so a numeral-like one is read as a number ("MME VE ROUSSEAU" is
-"Madame cinquième Rousseau").
+a short sentence in capitals next to normal text stays as written ("Status: OK. ETA: ASAP."), unless
+its words are all common words and not one or two listed acronyms ("Há um Deus. EU SEI." is "Há um
+Deus. Eu sei.", "US." stays); and in a sentence in capitals, a Roman numeral with an ordinal suffix
+before a word is read as one ("LA VE RÉPUBLIQUE"), so a word written alike is too ("SON IRE ÉTAIT"
+is "son première"), unless it reads as a word ("EEN VIDE BOVEN" is "een vide boven", and so is a
+rare "DE VIDE KLAS"); it needs a short word before it, so a name written alike is read as a number
+only there ("XIE JINPING" and "LE PRÉSIDENT XIE" stay names, "LA FILLE DE XIE JINPING" is "de
+onzième jinping"), and a word after a title is capitalized as a name, so a numeral-like one is read
+as a number ("MME VE ROUSSEAU" is "Madame cinquième Rousseau").
 
 **Sources.** Number words come from [`n2words`](https://crates.io/crates/n2words) where they are
 right, and are spelled by the normalizer where they are not: Swahili after

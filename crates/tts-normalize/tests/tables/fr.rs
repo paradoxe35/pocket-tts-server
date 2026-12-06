@@ -1116,3 +1116,18 @@ fn abbreviated_books_before_a_reference_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn short_sentences_of_common_words_in_capitals() {
+    check(
+        "fr",
+        &[
+            ("Il a demandé. NON. Jamais.", "Il a demandé. Non. Jamais."),
+            (
+                "Qui l'a fait ? LUI ! Bien sûr.",
+                "Qui l'a fait ? Lui ! Bien sûr.",
+            ),
+        ],
+    );
+    unchanged("fr", &["Il a dit. OTAN. Rien de plus."]);
+}

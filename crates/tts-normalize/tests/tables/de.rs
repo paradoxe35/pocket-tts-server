@@ -455,7 +455,7 @@ fn sentence_ends_in_capitals() {
             ),
             (
                 "Er ist 25. ICH BIN MÜDE.",
-                "Er ist fünfundzwanzig. ICH BIN MÜDE.",
+                "Er ist fünfundzwanzig. Ich bin müde.",
             ),
             ("Z. B. HEUTE IST MONTAG.", "Zum Beispiel heute ist montag."),
             ("DIE STRAßE IST GESPERRT.", "Die straße ist gesperrt."),
@@ -612,5 +612,13 @@ fn abbreviated_books_before_a_reference_in_capitals() {
                 "Ein Bild in HD sechzehn, neun heute.",
             ),
         ],
+    );
+}
+
+#[test]
+fn short_sentences_of_common_words_in_capitals() {
+    check(
+        "de",
+        &[("Wer war es? ER! Natürlich.", "Wer war es? Er! Natürlich.")],
     );
 }

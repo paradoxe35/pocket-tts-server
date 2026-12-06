@@ -11,7 +11,9 @@
 //!   le seigneur.", "NO WAY." is "No way.". German nouns are lowercased too: nothing tells them
 //!   apart without a dictionary, and their case does not change how they are read. A sentence of
 //!   short words with one that cannot be read as a word ("IBM PC."), a list of single words
-//!   ("FBI, CIA AND NSA."), or a normal sentence with acronyms ("NATO meets EU.") is not one.
+//!   ("FBI, CIA AND NSA."), or a normal sentence with acronyms ("NATO meets EU.") is not one. Next
+//!   to normal text, a short one is one only when its words are all common words of the language
+//!   ("Há um Deus. EU SEI." is "Há um Deus. Eu sei.", but "Status: OK." and "US." stay).
 //! - In a sentence with lowercase words, a clause in capitals for emphasis is written in lowercase:
 //!   three words with a long one or none that cannot be read, or two of four letters or more or
 //!   common words ("ONE MEMBER" is "one member"), apart only by spaces, commas, apostrophes and
@@ -555,8 +557,8 @@ impl Restorer<'_> {
     /// in two thirds of the words of two letters or more ("WARNING: the road is closed" is not,
     /// "NATO meets EU." either), or no lowercase word in words apart ("NO WAY.", but not "AT&T"),
     /// none that cannot be read ("IBM PC."), not a list ("FBI, CIA AND NSA."), and not
-    /// `in_normal_text` ("Status: OK. ETA: ASAP."). Roman numerals,
-    /// abbreviations, currency codes and units do not count.
+    /// `in_normal_text` ("Status: OK. ETA: ASAP.") unless all its words are common words ("Há um
+    /// Deus. EU SEI."). Roman numerals, abbreviations, currency codes and units do not count.
     fn in_capitals(&self, first: usize, end: usize, in_normal_text: bool) -> bool {
         let (mut capitals, mut others, mut long, mut letters, mut spelled) =
             (0, 0, false, 0, false);
@@ -577,6 +579,9 @@ impl Restorer<'_> {
                 Case::Lower => others += 1,
                 _ => {}
             }
+        }
+        if others == 0 && in_normal_text && self.is_common_sentence(first, end) {
+            return true;
         }
         if capitals + letters < 2 {
             return false;
@@ -728,6 +733,18 @@ impl Restorer<'_> {
             }
             _ => false,
         }
+    }
+
+    /// Whether the words of a sentence are all common words of the language in capitals ("EU SEI.",
+    /// "NON.", "THEN WHY DIDN'T THEY KEEP IT THAT WAY?"), with no acronym among one or two ("US.",
+    /// "US IT."; but "IT IS.").
+    fn is_common_sentence(&self, first: usize, end: usize) -> bool {
+        let words: Vec<usize> = (first..end).filter(|&k| self.counts(k)).collect();
+        !words.is_empty()
+            && words
+                .iter()
+                .all(|&k| self.words[k].case == Case::Capitals && self.common(k).is_some())
+            && (words.len() > 2 || self.is_common(first, end))
     }
 
     /// Whether word `k` is a common word that is mostly an acronym alone (`Data::acronyms`).
