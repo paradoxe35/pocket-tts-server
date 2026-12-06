@@ -32,8 +32,8 @@ Or with the Linux x86_64 binary from the [latest release](https://github.com/par
 (the `-v2` archive on CPUs without AVX2):
 
 ```bash
-tar xzf pocket-tts-server-v0.1.4-x86_64-unknown-linux-gnu.tar.gz
-cd pocket-tts-server-v0.1.4-x86_64-unknown-linux-gnu
+tar xzf pocket-tts-server-v0.1.5-x86_64-unknown-linux-gnu.tar.gz
+cd pocket-tts-server-v0.1.5-x86_64-unknown-linux-gnu
 ./pocket-tts-server
 ```
 
@@ -640,7 +640,7 @@ Each release has `tts-normalize-wasm-<version>.tar.gz` and its `.sha256`: `tts_n
 workers.
 
 ```js
-import { init } from "./tts-normalize-wasm-0.1.4/tts_normalize.js";
+import { init } from "./tts-normalize-wasm-0.1.5/tts_normalize.js";
 
 const normalizer = await init();
 normalizer.normalize("Le 1er mai 2024.", "fr"); // "Le premier mai deux mille vingt-quatre."
