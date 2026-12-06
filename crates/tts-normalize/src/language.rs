@@ -124,10 +124,10 @@ pub(crate) struct Data {
     /// sentence, and the words of the shapes a short acronym has (two letters, three starting with
     /// a vowel, or four vowels) among the next 20,000; without the acronyms ("uk", "ok", "usa"),
     /// abbreviations, names and foreign words; then the frequent contractions of parts of up to
-    /// four letters ("don't", "c'è"), with a straight apostrophe that matches a curly one. One or two of them alone in capitals in a normal
-    /// sentence get this form ("ONE GOD" is "one God"). In a clause in capitals for emphasis, a
-    /// word of an acronym's shape that is not one stays as written: it may be an acronym ("US",
-    /// "UE", "ESC").
+    /// four letters ("don't", "c'è"), with a straight apostrophe that matches a curly one. One or
+    /// two of them alone in capitals in a normal sentence get this form ("ONE GOD" is "one God").
+    /// In a clause in capitals for emphasis, a word of an acronym's shape that is not one stays as
+    /// written: it may be an acronym ("US", "UE", "ESC").
     pub(crate) short_words: &'static [&'static str],
     /// Words of `short_words` that are mostly an acronym, read letter by letter, when one stands
     /// alone in capitals in a normal sentence ("the US economy", "the IT department"), lowercase.

@@ -1104,6 +1104,15 @@ fn abbreviated_books_before_a_reference_in_capitals() {
                 "Il arrive À 10:30 demain.",
                 "Il arrive À dix heures trente demain.",
             ),
+            (
+                "Lisez APOC. 22:5 ce soir.",
+                "Lisez Apoc. vingt-deux, cinq ce soir.",
+            ),
+            ("Le PSG 2:1 contre Lyon.", "Le PSG deux, un contre Lyon."),
+            (
+                "Il a pris la SNCF. 8:30 était l'heure.",
+                "Il a pris la SNCF. huit heures trente était l'heure.",
+            ),
         ],
     );
 }

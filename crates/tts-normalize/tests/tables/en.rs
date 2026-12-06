@@ -831,6 +831,11 @@ fn acronyms_and_contractions_in_capitals() {
             ("It WASN'T me.", "It wasn't me."),
             ("THEY'LL come back.", "They'll come back."),
             ("I DON’T know.", "I don’t know."),
+            ("I DON‘T know.", "I don‘t know."),
+            (
+                "He said ‘NO WAY’ loudly to them.",
+                "He said ‘no way’ loudly to them.",
+            ),
             ("IT'S here.", "It's here."),
             ("O'BRIEN won the race.", "O'Brien won the race."),
         ],
@@ -861,6 +866,26 @@ fn abbreviated_books_before_a_reference_in_capitals() {
             (
                 "The train leaves AT 10:30 today.",
                 "The train leaves at ten thirty today.",
+            ),
+            (
+                "Read GEN. 1:1 and HEB. 13:8 tonight.",
+                "Read Gen. one, one and Heb. thirteen, eight tonight.",
+            ),
+            (
+                "Read PS. 23:1 and EPH. 2:8-9 tonight.",
+                "Read Ps. twenty-three, one and Eph. two, eight to nine tonight.",
+            ),
+            (
+                "The USA 3:2 win was great.",
+                "The USA three, two win was great.",
+            ),
+            (
+                "A screen in HD 16:9 format.",
+                "A screen in HD sixteen, nine format.",
+            ),
+            (
+                "Call the FBI. 3:15 is the deadline.",
+                "Call the FBI. three fifteen is the deadline.",
             ),
         ],
     );

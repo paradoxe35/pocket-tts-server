@@ -498,3 +498,18 @@ fn phrases_of_common_and_long_words_in_capitals() {
         &[("pero NO ESTABA en ellos.", "pero no estaba en ellos.")],
     );
 }
+
+#[test]
+fn abbreviated_books_before_a_reference_in_capitals() {
+    check(
+        "es",
+        &[
+            ("Lean AP 22:18 hoy.", "Lean Ap veintidós y dieciocho hoy."),
+            ("Lean ROM. 8:3 hoy.", "Lean Rom. ocho, tres hoy."),
+            (
+                "El PSG 2:1 contra el Madrid.",
+                "El PSG dos, uno contra el Madrid.",
+            ),
+        ],
+    );
+}

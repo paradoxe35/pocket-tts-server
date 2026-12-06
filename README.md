@@ -370,10 +370,12 @@ alone that is mostly an acronym ("the US economy", "the IT department", "die TU 
 Other acronyms of four letters or fewer ("ONU", "FBI", "OTAN", "OCDE"), words without a vowel
 ("SNCF") or with a digit ("MP3"), lists of acronyms ("ADN, ARN ET VIH."), initials, links and mixed
 case ("iPhone", "PDFs") stay as written, and so do Roman numerals where they are sure to be ones
-("CHAPITRE III", "LOUIS XIV"); a word before a chapter and verse is capitalized as a book, even
-abbreviated ("ROM. 8:3" is "Rom. 8:3"). The voices, measured with Whisper, read acronyms of four
-letters better in capitals, words of five letters better in lowercase, a clause for emphasis best
-all in lowercase, and a short common word for emphasis as written (heard right 95% of the time
+("CHAPITRE III", "LOUIS XIV"); a word in capitals that starts a book name of the language, before a
+chapter and verse, is capitalized as a book, even abbreviated ("ROM. 8:3" is "Rom. 8:3", "AP 22:18"
+is "Ap 22:18" in Spanish), while other words stay as they are ("USA 3:2", "FBI. 3:15") and so does a
+common word before a time ("DE 10:30" in Spanish). The voices, measured with Whisper, read acronyms
+of four letters better in capitals, words of five letters better in lowercase, a clause for emphasis
+best all in lowercase, and a short common word for emphasis as written (heard right 95% of the time
 written normally against 67% in capitals, and 94% against 62% for words of two letters).
 
 <details>
@@ -418,38 +420,40 @@ five letters or more that reads as a word is written as one ("UNESCO" is "Unesco
 four letters or fewer that is not a common word stays in capitals ("la CÈNE"); a common word alone
 is written as one even when it is an acronym, unless the language lists it as mostly one (English
 "US", "IT", "WHO", "OR", "PA", "AD", "UPS", "MA", "SAT", French "SA" and "CE", German "TU", Italian
-"AI" and "CE", Portuguese "IA", Dutch "OM"; so "Bangor, ME" is "Bangor, me"), English contractions
-and Italian ones like "C'È" are common words too ("I DON'T know" is "I don't know"), and a common
-word that is also a Roman numeral stays in capitals (Italian "Non CI credo"); a clause in capitals
-for emphasis loses the capitals of its names too ("L'ÉTERNEL DES ARMÉES" is "l'éternel des armées")
-and of its acronyms of four letters that read as words ("NATO TROOPS" is "nato troops", which the
-voices read as well as in capitals), even one that is spelled ("ISBN NUMBER" is "isbn number"); a
-short acronym that is also a common word is lowercased in it ("THE US ARMY" is "the us army", which
-the voices still read "U.S.", and "THE IT TEAM" is "the it team"; so are "THE PA SYSTEM", the German
-"TU BERLIN" and the Portuguese "A IA GENERATIVA", which the voices read "ia" in capitals too), while
-a rare word of two letters or of three starting with a vowel stays as written, as it may be an
-acronym (the lists of common words of up to four letters are taken from the 10,000 most frequent
-words of each language on Tatoeba with the case they mostly have inside a sentence, so a German
-"ARM" is "Arm" even when it means "poor", and they match words written without their accents, "NAO"
-is "não"); only English, French, German, Spanish, Italian, Portuguese and Dutch have these lists and
-clauses for emphasis; a word in capitals joined by other signs is apart ("CTRL+ALT+DELETE" is
-"CTRL+ALT+Delete"); in a phrase of two words in capitals with one of three letters or fewer, that
-one stays as written when it is not a common word ("IBM RESEARCH" is "IBM Research"; a listed
-acronym next to a long word is read as a word, "IT DEPARTMENT" is "it department", as "SA PROPRE" is
-"sa propre"), and so do two short words that are not both common words ("IBM PC"); a list of common
-and long words is a clause ("BEIDES, HERR UND CHRISTUS" is "beides, Herr und christus"); a word in
-capitals in a sentence of its own stays as written ("NON.", "WHY?"), and so does a hyphenated one
-("LUI-MÊME"); a short sentence in capitals with an acronym that cannot be read as a word stays as
-written ("THE FBI IS HERE."); a name before a Roman numeral is capitalized even when it is a noun
-("LA PAGE XII" is "La Page XII"); a month away from a number is lowercased in a sentence in capitals
-("SEE YOU IN MARCH." is "See you in march."); a short sentence in capitals next to normal text stays
-as written ("Status: OK. ETA: ASAP."); and in a sentence in capitals, a Roman numeral with an
-ordinal suffix before a word is read as one ("LA VE RÉPUBLIQUE"), so a word written alike is too
-("SON IRE ÉTAIT" is "son première"), unless it reads as a word ("EEN VIDE BOVEN" is "een vide
-boven", and so is a rare "DE VIDE KLAS"); it needs a short word before it, so a name written alike
-is read as a number only there ("XIE JINPING" and "LE PRÉSIDENT XIE" stay names, "LA FILLE DE XIE
-JINPING" is "de onzième jinping"), and a word after a title is capitalized as a name, so a
-numeral-like one is read as a number ("MME VE ROUSSEAU" is "Madame cinquième Rousseau").
+"AI" and "CE", Portuguese "IA"; an unlisted one is written as a word, "Bangor, ME" is "Bangor, me"
+and the Dutch "het OM" is "het om"), and two listed acronyms next to each other stay as written,
+even for emphasis ("US OR them"); English contractions and Italian ones like "C'È" are common words
+too ("I DON'T know" is "I don't know"), and a common word that is also a Roman numeral stays in
+capitals (Italian "Non CI credo"); a clause in capitals for emphasis loses the capitals of its names
+too ("L'ÉTERNEL DES ARMÉES" is "l'éternel des armées") and of its acronyms of four letters that read
+as words ("NATO TROOPS" is "nato troops", which the voices read as well as in capitals), even one
+that is spelled ("ISBN NUMBER" is "isbn number"); a short acronym that is also a common word is
+lowercased in it ("THE US ARMY" is "the us army", which the voices still read "U.S.", and "THE IT
+TEAM" is "the it team"; so are "THE PA SYSTEM", the German "TU BERLIN" and the Portuguese "A IA
+GENERATIVA", which the voices read "ia" in capitals too), while a rare word of two letters or of
+three starting with a vowel stays as written, as it may be an acronym (the lists of common words of
+up to four letters are taken from the 10,000 most frequent words of each language on Tatoeba with
+the case they mostly have inside a sentence, so a German "ARM" is "Arm" even when it means "poor",
+and they match words written without their accents, "NAO" is "não"); only English, French, German,
+Spanish, Italian, Portuguese and Dutch have these lists and clauses for emphasis; a word in capitals
+joined by other signs is apart ("CTRL+ALT+DELETE" is "CTRL+ALT+Delete"); in a phrase of two words in
+capitals with one of three letters or fewer, that one stays as written when it is not a common word
+("IBM RESEARCH" is "IBM Research"; a listed acronym next to a long word is read as a word, "IT
+DEPARTMENT" is "it department", as "SA PROPRE" is "sa propre"), and so do two short words that are
+not both common words ("IBM PC"); a list of common and long words is a clause ("BEIDES, HERR UND
+CHRISTUS" is "beides, Herr und christus"); a word in capitals in a sentence of its own stays as
+written ("NON.", "WHY?"), and so does a hyphenated one ("LUI-MÊME"); a short sentence in capitals
+with an acronym that cannot be read as a word stays as written ("THE FBI IS HERE."); a name before a
+Roman numeral is capitalized even when it is a noun ("LA PAGE XII" is "La Page XII"); a month away
+from a number is lowercased in a sentence in capitals ("SEE YOU IN MARCH." is "See you in march.");
+a short sentence in capitals next to normal text stays as written ("Status: OK. ETA: ASAP."); and in
+a sentence in capitals, a Roman numeral with an ordinal suffix before a word is read as one ("LA VE
+RÉPUBLIQUE"), so a word written alike is too ("SON IRE ÉTAIT" is "son première"), unless it reads as
+a word ("EEN VIDE BOVEN" is "een vide boven", and so is a rare "DE VIDE KLAS"); it needs a short
+word before it, so a name written alike is read as a number only there ("XIE JINPING" and "LE
+PRÉSIDENT XIE" stay names, "LA FILLE DE XIE JINPING" is "de onzième jinping"), and a word after a
+title is capitalized as a name, so a numeral-like one is read as a number ("MME VE ROUSSEAU" is
+"Madame cinquième Rousseau").
 
 **Sources.** Number words come from [`n2words`](https://crates.io/crates/n2words) where they are
 right, and are spelled by the normalizer where they are not: Swahili after

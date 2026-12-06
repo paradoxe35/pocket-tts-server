@@ -490,6 +490,14 @@ fn abbreviated_books_before_a_reference_in_capitals() {
                 "Arriva ALLE 10:30 domani.",
                 "Arriva alle dieci e trenta domani.",
             ),
+            (
+                "Leggete APOC. 22:18 oggi.",
+                "Leggete Apoc. ventidue e diciotto oggi.",
+            ),
+            (
+                "Il PSG 2:1 contro la Roma.",
+                "Il PSG due, uno contro la Roma.",
+            ),
         ],
     );
 }

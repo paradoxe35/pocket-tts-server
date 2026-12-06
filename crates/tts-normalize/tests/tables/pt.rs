@@ -540,6 +540,15 @@ fn abbreviated_books_before_a_reference_in_capitals() {
                 "Ele chega ÀS 10:30 amanhã.",
                 "Ele chega às dez e trinta amanhã.",
             ),
+            ("Leia GÊN. 1:1 hoje.", "Leia Gên. um, um hoje."),
+            (
+                "O PSG 2:1 contra o Porto.",
+                "O PSG dois, um contra o Porto.",
+            ),
+            (
+                "Ligue para a TAP. 10:30 é a hora.",
+                "Ligue para a TAP. dez e trinta é a hora.",
+            ),
         ],
     );
 }

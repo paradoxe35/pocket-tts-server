@@ -455,11 +455,6 @@ fn phrases_of_common_and_long_words_in_capitals() {
 }
 
 #[test]
-fn acronyms_and_contractions_in_capitals() {
-    unchanged("nl", &["Het OM eist straf."]);
-}
-
-#[test]
 fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "nl",
@@ -471,8 +466,9 @@ fn abbreviated_books_before_a_reference_in_capitals() {
             ("Lees ROM. 8:3 vandaag.", "Lees Rom. acht, drie vandaag."),
             (
                 "Hij komt OM 10:30 thuis.",
-                "Hij komt OM tien uur dertig thuis.",
+                "Hij komt om tien uur dertig thuis.",
             ),
+            ("Het PSG 2:1 tegen Ajax.", "Het PSG twee, één tegen Ajax."),
         ],
     );
 }

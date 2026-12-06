@@ -45,13 +45,15 @@
 //!
 //! Words the language knows get their written form back: abbreviations ("MR. SMITH" is "Mr.
 //! Smith"), months ("JULY 4"), German nouns after an ordinal ("19. JAHRHUNDERT"), a book before its
-//! chapter ("JOHN 3:16"; a word before a chapter and verse is capitalized as a book, even
-//! abbreviated: "ROM. 8:3" is "Rom. 8:3"), "I" in English, currency codes ("FCFA"), and in a
-//! sentence in capitals the suffixes and units after a number ("1ER", "12H30", "10 KM"). A Roman
-//! numeral stays in capitals where it is sure to be one: after a counting noun ("CHAPTER IV"),
-//! before the word for century ("XIXE SIÈCLE" is "XIXe siècle"), or after a name ("LOUIS XIV" is
-//! "Louis XIV"), unless it is also a word of the language (Italian "IO VI AMO"). A word of Roman
-//! numeral letters alone in a normal sentence stays as written ("MMXXIV", "XXL").
+//! chapter ("JOHN 3:16"), and the start of a book name before a chapter and verse, after a space or
+//! the period of an abbreviation ("ROM. 8:3" is "Rom. 8:3", "RÖM. 8:3" is "Röm. 8:3", Spanish "AP
+//! 22:18" is "Ap 22:18"; not "USA 3:2" or "FBI. 3:15", nor a common word before a time, Spanish "DE
+//! 10:30"), "I" in English, currency codes ("FCFA"), and in a sentence in capitals the suffixes and
+//! units after a number ("1ER", "12H30", "10 KM"). A Roman numeral stays in capitals where it is
+//! sure to be one: after a counting noun ("CHAPTER IV"), before the word for century ("XIXE SIÈCLE"
+//! is "XIXe siècle"), or after a name ("LOUIS XIV" is "Louis XIV"), unless it is also a word of the
+//! language (Italian "IO VI AMO"). A word of Roman numeral letters alone in a normal sentence stays
+//! as written ("MMXXIV", "XXL").
 
 use crate::language::{Abbreviation, AbbreviationKind, Data, Language, UNIT_SYMBOLS};
 use crate::{CURRENCY_CODES, lang, roman_value};
@@ -59,8 +61,8 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-const JOINERS: [char; 5] = ['\'', '’', '-', '‐', '‑'];
-const APOSTROPHES: [char; 2] = ['\'', '’'];
+const JOINERS: [char; 6] = ['\'', '’', '‘', '-', '‐', '‑'];
+const APOSTROPHES: [char; 3] = ['\'', '’', '‘'];
 const VOWELS: &str = "aeiouyàáâãäåāăąæèéêëēĕėęěẹɛìíîïĩīĭįịòóôõöøōŏőœọɔùúûüũūŭůűųụýÿ";
 const SENTENCE_ENDS: [char; 4] = ['.', '!', '?', '…'];
 const SYMBOLS: &str = "&+=/\\|@#_~<>";
@@ -876,7 +878,7 @@ impl Restorer<'_> {
         if let Some(action) = self.numeral(k, &word, &folded, mode) {
             return action;
         }
-        if self.words[k].letters >= 2 && self.before_verse(k) {
+        if self.before_verse(k) {
             return Action::Capitalize;
         }
         if mode == (Mode::Alone { common: true })
@@ -1040,12 +1042,26 @@ impl Restorer<'_> {
             && minutes.parse::<u32>().is_ok_and(|m| m < 60)
     }
 
-    /// Whether a chapter and verse follow word `k`, after a space, rather than a time ("AT 10:30"),
-    /// or after the period of an abbreviation ("ROM. 8:3", "MAL. 4:6", "ROM. 8:14", "ROM. 4: 11").
+    /// Whether word `k` is a book of the language, whole or abbreviated, before its chapter and
+    /// verse: the start of a book name ("ROM" for "Romans", "RÖM" for "Römer", "AP" for
+    /// "Apocalipsis"), followed after a space or the period of an abbreviation by digits, a colon
+    /// and a verse ("ROM. 8:3", "MAL. 4:6", "AP 22:18", "ROM. 4: 11"). Without a period, a common
+    /// word before a time stays a word ("DE 10:30" in Spanish), and words that start no book
+    /// ("USA 3:2", "FBI. 3:15") are left to the other rules.
     fn before_verse(&self, k: usize) -> bool {
         let Some(next) = self.words.get(k + 1) else {
             return false;
         };
+        let word: String = unaccented(&self.text(k)).collect();
+        if self.words[k].letters < 2
+            || !self
+                .data
+                .books
+                .iter()
+                .any(|book| unaccented(book).collect::<String>().starts_with(&word))
+        {
+            return false;
+        }
         let gap = self.gap(k + 1);
         let abbreviated = gap.first() == Some(&'.');
         let gap = if abbreviated { &gap[1..] } else { gap };
@@ -1060,7 +1076,7 @@ impl Restorer<'_> {
                     .chars
                     .get(next.end + 1)
                     .is_some_and(char::is_ascii_digit))
-            && (abbreviated || !self.is_time(k + 1))
+            && (abbreviated || !self.is_time(k + 1) || self.common(k).is_none())
     }
 
     /// Whether word `k` follows a number ("10 KM", "25. JULI").

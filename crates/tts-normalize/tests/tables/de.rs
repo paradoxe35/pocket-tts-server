@@ -595,3 +595,22 @@ fn phrases_of_common_and_long_words_in_capitals() {
     );
     unchanged("de", &["Er sah die CIA, NSA UND FBI."]);
 }
+
+#[test]
+fn abbreviated_books_before_a_reference_in_capitals() {
+    check(
+        "de",
+        &[
+            ("Lies RÖM. 8:3 heute.", "Lies Röm. acht, drei heute."),
+            ("Lies HEBR. 13:8 heute.", "Lies Hebr. dreizehn, acht heute."),
+            (
+                "Der BVB 2:1 gegen Bayern.",
+                "Der BVB zwei, eins gegen Bayern.",
+            ),
+            (
+                "Ein Bild in HD 16:9 heute.",
+                "Ein Bild in HD sechzehn, neun heute.",
+            ),
+        ],
+    );
+}
