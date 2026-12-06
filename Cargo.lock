@@ -1407,7 +1407,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "pocket-tts-server"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "axum",
@@ -2715,7 +2715,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "tts-normalize"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "n2words",
  "serde_json",
@@ -2723,7 +2723,7 @@ dependencies = [
 
 [[package]]
 name = "tts-normalize-wasm"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "tts-normalize",
 ]
