@@ -292,9 +292,13 @@ static DATA: Data = Data {
         "womb", "knob", "peek", "vile", "pal", "lime", "lone", "brag", "moor", "meds", "fir",
         "grim", "ark", "ace", "eel", "ugh", "ow", "arc", "yep", "ape", "elk", "ion", "oft", "oar",
         "opt", "ore", "aha", "ere", "yea", "aye", "pa", "aw", "elm", "aah", "ooh", "ado", "orb",
-        "ebb", "oaf", "ire",
+        "ebb", "oaf", "ire", "don't", "didn't", "it's", "isn't", "can't", "he's", "you're",
+        "wasn't", "won't", "that's", "she's", "we're", "let's", "what's", "aren't", "they're",
+        "he'd", "you'll", "you've", "we'll", "hasn't", "you'd", "we've", "she'd", "they'd",
+        "he'll", "who's", "it'll", "hadn't", "they'll", "they've", "she'll", "we'd", "here's",
+        "how's",
     ],
-    acronyms: &["us", "it", "who", "pa", "or", "ad", "ups"],
+    acronyms: &["us", "it", "who", "pa", "or", "ad", "ups", "ma", "sat"],
     ..BASIC
 };
 

@@ -296,6 +296,7 @@ static DATA: Data = Data {
         "nies", "mum", "kot", "mol", "pik", "hoer", "heil", "lam", "reus", "ego", "eh", "au",
         "aas", "ers",
     ],
+    acronyms: &["om"],
     ..BASIC
 };
 

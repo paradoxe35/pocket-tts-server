@@ -813,9 +813,36 @@ fn phrases_of_common_and_long_words_in_capitals() {
             ),
             ("The UK GOVERNMENT said so.", "The UK Government said so."),
             ("The US ARMY left.", "The us army left."),
-            ("The IT DEPARTMENT called.", "The IT Department called."),
+            ("The IT DEPARTMENT called.", "The it department called."),
             ("The NATO TROOPS arrived.", "The nato troops arrived."),
             ("Read IBM RESEARCH today.", "Read IBM Research today."),
+        ],
+    );
+}
+
+#[test]
+fn acronyms_and_contractions_in_capitals() {
+    check(
+        "en",
+        &[
+            ("I DON'T know.", "I don't know."),
+            ("I CAN'T go.", "I can't go."),
+            ("He DIDN'T come.", "He didn't come."),
+            ("It WASN'T me.", "It wasn't me."),
+            ("THEY'LL come back.", "They'll come back."),
+            ("I DON’T know.", "I don’t know."),
+            ("IT'S here.", "It's here."),
+            ("O'BRIEN won the race.", "O'Brien won the race."),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "The US IT budget grew.",
+            "The WHO IT team met.",
+            "Boston, MA is cold.",
+            "He has an MA degree.",
+            "She took the SAT twice.",
         ],
     );
 }

@@ -666,21 +666,19 @@ impl Restorer<'_> {
     /// written in capitals for emphasis and read as normal text: three words of two letters or more
     /// with a long one ("MAIS MON PÈRE L'A RÉVÉLÉ", "SUR CETTE PIERRE (LA RÉVÉLATION)") or none
     /// that cannot be read ("JE NE VEUX PAS"; not "la CIA ET LE FBI"), or two of four letters or
-    /// more or common words ("VERY ANGRY", "HIER SOIR", "ONE MEMBER", "PAS SUPPORTER"; not "IBM
-    /// RESEARCH" or "the US ARMY", where a short one may be an acronym), and not a list with an
+    /// more or common words ("VERY ANGRY", "HIER SOIR", "ONE MEMBER", "SA PROPRE"; not "IBM
+    /// RESEARCH", where a short one may be an acronym, or "US IT"), and not a list with an
     /// acronym ("the FBI, CIA AND NSA", but "HERR UND CHRISTUS" is a clause), in a language that
     /// lists its common words. Numerals, currency codes and units after a number do not count.
     fn is_emphasis(&self, first: usize, end: usize) -> bool {
         let words: Vec<usize> = (first..end).filter(|&k| self.counts(k)).collect();
-        let word = |k: usize| {
-            self.is_long(k)
-                || self
-                    .common(k)
-                    .is_some_and(|(_, written)| !self.data.acronyms.contains(&written))
-        };
+        let word = |k: usize| self.is_long(k) || self.common(k).is_some();
         let long_enough = match words.len() {
             0 | 1 => false,
-            2 => words.iter().all(|&k| self.words[k].letters >= 4 || word(k)),
+            2 => {
+                words.iter().all(|&k| self.words[k].letters >= 4 || word(k))
+                    && !words.iter().all(|&k| self.is_acronym_word(k))
+            }
             _ => {
                 words.iter().any(|&k| self.is_long(k)) || !words.iter().any(|&k| self.is_spelled(k))
             }
@@ -705,8 +703,8 @@ impl Restorer<'_> {
     /// Whether the words in capitals from `first` to `end`, in a sentence with lowercase words, are
     /// one or two common words of the language, read as normal text ("ONE GOD", "le SEUL", "EU
     /// SEI"), not joined to the words next to them by a symbol ("AT&T", "TRUE/FALSE"), but not
-    /// one alone that is mostly an acronym ("the US economy", but "US TOO"). Single letters,
-    /// numerals, currency codes and units after a number do not count.
+    /// one alone or two that are mostly acronyms ("the US economy", "the US IT budget", but "US
+    /// TOO"). Single letters, numerals, currency codes and units after a number do not count.
     fn is_common(&self, first: usize, end: usize) -> bool {
         let words: Vec<usize> = (first..end).filter(|&k| self.counts(k)).collect();
         let joined = |k: usize| {
@@ -719,12 +717,20 @@ impl Restorer<'_> {
             return false;
         }
         match words[..] {
-            [k] => self
-                .common(k)
-                .is_some_and(|(_, written)| !self.data.acronyms.contains(&written)),
-            [a, b] => self.common(a).is_some() && self.common(b).is_some(),
+            [k] => self.common(k).is_some() && !self.is_acronym_word(k),
+            [a, b] => {
+                self.common(a).is_some()
+                    && self.common(b).is_some()
+                    && !(self.is_acronym_word(a) && self.is_acronym_word(b))
+            }
             _ => false,
         }
+    }
+
+    /// Whether word `k` is a common word that is mostly an acronym alone (`Data::acronyms`).
+    fn is_acronym_word(&self, k: usize) -> bool {
+        self.common(k)
+            .is_some_and(|(_, written)| self.data.acronyms.contains(&written))
     }
 
     /// Where word `k` starts after its elision in lowercase ("UE" in "L'UE").
@@ -739,22 +745,24 @@ impl Restorer<'_> {
             .map_or(first, |i| i + 1)
     }
 
-    /// The common word of the language that word `k` is after its elision, as the language writes
-    /// it, with or without its accents ("NAO" is "não", "GOTT" is "Gott"), and where it starts. Of
-    /// those written alike without accents, the one written with the same accents, else the most
-    /// frequent ("LA" is "la", "LÀ" is "là").
+    /// The common word of the language that word `k` is after its elision, or with it (a
+    /// contraction: "C'È", "DON'T"), as the language writes it, with or without its accents ("NAO"
+    /// is "não", "GOTT" is "Gott"), and where it starts. Of those written alike without accents,
+    /// the one written with the same accents, else the most frequent ("LA" is "la", "LÀ" is "là").
     fn common(&self, k: usize) -> Option<(usize, &'static str)> {
-        let start = self.after_elision(k);
-        let part = lower(
-            &self.chars[start..self.words[k].end]
-                .iter()
-                .collect::<String>(),
-        );
         let words = self.common_words?;
-        let written = words
-            .get(&part)
-            .or_else(|| words.get(&unaccented(&part).collect::<String>()))?;
-        Some((start, *written))
+        let find = |start: usize| {
+            let part: String = self.chars[start..self.words[k].end]
+                .iter()
+                .map(|&c| if APOSTROPHES.contains(&c) { '\'' } else { c })
+                .collect();
+            let part = lower(&part);
+            let written = words
+                .get(&part)
+                .or_else(|| words.get(&unaccented(&part).collect::<String>()))?;
+            Some((start, *written))
+        };
+        find(self.after_elision(k)).or_else(|| find(self.words[k].start))
     }
 
     /// Where word `k`, in a clause for emphasis, starts as an acronym that stays as written, after
@@ -1183,6 +1191,13 @@ impl Restorer<'_> {
                 }
                 Action::Common { start, written } => {
                     let elision: String = self.chars[word.start..*start].iter().collect();
+                    let apostrophe = self.chars[*start..word.end]
+                        .iter()
+                        .find(|c| APOSTROPHES.contains(c));
+                    let written = match apostrophe {
+                        Some(&c) => written.replace('\'', &c.to_string()),
+                        None => written.to_string(),
+                    };
                     (word.end, format!("{}{written}", lower(&elision)))
                 }
                 Action::Numeral { suffix } => {

@@ -453,3 +453,8 @@ fn phrases_of_common_and_long_words_in_capitals() {
         )],
     );
 }
+
+#[test]
+fn acronyms_and_contractions_in_capitals() {
+    unchanged("nl", &["Het OM eist straf."]);
+}

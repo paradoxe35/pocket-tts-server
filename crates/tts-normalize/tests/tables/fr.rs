@@ -1067,3 +1067,25 @@ fn phrases_of_common_and_long_words_in_capitals() {
     );
     unchanged("fr", &["Il a vu la CIA hier."]);
 }
+
+#[test]
+fn acronyms_and_contractions_in_capitals() {
+    check(
+        "fr",
+        &[
+            ("mais c'était SA PROPRE foi.", "mais c'était sa propre foi."),
+            (
+                "et c'est CE MESSAGER-LÀ qui parle.",
+                "et c'est ce messager-là qui parle.",
+            ),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "Renault SA a annoncé des pertes.",
+            "Il porte la norme CE.",
+            "L'UE et l'ONU sont là.",
+        ],
+    );
+}

@@ -461,3 +461,17 @@ fn phrases_of_common_and_long_words_in_capitals() {
         &[("Questo fa UN UNICO Dio.", "Questo fa un unico Dio.")],
     );
 }
+
+#[test]
+fn acronyms_and_contractions_in_capitals() {
+    check(
+        "it",
+        &[
+            ("C'È UN Dio.", "C'è un Dio."),
+            ("Non C'È niente.", "Non c'è niente."),
+            ("Non C’È niente.", "Non c’è niente."),
+            ("DOV'È il libro?", "Dov'è il libro?"),
+        ],
+    );
+    unchanged("it", &["Il prodotto ha la marcatura CE."]);
+}

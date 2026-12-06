@@ -215,6 +215,7 @@ static DATA: Data = Data {
         "hôte", "pub", "fax", "osez", "apte", "nids", "grue", "gant", "euh", "çà", "ouf", "usé",
         "ego", "mû",
     ],
+    acronyms: &["sa", "ce"],
     ..BASIC
 };
 

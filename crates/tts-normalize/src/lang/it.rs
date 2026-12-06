@@ -235,9 +235,9 @@ static DATA: Data = Data {
         "ira", "fico", "sin", "vie", "basa", "anzi", "pile", "rum", "pala", "tal", "rari", "ateo",
         "pone", "orto", "pipa", "muta", "vaga", "rido", "elfi", "muto", "ago", "oso", "mulo",
         "rado", "leva", "ozio", "sere", "calo", "arie", "orzo", "fuso", "eco", "dì", "alt", "dò",
-        "ala", "be",
+        "ala", "be", "c'è", "dov'è", "cos'è", "c'era", "com'è", "n'è",
     ],
-    acronyms: &["ai"],
+    acronyms: &["ai", "ce"],
     ..BASIC
 };
 
