@@ -334,7 +334,7 @@ fn capitals() {
                 "IL FIGLIO DELL'UOMO È VENUTO.",
                 "Il figlio dell'uomo è venuto.",
             ),
-            ("il figlio DELL'UOMO", "il figlio DELL'UOMO"),
+            ("il figlio DELL'UOMO", "il figlio dell'uomo"),
             ("la gloria DELL'ALTISSIMO", "la gloria dell'Altissimo"),
             (
                 "VIETATO L'INGRESSO AI NON ADDETTI.",
@@ -412,6 +412,44 @@ fn clauses_in_capitals_for_emphasis() {
                 "Ha detto: ORA BASTA DAVVERO, e se n'è andato.",
                 "Ha detto: ora basta davvero, e se n'è andato.",
             ),
+        ],
+    );
+}
+
+#[test]
+fn lone_words_and_pairs_in_capitals() {
+    check(
+        "it",
+        &[
+            ("Questo NON è vero.", "Questo non è vero."),
+            ("C'è un solo DIO.", "C'è un solo Dio."),
+            (
+                "Il figlio DELL'UOMO è venuto.",
+                "Il figlio dell'uomo è venuto.",
+            ),
+            ("AI MIEI amici.", "Ai miei amici."),
+            (
+                "Leggete GIOVANNI 3:16 oggi.",
+                "Leggete Giovanni tre, sedici oggi.",
+            ),
+            ("Arrivò il 5 MAGGIO.", "Arrivò il cinque maggio."),
+            ("Ha corso 10 KM ieri.", "Ha corso dieci KM ieri."),
+            (
+                "Nel CAPITOLO IV, LUIGI XIV lesse.",
+                "Nel capitolo quattro, Luigi quattordicesimo lesse.",
+            ),
+            ("C'È UN SOLO DIO.", "C'è un solo dio."),
+            ("IO VI AMO.", "Io vi amo."),
+            ("IO SONO la via.", "Io sono la via."),
+            ("Non è PIÙ qui.", "Non è più qui."),
+        ],
+    );
+    unchanged(
+        "it",
+        &[
+            "La AI cambia tutto.",
+            "Gli USA, la UE, la ONU e la NATO.",
+            "Non CI credo.",
         ],
     );
 }

@@ -178,7 +178,7 @@ fn capitals_in_every_language() {
         unchanged(
             language,
             &[
-                "kama UN sana",
+                "kama ONU sana",
                 "kama MP3 sana",
                 "kama PDFs sana",
                 "Kama banana.",

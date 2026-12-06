@@ -117,13 +117,20 @@ pub(crate) struct Data {
     /// Words cut before an apostrophe that stay lowercase before a capitalized word
     /// ("l'Éternel", "dell'Uomo"), lowercase.
     pub(crate) elisions: &'static [&'static str],
-    /// The common words of the language, lowercase, of the shapes a short acronym has: two
-    /// letters, three starting with a vowel, or four vowels. Selected by hand from the words of those
-    /// shapes among the 10,000 most frequent in the sentences of the language on Tatoeba
-    /// (tatoeba.org, CC BY 2.0 FR), checked against the next 20,000, without the acronyms ("uk",
-    /// "ok", "usa"), names and foreign words. In a clause in capitals for emphasis, a word of these
-    /// shapes that is not one stays as written: it may be an acronym ("US", "UE", "ESC").
+    /// The common words of the language of two to four letters, as written inside a sentence
+    /// ("God", "Gott", "não"), most frequent first. Selected by hand from the words of up to four
+    /// letters among the 10,000 most frequent in the sentences of the language on Tatoeba
+    /// (tatoeba.org, CC BY 2.0 FR), with the case they mostly have when they do not start a
+    /// sentence, and the words of the shapes a short acronym has (two letters, three starting with
+    /// a vowel, or four vowels) among the next 20,000; without the acronyms ("uk", "ok", "usa"),
+    /// abbreviations, names and foreign words. One or two of them alone in capitals in a normal
+    /// sentence get this form ("ONE GOD" is "one God"). In a clause in capitals for emphasis, a
+    /// word of an acronym's shape that is not one stays as written: it may be an acronym ("US",
+    /// "UE", "ESC").
     pub(crate) short_words: &'static [&'static str],
+    /// Words of `short_words` that are mostly an acronym, read letter by letter, when one stands
+    /// alone in capitals in a normal sentence ("the US economy", "the IT department"), lowercase.
+    pub(crate) acronyms: &'static [&'static str],
 
     /// Singular, plural, minor unit singular and plural, for euro, dollar, pound and CFA franc.
     pub(crate) currencies: [[&'static str; 4]; 4],
@@ -183,6 +190,7 @@ pub(crate) const BASIC: Data = Data {
     capitals_after_number: &[],
     elisions: &[],
     short_words: &[],
+    acronyms: &[],
     currencies: [[""; 4]; 4],
     real: [""; 4],
     scales: &[],

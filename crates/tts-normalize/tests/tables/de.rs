@@ -428,7 +428,7 @@ fn capitals() {
             ("DIE STRASSE IST GESPERRT.", "Die strasse ist gesperrt."),
             ("HERR DR. MÜLLER KOMMT.", "Herr Doktor Müller kommt."),
             ("ÜBER UNS", "Über uns"),
-            ("der HERR ist mein Hirte", "der HERR ist mein Hirte"),
+            ("der HERR ist mein Hirte", "der Herr ist mein Hirte"),
             ("der HEILAND ist da", "der Heiland ist da"),
             ("Die Sitzung ist ABGESAGT.", "Die Sitzung ist Abgesagt."),
             ("GROẞE STRAẞE", "Große straße"),
@@ -478,7 +478,7 @@ fn clauses_in_capitals_for_emphasis() {
         &[
             (
                 "Und Jesus sprach: ICH BIN DER WEG UND DIE WAHRHEIT, niemand kommt.",
-                "Und Jesus sprach: ich bin der weg und die wahrheit, niemand kommt.",
+                "Und Jesus sprach: ich bin der Weg und die wahrheit, niemand kommt.",
             ),
             (
                 "Die NATO TRUPPEN kamen vor dem Morgengrauen an.",
@@ -502,28 +502,78 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Drücken Sie ESC DANN ENDE, um zu beenden.",
-                "Drücken Sie ESC dann ende, um zu beenden.",
+                "Drücken Sie ESC dann Ende, um zu beenden.",
             ),
             (
                 "Er sagte: SO IST DAS DA OBEN, DER ALTE ORT, und ging.",
-                "Er sagte: so ist das da oben, der alte ort, und ging.",
+                "Er sagte: so ist das da oben, der alte Ort, und ging.",
             ),
             (
                 "Er sagte: SO ALT IST DER ORT DA, und ging.",
-                "Er sagte: so alt ist der ort da, und ging.",
+                "Er sagte: so alt ist der Ort da, und ging.",
             ),
             (
                 "Er sagte: ER ASS DAS BROT, und ging.",
-                "Er sagte: er ass das brot, und ging.",
+                "Er sagte: er aß das Brot, und ging.",
             ),
             (
                 "Er sagte: ER Aẞ DAS BROT, und ging.",
-                "Er sagte: er aß das brot, und ging.",
+                "Er sagte: er aß das Brot, und ging.",
             ),
             (
                 "Sie studiert an der TU BERLIN SEIT JAHREN, sagte sie.",
                 "Sie studiert an der tu berlin seit jahren, sagte sie.",
             ),
+        ],
+    );
+}
+
+#[test]
+fn lone_words_and_pairs_in_capitals() {
+    check(
+        "de",
+        &[
+            (
+                "Diese drei NICHT drei Personen.",
+                "Diese drei Nicht drei Personen.",
+            ),
+            (
+                "Der IN des Vaters Schoß ist.",
+                "Der in des Vaters Schoß ist.",
+            ),
+            ("Denn der HERR ist gut.", "Denn der Herr ist gut."),
+            ("GOTT ist gut, sagte er.", "Gott ist gut, sagte er."),
+            ("Er hat ein HAUS gebaut.", "Er hat ein Haus gebaut."),
+            ("Er ist der EINE GOTT.", "Er ist der eine Gott."),
+            ("DU bist es.", "Du bist es."),
+            ("TU ES jetzt, sagte er.", "Tu es jetzt, sagte er."),
+            (
+                "Lies JOHANNES 3:16 heute.",
+                "Lies Johannes drei, sechzehn heute.",
+            ),
+            (
+                "Er kam AM 25. JULI an.",
+                "Er kam am fünfundzwanzigsten Juli an.",
+            ),
+            ("Er lief 10 KM weit.", "Er lief zehn KM weit."),
+            (
+                "Im KAPITEL IV kam LUDWIG XIV.",
+                "Im Kapitel vier kam Ludwig der Vierzehnte.",
+            ),
+            ("DER HERR IST MEIN HIRTE.", "Der herr ist mein hirte."),
+            (
+                "Er sagte: ICH BIN DER WEG, und ging.",
+                "Er sagte: ich bin der Weg, und ging.",
+            ),
+            ("Die DREI sind EINS.", "Die drei sind eins."),
+            ("Er wohnt im HAUS am See.", "Er wohnt im Haus am See."),
+        ],
+    );
+    unchanged(
+        "de",
+        &[
+            "Er studiert an der TU Berlin.",
+            "Die USA, die EU, die UNO und die BBC.",
         ],
     );
 }

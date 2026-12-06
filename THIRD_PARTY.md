@@ -13,7 +13,7 @@
 
 | Path | From | Licence |
 |---|---|---|
-| `short_words` in `crates/tts-normalize/src/lang/{en,fr,de,es,it,pt,nl}.rs` | Common short words selected by hand from word frequencies counted in the [Tatoeba](https://tatoeba.org/en/downloads) sentences of each language (only the selected words are shipped) | CC-BY-2.0-FR, © Tatoeba contributors |
+| `short_words` in `crates/tts-normalize/src/lang/{en,fr,de,es,it,pt,nl}.rs` | Common words of up to four letters selected by hand from word frequencies counted in the [Tatoeba](https://tatoeba.org/en/downloads) sentences of each language, with the case they mostly have inside a sentence (only the selected words are shipped) | CC-BY-2.0-FR, © Tatoeba contributors |
 
 ## Libraries linked into the binary
 

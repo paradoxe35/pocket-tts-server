@@ -17,21 +17,31 @@
 //!   only by spaces, commas, apostrophes and brackets. "qui ont dit : MAIS MON PÈRE L'A RÉVÉLÉ, et
 //!   SUR CETTE PIERRE (LA RÉVÉLATION)" is "… mais mon père l'a révélé, et sur cette pierre (la
 //!   révélation)", "I was VERY ANGRY" is "I was very angry", but "CTRL+ALT+DELETE" is three words
-//!   apart. A short word that is not a common word of the language may be an acronym and stays as
-//!   written ("the UK AND USA TEAM" is "the UK and USA team", "L'UE" is "l'UE"), as do the words
-//!   that cannot be read, numerals, titles and books; acronyms of four letters that read as words
-//!   are lowercased with the clause, which the voices read as well ("the NATO TROOPS" is "the nato
-//!   troops"). Only languages with these words (`Data::short_words`) have clauses.
+//!   apart. The common words of the language (`Data::short_words`) get their written form, with
+//!   their capital and accents ("ER ASS DAS BROT" is "er aß das Brot", "CA VA ETRE" is "ça va
+//!   être"). A short word that is not one may be an acronym and stays as written ("the UK AND USA
+//!   TEAM" is "the UK and USA team", "L'UE" is "l'UE"), as do the words that cannot be read,
+//!   numerals, titles and books; acronyms of four letters that read as words are lowercased with
+//!   the clause, which the voices read as well ("the NATO TROOPS" is "the nato troops"). Only
+//!   languages with common words have clauses.
+//! - In a sentence with lowercase words, one or two common words of the language in capitals, and
+//!   no other word of two letters or more, get their written form: "the Godhead as ONE God" is "the
+//!   Godhead as one God", "That ONE GOD" is "That one God", "I AM He" is "I am He", "Há UM Deus" is
+//!   "Há um Deus", "NAO sei" is "Não sei", "EU acredito" is "Eu acredito". The voices read them
+//!   better so, short words too. A word alone that is mostly an acronym stays as written
+//!   (`Data::acronyms`: "the US economy", "the IT department", but "US TOO" and "IT IS" are words),
+//!   as do words joined to the next by a symbol ("AT&T", "TRUE/FALSE").
 //! - Elsewhere, a long word in capitals (a part of five letters or more, with a vowel) is
 //!   capitalized, and the short words in capitals between two of them are lowercased: "le
 //!   SEIGNEUR vivant" is "le Seigneur vivant", "JÉSUS-CHRIST" is "Jésus-Christ", "IBM RESEARCH"
 //!   is "IBM Research".
-//! - A short word alone ("ONU", "NATO", "OECD"), a word without a vowel ("SNCF", "HTML") or that
-//!   starts like no word ("FBI", "DNA"), with a digit ("MP3", "COVID-19") or with lowercase
-//!   letters ("PDFs", "iPhone"), a single letter, and a URL or an email address stay as written:
-//!   they are acronyms, codes or initials. The voices read acronyms of four letters better in
-//!   capitals, and words of five letters better in lowercase. In a sentence in capitals, a single
-//!   letter is lowercased ("IL Y A") unless it is an initial ("J. R. R. TOLKIEN").
+//! - A short word alone that is not a common word ("ONU", "NATO", "OECD"), a word without a vowel
+//!   ("SNCF", "HTML") or that starts like no word ("FBI", "DNA"), with a digit ("MP3", "COVID-19")
+//!   or with lowercase letters ("PDFs", "iPhone"), a single letter, and a URL or an email address
+//!   stay as written: they are acronyms, codes or initials. The voices read acronyms of four
+//!   letters better in capitals, and words of five letters better in lowercase. In a sentence in
+//!   capitals, a single letter is lowercased ("IL Y A") unless it is an initial ("J. R. R.
+//!   TOLKIEN").
 //!
 //! Words the language knows get their written form back: abbreviations ("MR. SMITH" is "Mr.
 //! Smith"), months ("JULY 4"), German nouns after an ordinal ("19. JAHRHUNDERT"), a book before
@@ -43,13 +53,16 @@
 //! letters alone in a normal sentence stays as written ("MMXXIV", "XXL").
 
 use crate::language::{Abbreviation, AbbreviationKind, Data, Language, UNIT_SYMBOLS};
-use crate::{CURRENCY_CODES, roman_value};
+use crate::{CURRENCY_CODES, lang, roman_value};
 use std::borrow::Cow;
+use std::collections::HashMap;
+use std::sync::OnceLock;
 
 const JOINERS: [char; 5] = ['\'', '’', '-', '‐', '‑'];
 const APOSTROPHES: [char; 2] = ['\'', '’'];
 const VOWELS: &str = "aeiouyàáâãäåāăąæèéêëēĕėęěẹɛìíîïĩīĭįịòóôõöøōŏőœọɔùúûüũūŭůűųụýÿ";
 const SENTENCE_ENDS: [char; 4] = ['.', '!', '?', '…'];
+const SYMBOLS: &str = "&+=/\\|@#_~<>";
 
 /// `text` with its words in capitals written as `lang` writes them, borrowed when none is.
 pub(crate) fn restore<'a>(text: &'a str, lang: &dyn Language) -> Cow<'a, str> {
@@ -66,6 +79,7 @@ pub(crate) fn restore<'a>(text: &'a str, lang: &dyn Language) -> Cow<'a, str> {
         sentences: vec![usize::MAX; words.len()],
         words,
         title_before: None,
+        common_words: common_words(lang.data()),
     };
     restorer.run();
     let out = restorer.output();
@@ -74,6 +88,33 @@ pub(crate) fn restore<'a>(text: &'a str, lang: &dyn Language) -> Cow<'a, str> {
     } else {
         Cow::Owned(out)
     }
+}
+
+/// The common words of a language as written (`Data::short_words`), by their lowercase form and by
+/// their form without accents; of those alike, the one written so, else the most frequent.
+fn common_words(data: &'static Data) -> Option<&'static HashMap<String, &'static str>> {
+    static WORDS: OnceLock<Vec<(&'static Data, HashMap<String, &'static str>)>> = OnceLock::new();
+    let words = WORDS.get_or_init(|| {
+        lang::CODES
+            .iter()
+            .filter_map(|code| lang::get(code))
+            .map(|entry| {
+                let data = entry.language.data();
+                let mut words = HashMap::new();
+                for &word in data.short_words {
+                    words.entry(lower(word)).or_insert(word);
+                }
+                for &word in data.short_words {
+                    words.entry(unaccented(word).collect()).or_insert(word);
+                }
+                (data, words)
+            })
+            .collect()
+    });
+    words
+        .iter()
+        .find(|(language, _)| std::ptr::eq(*language, data))
+        .map(|(_, words)| words)
 }
 
 /// Whether a word has two capitals: none has to change otherwise.
@@ -233,31 +274,26 @@ fn reads_as_word(word: &str) -> bool {
     vowels.len() >= 4 && vowels.windows(2).all(|pair| pair[0] != pair[1])
 }
 
-/// A lowercase word without its accents, with "ß" as "ss", as capitals are often written ("ETE"
+/// A word in lowercase without its accents, with "ß" as "ss", as capitals are often written ("ETE"
 /// for "été", "ASS" for "aß").
-fn unaccented(word: &str) -> String {
-    let mut out = String::with_capacity(word.len());
-    for c in word.chars() {
-        let base = match c {
-            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' => "a",
-            'ç' => "c",
-            'è' | 'é' | 'ê' | 'ë' | 'ē' => "e",
-            'ì' | 'í' | 'î' | 'ï' => "i",
-            'ñ' => "n",
-            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => "o",
-            'ù' | 'ú' | 'û' | 'ü' => "u",
-            'ý' | 'ÿ' => "y",
-            'ß' => "ss",
-            'œ' => "oe",
-            'æ' => "ae",
-            _ => {
-                out.push(c);
-                continue;
-            }
+fn unaccented(word: &str) -> impl Iterator<Item = char> + '_ {
+    word.chars().flat_map(char::to_lowercase).flat_map(|c| {
+        let (base, second) = match c {
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' => ('a', None),
+            'ç' => ('c', None),
+            'è' | 'é' | 'ê' | 'ë' | 'ē' => ('e', None),
+            'ì' | 'í' | 'î' | 'ï' => ('i', None),
+            'ñ' => ('n', None),
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => ('o', None),
+            'ù' | 'ú' | 'û' | 'ü' => ('u', None),
+            'ý' | 'ÿ' => ('y', None),
+            'ß' => ('s', Some('s')),
+            'œ' => ('o', Some('e')),
+            'æ' => ('a', Some('e')),
+            _ => (c, None),
         };
-        out.push_str(base);
-    }
-    out
+        std::iter::once(base).chain(second)
+    })
 }
 
 /// A word without the lowercase elision before it: "UNESCO" for "l'UNESCO".
@@ -292,6 +328,12 @@ enum Action {
     Acronym {
         start: usize,
     },
+    /// A common word of the language as written, after its elision in lowercase, which ends at
+    /// `start` ("L'AME" is "l'âme").
+    Common {
+        start: usize,
+        written: &'static str,
+    },
     /// A Roman numeral in capitals with its ordinal suffix as the language writes it ("XIXe").
     Numeral {
         suffix: &'static str,
@@ -307,8 +349,9 @@ enum Mode {
     /// between two long words rather than at an end, where a short word may be an acronym ("IBM
     /// RESEARCH").
     Phrase { inside: bool },
-    /// Alone inside a normal sentence.
-    Alone,
+    /// Alone inside a normal sentence; `common` in one or two common words of the language, which
+    /// get their written form.
+    Alone { common: bool },
 }
 
 struct Restorer<'a> {
@@ -321,6 +364,7 @@ struct Restorer<'a> {
     sentences: Vec<usize>,
     /// The word after a title ("MR. SMITH"), a name.
     title_before: Option<usize>,
+    common_words: Option<&'static HashMap<String, &'static str>>,
 }
 
 impl Restorer<'_> {
@@ -569,9 +613,12 @@ impl Restorer<'_> {
             if !in_capitals && mixed && self.is_emphasis(k, run_end) {
                 for j in k..run_end {
                     self.act(j, Mode::Sentence);
-                    if self.actions[j] == Action::Lower
-                        && let Some(start) = self.acronym(j)
-                    {
+                    if self.actions[j] != Action::Lower {
+                        continue;
+                    }
+                    if let Some((start, written)) = self.common(j) {
+                        self.actions[j] = Action::Common { start, written };
+                    } else if let Some(start) = self.acronym(j) {
                         self.actions[j] = if start == self.words[j].start {
                             Action::Keep
                         } else {
@@ -580,14 +627,16 @@ impl Restorer<'_> {
                     }
                 }
             } else {
-                self.phrases(k, run_end, in_capitals);
+                let common = !in_capitals && mixed && self.is_common(k, run_end);
+                self.phrases(k, run_end, in_capitals, common);
             }
             k = run_end;
         }
     }
 
-    /// The words in capitals from `first` to `end`, by phrase of words apart.
-    fn phrases(&mut self, first: usize, end: usize, in_capitals: bool) {
+    /// The words in capitals from `first` to `end`, by phrase of words apart, which are `common`
+    /// words of the language.
+    fn phrases(&mut self, first: usize, end: usize, in_capitals: bool, common: bool) {
         let mut k = first;
         while k < end {
             let mut phrase_end = k + 1;
@@ -605,7 +654,7 @@ impl Restorer<'_> {
                             && long.last().is_some_and(|&i| i > j),
                     }
                 } else {
-                    Mode::Alone
+                    Mode::Alone { common }
                 };
                 self.act(j, mode);
             }
@@ -620,16 +669,7 @@ impl Restorer<'_> {
     /// more ("VERY ANGRY", "HIER SOIR"; not "IBM RESEARCH", where a short one may be an acronym),
     /// and not a list of acronyms ("the FBI, CIA AND NSA"), in a language that lists its short words. Numerals, currency codes and units after a number do not count.
     fn is_emphasis(&self, first: usize, end: usize) -> bool {
-        let words: Vec<usize> = (first..end)
-            .filter(|&k| {
-                self.words[k].letters >= 2
-                    && !self.is_currency_code(k)
-                    && !self.is_numeral(k)
-                    && self.suffixed_numeral(k).is_none()
-                    && !(self.after_number(k)
-                        && UNIT_SYMBOLS.contains(&lower(&self.text(k)).as_str()))
-            })
-            .collect();
+        let words: Vec<usize> = (first..end).filter(|&k| self.counts(k)).collect();
         let long_enough = match words.len() {
             0 | 1 => false,
             2 => words.iter().all(|&k| self.words[k].letters >= 4),
@@ -640,24 +680,87 @@ impl Restorer<'_> {
         !self.data.short_words.is_empty() && long_enough && !self.is_list(first, end)
     }
 
+    /// Whether word `k` counts as a word of a clause: of two letters or more, and not a numeral
+    /// that is not also a word of the language ("VIE" is one), a currency code or a unit after a
+    /// number.
+    fn counts(&self, k: usize) -> bool {
+        let folded = lower(&self.text(k));
+        self.words[k].letters >= 2
+            && !self.is_currency_code(k)
+            && !self.is_numeral(k)
+            && (self.suffixed_numeral(k).is_none()
+                || self.data.roman_words.contains(&folded.as_str()))
+            && !(self.after_number(k) && UNIT_SYMBOLS.contains(&folded.as_str()))
+    }
+
+    /// Whether the words in capitals from `first` to `end`, in a sentence with lowercase words, are
+    /// one or two common words of the language, read as normal text ("ONE GOD", "le SEUL", "EU
+    /// SEI"), not joined to the words next to them by a symbol ("AT&T", "TRUE/FALSE"), but not
+    /// one alone that is mostly an acronym ("the US economy", but "US TOO"). Single letters,
+    /// numerals, currency codes and units after a number do not count.
+    fn is_common(&self, first: usize, end: usize) -> bool {
+        let words: Vec<usize> = (first..end).filter(|&k| self.counts(k)).collect();
+        let joined = |k: usize| {
+            k > 0 && k < self.words.len() && {
+                let gap = self.gap(k);
+                !gap.iter().any(|c| c.is_whitespace()) && gap.iter().any(|c| SYMBOLS.contains(*c))
+            }
+        };
+        if words.iter().any(|&k| joined(k) || joined(k + 1)) {
+            return false;
+        }
+        match words[..] {
+            [k] => self
+                .common(k)
+                .is_some_and(|(_, written)| !self.data.acronyms.contains(&written)),
+            [a, b] => self.common(a).is_some() && self.common(b).is_some(),
+            _ => false,
+        }
+    }
+
+    /// Where word `k` starts after its elision in lowercase ("UE" in "L'UE").
+    fn after_elision(&self, k: usize) -> usize {
+        let (first, end) = (self.words[k].start, self.words[k].end);
+        (first..end)
+            .find(|&i| APOSTROPHES.contains(&self.chars[i]))
+            .filter(|&i| {
+                let elision: String = self.chars[first..i].iter().collect();
+                self.data.elisions.contains(&lower(&elision).as_str())
+            })
+            .map_or(first, |i| i + 1)
+    }
+
+    /// The common word of the language that word `k` is after its elision, as the language writes
+    /// it, with or without its accents ("NAO" is "não", "GOTT" is "Gott"), and where it starts. Of
+    /// those written alike without accents, the one written with the same accents, else the most
+    /// frequent ("LA" is "la", "LÀ" is "là").
+    fn common(&self, k: usize) -> Option<(usize, &'static str)> {
+        let start = self.after_elision(k);
+        let part = lower(
+            &self.chars[start..self.words[k].end]
+                .iter()
+                .collect::<String>(),
+        );
+        let words = self.common_words?;
+        let written = words
+            .get(&part)
+            .or_else(|| words.get(&unaccented(&part).collect::<String>()))?;
+        Some((start, *written))
+    }
+
     /// Where word `k`, in a clause for emphasis, starts as an acronym that stays as written, after
     /// an elision ("L'UE" is "l'UE"): a word that is not a short word of the language, with or
     /// without its accents ("ETE" is "été"), of two letters ("UK", "UE", "OK"; but "US" in "THE US
     /// ARMY" is the English "us"), of three starting with a vowel ("USA", "ESC", "ONU"; not "OLD"
     /// or "ICI"), or of vowels only ("EEUU").
     fn acronym(&self, k: usize) -> Option<usize> {
-        let (first, end) = (self.words[k].start, self.words[k].end);
-        let start = (first..end)
-            .find(|&i| APOSTROPHES.contains(&self.chars[i]))
-            .filter(|&i| {
-                let elision: String = self.chars[first..i].iter().collect();
-                self.data.elisions.contains(&lower(&elision).as_str())
-            })
-            .map_or(first, |i| i + 1);
-        let part = lower(&self.chars[start..end].iter().collect::<String>());
-        let key = unaccented(&part);
-        let word = self.data.short_words.iter().any(|w| unaccented(w) == key);
-        if part.contains(JOINERS) || word {
+        let start = self.after_elision(k);
+        let part = lower(
+            &self.chars[start..self.words[k].end]
+                .iter()
+                .collect::<String>(),
+        );
+        if part.contains(JOINERS) || self.common(k).is_some() {
             return None;
         }
         let letters: Vec<char> = part.chars().filter(|c| c.is_alphabetic()).collect();
@@ -683,7 +786,7 @@ impl Restorer<'_> {
         let name = (self.title_before == Some(k) || after_initials)
             && self.words[k].letters >= 2
             && !self.is_numeral(k);
-        if name && matches!(action, Action::Lower | Action::Keep) {
+        if name && matches!(action, Action::Lower | Action::Keep | Action::Common { .. }) {
             action = Action::Capitalize;
         }
         self.actions[k] = action;
@@ -755,10 +858,17 @@ impl Restorer<'_> {
         if let Some(action) = self.numeral(k, &word, &folded, mode) {
             return action;
         }
-        if mode == Mode::Alone && looks_like_numeral(&word) {
+        if mode == (Mode::Alone { common: true })
+            && self.counts(k)
+            && let Some((start, written)) = self.common(k)
+        {
+            return Action::Common { start, written };
+        }
+        let alone = matches!(mode, Mode::Alone { .. });
+        if alone && looks_like_numeral(&word) {
             return Action::Keep;
         }
-        if before_reference == Some(':') && mode != Mode::Alone && !self.before_time(k) {
+        if before_reference == Some(':') && !alone && !self.before_time(k) {
             return Action::Capitalize;
         }
         let century = self.data.century;
@@ -782,7 +892,7 @@ impl Restorer<'_> {
                 && self.words.get(k + 1).is_some_and(|next| {
                     next.case == Case::Capitals && !self.chars[w.end..next.start].contains(&'\n')
                 });
-            return if mode == Mode::Alone || initial {
+            return if alone || initial {
                 Action::Keep
             } else {
                 Action::Lower
@@ -794,7 +904,7 @@ impl Restorer<'_> {
         match (mode, self.is_long(k)) {
             (Mode::Sentence, _) | (Mode::Phrase { inside: true }, false) => Action::Lower,
             (_, true) => Action::Capitalize,
-            (Mode::Alone | Mode::Phrase { inside: false }, false) => Action::Keep,
+            (Mode::Alone { .. } | Mode::Phrase { inside: false }, false) => Action::Keep,
         }
     }
 
@@ -940,6 +1050,7 @@ impl Restorer<'_> {
         if w.letters != w.end - w.start {
             return None;
         }
+        let alone = matches!(mode, Mode::Alone { .. });
         let century = self.data.century;
         let next = self.neighbour(k, 1).map(|j| lower(&self.text(j)));
         let before_century =
@@ -951,7 +1062,7 @@ impl Restorer<'_> {
             let (value, suffix) = self.suffixed_numeral(k)?;
             let name = previous.is_some_and(|j| match self.words[j].case {
                 Case::Lower => self.chars[self.words[j].start].is_uppercase(),
-                Case::Capitals => mode != Mode::Alone && self.is_long(j),
+                Case::Capitals => !alone && self.is_long(j),
                 Case::Caseless => false,
             });
             let before_word = self
@@ -960,13 +1071,12 @@ impl Restorer<'_> {
             let after_short_word = previous.is_some_and(|j| {
                 !self.is_long(j) && self.abbreviation(self.words[j].start, false).is_none()
             });
-            let before_noun =
-                mode != Mode::Alone && before_word && after_short_word && !reads_as_word(word);
+            let before_noun = !alone && before_word && after_short_word && !reads_as_word(word);
             let first_of_a_name = (name || after_ruler) && value == 1;
             let context = (first_of_a_name || before_noun) && !word_of_language;
             return (context || before_century).then_some(Action::Numeral { suffix });
         };
-        if mode == Mode::Alone {
+        if alone {
             return Some(Action::Keep);
         }
         let previous_word = previous.map(|j| lower(&self.text(j)));
@@ -1061,6 +1171,10 @@ impl Restorer<'_> {
                     let elision: String = self.chars[word.start..*start].iter().collect();
                     let acronym: String = self.chars[*start..word.end].iter().collect();
                     (word.end, format!("{}{acronym}", lower(&elision)))
+                }
+                Action::Common { start, written } => {
+                    let elision: String = self.chars[word.start..*start].iter().collect();
+                    (word.end, format!("{}{written}", lower(&elision)))
                 }
                 Action::Numeral { suffix } => {
                     let text = self.text(k);

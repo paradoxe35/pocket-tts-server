@@ -385,7 +385,8 @@ fn capitals() {
                 "THE MP3 AND THE PDFS ARE READY.",
                 "The MP3 and the PDFS are ready.",
             ),
-            ("the LORD of Israel", "the LORD of Israel"),
+            ("the LORD of Israel", "the Lord of Israel"),
+            ("the GOD of Israel", "the God of Israel"),
             ("the SAVIOUR of Israel", "the Saviour of Israel"),
             ("This is REALLY important.", "This is Really important."),
             (
@@ -412,7 +413,6 @@ fn capitals() {
             "J. R. R. Tolkien and plan B.",
             "I have a USB key and an MP3 of COVID-19 news.",
             "Rocky and HTML",
-            "the GOD of Israel",
         ],
     );
 }
@@ -444,11 +444,7 @@ fn acronyms_of_four_letters_stay_in_capitals() {
     );
     unchanged(
         "en",
-        &[
-            "the OECD report and the UNHCR camp",
-            "the NATO summit",
-            "the LORD of Israel",
-        ],
+        &["the OECD report and the UNHCR camp", "the NATO summit"],
     );
 }
 
@@ -728,7 +724,76 @@ fn clauses_in_capitals_for_emphasis() {
         &[
             "We met the FBI, CIA AND NSA yesterday.",
             "Done. I AM HERE. Really.",
-            "I told him NO WAY and left.",
+        ],
+    );
+}
+
+#[test]
+fn lone_words_and_pairs_in_capitals() {
+    check(
+        "en",
+        &[
+            (
+                "He saw the Godhead as ONE God.",
+                "He saw the Godhead as one God.",
+            ),
+            (
+                "These three are NOT three aspects.",
+                "These three are not three aspects.",
+            ),
+            (
+                "That ONE GOD was manifested in flesh.",
+                "That one God was manifested in flesh.",
+            ),
+            ("Jesus said: I AM He.", "Jesus said: I am He."),
+            ("NO, he said.", "No, he said."),
+            ("the LORD is my shepherd", "the Lord is my shepherd"),
+            ("I MAY go tomorrow.", "I may go tomorrow."),
+            ("Then I was ILL for a week.", "Then I was ill for a week."),
+            (
+                "It was AD 70 in Jerusalem.",
+                "It was AD seventy in Jerusalem.",
+            ),
+            ("Write to US TOO, please.", "Write to us too, please."),
+            ("IT IS finished, he said.", "It is finished, he said."),
+            ("OR NOT, he said.", "Or not, he said."),
+            (
+                "Read ACTS 2:38 tonight.",
+                "Read Acts two, thirty-eight tonight.",
+            ),
+            (
+                "It was on MAY 5 at 9 AM.",
+                "It was on May fifth at nine AM.",
+            ),
+            ("He ran 10 KM in the rain.", "He ran ten KM in the rain."),
+            (
+                "In CHAPTER IV, LOUIS XIV read II Timothy.",
+                "In chapter four, Louis the fourteenth read II Timothy.",
+            ),
+            (
+                "I saw AT&T and TRUE/FALSE values.",
+                "I saw AT&T and TRUE False values.",
+            ),
+            ("THE LORD IS MY SHEPHERD.", "The lord is my shepherd."),
+            (
+                "Was it IN 1990 or not?",
+                "Was it in nineteen ninety or not?",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "The US economy grew.",
+            "The IT department called.",
+            "The WHO said so.",
+            "Take him to the OR now.",
+            "Turn on the PA now.",
+            "Show your ID at the door.",
+            "The UPS van is late.",
+            "The UE, the ONU and the USA met.",
+            "Press ESC to leave.",
+            "NATO and the CEO of the FBI met the UK, the EU and the BBC.",
         ],
     );
 }

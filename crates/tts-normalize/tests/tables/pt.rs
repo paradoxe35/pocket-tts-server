@@ -442,7 +442,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Ele disse: EU VOU SAIR JA, e saiu.",
-                "Ele disse: eu vou sair ja, e saiu.",
+                "Ele disse: eu vou sair já, e saiu.",
             ),
             (
                 "Ele disse: EU VOU SAIR JÁ, e saiu.",
@@ -450,7 +450,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Ela disse: SO ISSO ATE AMANHA, e saiu.",
-                "Ela disse: so isso ate amanha, e saiu.",
+                "Ela disse: só isso até amanha, e saiu.",
             ),
             (
                 "Ela disse: SÓ ISSO ATÉ AMANHÃ, e saiu.",
@@ -458,7 +458,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Ele disse: HA MUITO TEMPO, e saiu.",
-                "Ele disse: ha muito tempo, e saiu.",
+                "Ele disse: há muito tempo, e saiu.",
             ),
             (
                 "Ele disse: HÁ MUITO TEMPO, e saiu.",
@@ -466,8 +466,40 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Disseram que OS USA E A UE SAO aliados.",
-                "Disseram que os USA e a UE sao aliados.",
+                "Disseram que os USA e a UE são aliados.",
             ),
+        ],
+    );
+}
+
+#[test]
+fn lone_words_and_pairs_in_capitals() {
+    check(
+        "pt",
+        &[
+            ("Há UM Deus.", "Há um Deus."),
+            ("EU SEI que ele vive.", "Eu sei que ele vive."),
+            ("EU acredito nele.", "Eu acredito nele."),
+            ("NAO sei nada.", "Não sei nada."),
+            ("Isto NÃO é verdade.", "Isto não é verdade."),
+            ("IA ELE para casa.", "Ia ele para casa."),
+            ("Leia JOÃO 3:16 hoje.", "Leia João três, dezesseis hoje."),
+            ("Chegou em 5 DE MAIO.", "Chegou em cinco de maio."),
+            ("Correu 10 KM ontem.", "Correu dez KM ontem."),
+            (
+                "No CAPÍTULO IV, LUÍS XIV leu.",
+                "No capítulo quatro, Luís quatorze leu.",
+            ),
+            ("HÁ UM SÓ DEUS.", "Há um só deus."),
+            ("O SENHOR é bom.", "O Senhor é bom."),
+        ],
+    );
+    unchanged(
+        "pt",
+        &[
+            "A IA mudou tudo.",
+            "Os EUA, a UE, a ONU e a OTAN.",
+            "A Revista TIME saiu.",
         ],
     );
 }

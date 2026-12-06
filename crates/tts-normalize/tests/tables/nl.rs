@@ -411,3 +411,34 @@ fn clauses_in_capitals_for_emphasis() {
         ],
     );
 }
+
+#[test]
+fn lone_words_and_pairs_in_capitals() {
+    check(
+        "nl",
+        &[
+            (
+                "Deze drie NIET drie personen.",
+                "Deze drie niet drie personen.",
+            ),
+            ("Er is maar EEN God.", "Er is maar een God."),
+            ("Er is maar ÉÉN God.", "Er is maar één God."),
+            ("GOD is goed.", "God is goed."),
+            (
+                "Lees JOHANNES 3:16 vandaag.",
+                "Lees Johannes drie, zestien vandaag.",
+            ),
+            ("Hij kwam op 5 MEI.", "Hij kwam op vijf mei."),
+            ("Hij liep 10 KM gisteren.", "Hij liep tien KM gisteren."),
+            (
+                "In HOOFDSTUK IV las LODEWIJK XIV.",
+                "In Hoofdstuk vier las Lodewijk de Veertiende.",
+            ),
+            ("ER IS MAAR EEN GOD.", "Er is maar een god."),
+            ("NEE, zei hij.", "Nee, zei hij."),
+            ("Hij is de HEER.", "Hij is de heer."),
+            ("IK BEN de weg.", "Ik ben de weg."),
+        ],
+    );
+    unchanged("nl", &["De EU, de VS, de VN en de NAVO."]);
+}

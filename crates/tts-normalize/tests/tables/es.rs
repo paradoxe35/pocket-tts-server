@@ -455,7 +455,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Dijo: ES ASI, OS LO DIGO, y se fue.",
-                "Dijo: es asi, os lo digo, y se fue.",
+                "Dijo: es así, os lo digo, y se fue.",
             ),
             (
                 "Dijo: ES ASÍ, OS LO DIGO, y se fue.",
@@ -463,4 +463,30 @@ fn clauses_in_capitals_for_emphasis() {
             ),
         ],
     );
+}
+
+#[test]
+fn lone_words_and_pairs_in_capitals() {
+    check(
+        "es",
+        &[
+            ("Y esto NO dice nada.", "Y esto no dice nada."),
+            ("Hay UN solo Dios.", "Hay un solo Dios."),
+            ("El es DIOS sobre todo.", "El es Dios sobre todo."),
+            ("ÉL lo dijo.", "Él lo dijo."),
+            ("NO, dijo él.", "No, dijo él."),
+            ("Lean JUAN 3:16 hoy.", "Lean Juan tres, dieciséis hoy."),
+            ("Llegó el 5 DE MAYO.", "Llegó el cinco de mayo."),
+            ("Corrió 10 KM ayer.", "Corrió diez KM ayer."),
+            (
+                "En el CAPÍTULO IV, LUIS XIV leyó.",
+                "En el capítulo cuatro, Luis catorce leyó.",
+            ),
+            ("HAY UN SOLO DIOS.", "Hay un solo dios."),
+            ("Dijo: ES ASI, y se fue.", "Dijo: es así, y se fue."),
+            ("Él es el ÚNICO Dios.", "Él es el Único Dios."),
+            ("YO SOY el camino.", "Yo soy el camino."),
+        ],
+    );
+    unchanged("es", &["Los EEUU, la UE, la ONU y la OTAN."]);
 }

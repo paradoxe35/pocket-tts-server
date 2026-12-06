@@ -750,7 +750,7 @@ fn words_in_capitals_in_a_sentence() {
                 "la gloire de L'ÉTERNEL DES ARMÉES",
                 "la gloire de l'éternel des armées",
             ),
-            ("le SEIGNEUR DIEU a parlé", "le seigneur dieu a parlé"),
+            ("le SEIGNEUR DIEU a parlé", "le seigneur Dieu a parlé"),
             ("C'est VRAIMENT important.", "C'est Vraiment important."),
             ("Réunion ANNULÉE demain.", "Réunion Annulée demain."),
             (
@@ -763,6 +763,9 @@ fn words_in_capitals_in_a_sentence() {
             ),
             ("au XIXE siècle", "au dix-neuvième siècle"),
             ("le 1 MAI", "le premier mai"),
+            ("il faut LIRE", "il faut lire"),
+            ("le DIEU vivant", "le Dieu vivant"),
+            ("DIEU est amour.", "Dieu est amour."),
         ],
     );
     unchanged(
@@ -773,10 +776,7 @@ fn words_in_capitals_in_a_sentence() {
             "J. R. R. Tolkien et la page A.",
             "Il a vu la CIA ET LE FBI.",
             "Le 4G et le 5G, la RTL et le HTML.",
-            "il faut LIRE",
             "le XIXE arrondissement",
-            "le DIEU vivant",
-            "DIEU est amour.",
             "selon la NASA",
             "Henri IIII",
             "ሰላም",
@@ -845,7 +845,7 @@ fn short_sentences_and_acronyms_in_capitals() {
             ("NON MERCI.", "Non merci."),
             ("IL EST LÀ.", "Il est là."),
             ("C'EST FINI.", "C'est fini."),
-            ("Il faut LIRE ce LIVRE.", "Il faut LIRE ce Livre."),
+            ("Il faut LIRE ce LIVRE.", "Il faut lire ce Livre."),
         ],
     );
     unchanged(
@@ -861,6 +861,7 @@ fn words_that_look_like_numerals_with_a_suffix() {
         &[
             ("UN VER DE TERRE EST LÀ.", "Un ver de terre est là."),
             ("IL ÉTAIT IVRE MORT.", "Il était ivre mort."),
+            ("Il était IVRE mort.", "Il était ivre mort."),
             (
                 "SA COLÈRE, SON IRE, ÉTAIT GRANDE.",
                 "Sa colère, son ire, était grande.",
@@ -871,10 +872,7 @@ fn words_that_look_like_numerals_with_a_suffix() {
             ),
         ],
     );
-    unchanged(
-        "fr",
-        &["Sa colère, son IRE, était grande.", "Il était IVRE mort."],
-    );
+    unchanged("fr", &["Sa colère, son IRE, était grande."]);
 }
 
 #[test]
@@ -998,7 +996,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Il a dit : CA VA ETRE UN BEL ETE, et il est parti.",
-                "Il a dit : ca va etre un bel ete, et il est parti.",
+                "Il a dit : ça va être un bel été, et il est parti.",
             ),
             (
                 "Il a dit : ÇA VA ÊTRE UN BEL ÉTÉ, et il est parti.",
@@ -1006,7 +1004,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Il a dit : A MON AGE, L'AME ET L'ILE, et il est parti.",
-                "Il a dit : a mon age, l'ame et l'ile, et il est parti.",
+                "Il a dit : a mon âge, l'âme et l'île, et il est parti.",
             ),
             (
                 "Il a dit : À MON ÂGE, L'ÂME ET L'ÎLE, et il est parti.",
@@ -1015,4 +1013,39 @@ fn clauses_in_capitals_for_emphasis() {
         ],
     );
     unchanged("fr", &["Il a vu l'ONU, l'OTAN ET L'UE hier."]);
+}
+
+#[test]
+fn lone_words_and_pairs_in_capitals() {
+    check(
+        "fr",
+        &[
+            (
+                "Ce ne sont PAS trois personnes.",
+                "Ce ne sont pas trois personnes.",
+            ),
+            ("Il est le SEUL Dieu.", "Il est le seul Dieu."),
+            ("Il y a UN Dieu.", "Il y a un Dieu."),
+            ("C'EST lui qui l'a dit.", "C'est lui qui l'a dit."),
+            (
+                "L'un produisait LA VIE, l'autre la mort.",
+                "L'un produisait la vie, l'autre la mort.",
+            ),
+            ("NON, dit-il.", "Non, dit-il."),
+            (
+                "Lisez ACTES 2:38 ce soir.",
+                "Lisez Actes deux, trente-huit ce soir.",
+            ),
+            ("C'est le 5 MAI à midi.", "C'est le cinq mai à midi."),
+            ("Il a couru 10 KM hier.", "Il a couru dix KM hier."),
+            (
+                "Au CHAPITRE IV, LOUIS XIV lit II Timothée.",
+                "Au chapitre quatre, Louis quatorze lit II Timothée.",
+            ),
+            ("IL Y A UN SEUL DIEU.", "Il y a un seul dieu."),
+            ("Il y a UN 1 ici.", "Il y a un un ici."),
+            ("Le SEIGNEUR DIEU a parlé.", "Le seigneur Dieu a parlé."),
+        ],
+    );
+    unchanged("fr", &["L'UE, l'ONU et les USA, la touche ESC."]);
 }
