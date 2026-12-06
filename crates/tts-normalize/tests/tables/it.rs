@@ -453,3 +453,11 @@ fn lone_words_and_pairs_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn phrases_of_common_and_long_words_in_capitals() {
+    check(
+        "it",
+        &[("Questo fa UN UNICO Dio.", "Questo fa un unico Dio.")],
+    );
+}

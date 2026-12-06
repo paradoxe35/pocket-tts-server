@@ -13,17 +13,17 @@
 //!   short words with one that cannot be read as a word ("IBM PC."), a list of single words
 //!   ("FBI, CIA AND NSA."), or a normal sentence with acronyms ("NATO meets EU.") is not one.
 //! - In a sentence with lowercase words, a clause in capitals for emphasis is written in lowercase:
-//!   three words with a long one or none that cannot be read, or two of four letters or more, apart
-//!   only by spaces, commas, apostrophes and brackets. "qui ont dit : MAIS MON PÈRE L'A RÉVÉLÉ, et
-//!   SUR CETTE PIERRE (LA RÉVÉLATION)" is "… mais mon père l'a révélé, et sur cette pierre (la
-//!   révélation)", "I was VERY ANGRY" is "I was very angry", but "CTRL+ALT+DELETE" is three words
-//!   apart. The common words of the language (`Data::short_words`) get their written form, with
-//!   their capital and accents ("ER ASS DAS BROT" is "er aß das Brot", "CA VA ETRE" is "ça va
-//!   être"). A short word that is not one may be an acronym and stays as written ("the UK AND USA
-//!   TEAM" is "the UK and USA team", "L'UE" is "l'UE"), as do the words that cannot be read,
-//!   numerals, titles and books; acronyms of four letters that read as words are lowercased with
-//!   the clause, which the voices read as well ("the NATO TROOPS" is "the nato troops"). Only
-//!   languages with common words have clauses.
+//!   three words with a long one or none that cannot be read, or two of four letters or more or
+//!   common words ("ONE MEMBER" is "one member"), apart only by spaces, commas, apostrophes and
+//!   brackets. "qui ont dit : MAIS MON PÈRE L'A RÉVÉLÉ, et SUR CETTE PIERRE (LA RÉVÉLATION)" is "…
+//!   mais mon père l'a révélé, et sur cette pierre (la révélation)", "I was VERY ANGRY" is "I was
+//!   very angry", but "CTRL+ALT+DELETE" is three words apart. The common words of the language
+//!   (`Data::short_words`) get their written form, with their capital and accents ("ER ASS DAS
+//!   BROT" is "er aß das Brot", "CA VA ETRE" is "ça va être"). A short word that is not one may be
+//!   an acronym and stays as written ("the UK AND USA TEAM" is "the UK and USA team", "L'UE" is
+//!   "l'UE"), as do the words that cannot be read, numerals, titles and books; acronyms of four
+//!   letters that read as words are lowercased with the clause, which the voices read as well ("the
+//!   NATO TROOPS" is "the nato troops"). Only languages with common words have clauses.
 //! - In a sentence with lowercase words, one or two common words of the language in capitals, and
 //!   no other word of two letters or more, get their written form: "the Godhead as ONE God" is "the
 //!   Godhead as one God", "That ONE GOD" is "That one God", "I AM He" is "I am He", "Há UM Deus" is
@@ -666,18 +666,27 @@ impl Restorer<'_> {
     /// written in capitals for emphasis and read as normal text: three words of two letters or more
     /// with a long one ("MAIS MON PÈRE L'A RÉVÉLÉ", "SUR CETTE PIERRE (LA RÉVÉLATION)") or none
     /// that cannot be read ("JE NE VEUX PAS"; not "la CIA ET LE FBI"), or two of four letters or
-    /// more ("VERY ANGRY", "HIER SOIR"; not "IBM RESEARCH", where a short one may be an acronym),
-    /// and not a list of acronyms ("the FBI, CIA AND NSA"), in a language that lists its short words. Numerals, currency codes and units after a number do not count.
+    /// more or common words ("VERY ANGRY", "HIER SOIR", "ONE MEMBER", "PAS SUPPORTER"; not "IBM
+    /// RESEARCH" or "the US ARMY", where a short one may be an acronym), and not a list with an
+    /// acronym ("the FBI, CIA AND NSA", but "HERR UND CHRISTUS" is a clause), in a language that
+    /// lists its common words. Numerals, currency codes and units after a number do not count.
     fn is_emphasis(&self, first: usize, end: usize) -> bool {
         let words: Vec<usize> = (first..end).filter(|&k| self.counts(k)).collect();
+        let word = |k: usize| {
+            self.is_long(k)
+                || self
+                    .common(k)
+                    .is_some_and(|(_, written)| !self.data.acronyms.contains(&written))
+        };
         let long_enough = match words.len() {
             0 | 1 => false,
-            2 => words.iter().all(|&k| self.words[k].letters >= 4),
+            2 => words.iter().all(|&k| self.words[k].letters >= 4 || word(k)),
             _ => {
                 words.iter().any(|&k| self.is_long(k)) || !words.iter().any(|&k| self.is_spelled(k))
             }
         };
-        !self.data.short_words.is_empty() && long_enough && !self.is_list(first, end)
+        let list = self.is_list(first, end) && !words.iter().all(|&k| word(k));
+        !self.data.short_words.is_empty() && long_enough && !list
     }
 
     /// Whether word `k` counts as a word of a clause: of two letters or more, and not a numeral

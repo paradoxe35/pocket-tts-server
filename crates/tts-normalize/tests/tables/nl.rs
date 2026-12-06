@@ -442,3 +442,14 @@ fn lone_words_and_pairs_in_capitals() {
     );
     unchanged("nl", &["De EU, de VS, de VN en de NAVO."]);
 }
+
+#[test]
+fn phrases_of_common_and_long_words_in_capitals() {
+    check(
+        "nl",
+        &[(
+            "dat er EEN WOORD veranderd werd.",
+            "dat er een woord veranderd werd.",
+        )],
+    );
+}

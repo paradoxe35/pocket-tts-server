@@ -356,24 +356,24 @@ in capitals becomes sentence case ("AVIS AUX LOCATAIRES : L'EAU SERA COUPÉE." i
 locataires : l'eau sera coupée."), and a long word in capitals inside a normal sentence is
 capitalized ("le SEIGNEUR vivant", "JÉSUS-CHRIST", "L'ÉTERNEL" are "le Seigneur vivant",
 "Jésus-Christ", "l'Éternel"). A clause in capitals for emphasis inside a normal sentence, of three
-words with a long one or none that cannot be read, or of two of four letters or more, apart only by
-spaces, commas, apostrophes and brackets, is written in lowercase ("qui ont dit : MAIS MON PÈRE L'A
-RÉVÉLÉ, et SUR CETTE PIERRE (LA RÉVÉLATION) JE BÂTIRAI MON ÉGLISE" is "… mais mon père l'a révélé,
-et sur cette pierre (la révélation) je bâtirai mon église"); a short word in it that is not a common
-word of the language may be an acronym and stays as written ("the UK AND USA TEAM" is "the UK and
-USA team", "L'UE ET L'ONU" is "l'UE et l'ONU"), and the common words get their written form ("DER
-WEG" is "der Weg", "CA VA ETRE" is "ça va être"). One or two common words of four letters or fewer
-in capitals inside a normal sentence get their written form too ("ce ne sont PAS trois" is "ce ne
-sont pas trois", "the Godhead as ONE GOD" is "the Godhead as one God", "der HERR" is "der Herr",
-"NAO sei" is "Não sei"), unless it is one alone that is mostly an acronym ("the US economy", "the IT
-department", "die TU Berlin", "a IA"). Other acronyms of four letters or fewer ("ONU", "FBI",
-"OTAN", "OCDE"), words without a vowel ("SNCF") or with a digit ("MP3"), lists of acronyms ("ADN,
-ARN ET VIH."), initials, links and mixed case ("iPhone", "PDFs") stay as written, and so do Roman
-numerals where they are sure to be ones ("CHAPITRE III", "LOUIS XIV"). The voices, measured with
-Whisper, read acronyms of four letters better in capitals, words of five letters better in
-lowercase, a clause for emphasis best all in lowercase, and a short common word for emphasis as
-written (heard right 95% of the time written normally against 67% in capitals, and 94% against 62%
-for words of two letters).
+words with a long one or none that cannot be read, or of two of four letters or more or common words
+("PAS SUPPORTER" is "pas supporter"), apart only by spaces, commas, apostrophes and brackets, is
+written in lowercase ("qui ont dit : MAIS MON PÈRE L'A RÉVÉLÉ, et SUR CETTE PIERRE (LA RÉVÉLATION)
+JE BÂTIRAI MON ÉGLISE" is "… mais mon père l'a révélé, et sur cette pierre (la révélation) je
+bâtirai mon église"); a short word in it that is not a common word of the language may be an acronym
+and stays as written ("the UK AND USA TEAM" is "the UK and USA team", "L'UE ET L'ONU" is "l'UE et
+l'ONU"), and the common words get their written form ("DER WEG" is "der Weg", "CA VA ETRE" is "ça va
+être"). One or two common words of four letters or fewer in capitals inside a normal sentence get
+their written form too ("ce ne sont PAS trois" is "ce ne sont pas trois", "the Godhead as ONE GOD"
+is "the Godhead as one God", "der HERR" is "der Herr", "NAO sei" is "Não sei"), unless it is one
+alone that is mostly an acronym ("the US economy", "the IT department", "die TU Berlin", "a IA").
+Other acronyms of four letters or fewer ("ONU", "FBI", "OTAN", "OCDE"), words without a vowel
+("SNCF") or with a digit ("MP3"), lists of acronyms ("ADN, ARN ET VIH."), initials, links and mixed
+case ("iPhone", "PDFs") stay as written, and so do Roman numerals where they are sure to be ones
+("CHAPITRE III", "LOUIS XIV"). The voices, measured with Whisper, read acronyms of four letters
+better in capitals, words of five letters better in lowercase, a clause for emphasis best all in
+lowercase, and a short common word for emphasis as written (heard right 95% of the time written
+normally against 67% in capitals, and 94% against 62% for words of two letters).
 
 <details>
 <summary>Per-language support, turning it off, the request field, limits and sources</summary>
@@ -431,19 +431,22 @@ a German "ARM" is "Arm" even when it means "poor", and they match words written 
 accents, "NAO" is "não"); only English, French, German, Spanish, Italian, Portuguese and Dutch have
 these lists and clauses for emphasis; a word in capitals joined by other signs is apart
 ("CTRL+ALT+DELETE" is "CTRL+ALT+Delete"); in a phrase of two words in capitals with one of three
-letters or fewer, that one stays as written ("IBM RESEARCH" is "IBM Research", and so is "SO ANGRY",
-"SO Angry", and "ONE MEMBER", "ONE Member"), and so do two short words that are not both common
-words ("IBM PC"); a short sentence in capitals with an acronym that cannot be read as a word stays
-as written ("THE FBI IS HERE."); a name before a Roman numeral is capitalized even when it is a noun
-("LA PAGE XII" is "La Page XII"); a month away from a number is lowercased in a sentence in capitals
-("SEE YOU IN MARCH." is "See you in march."); a short sentence in capitals next to normal text stays
-as written ("Status: OK. ETA: ASAP."); and in a sentence in capitals, a Roman numeral with an
-ordinal suffix before a word is read as one ("LA VE RÉPUBLIQUE"), so a word written alike is too
-("SON IRE ÉTAIT" is "son première"), unless it reads as a word ("EEN VIDE BOVEN" is "een vide
-boven", and so is a rare "DE VIDE KLAS"); it needs a short word before it, so a name written alike
-is read as a number only there ("XIE JINPING" and "LE PRÉSIDENT XIE" stay names, "LA FILLE DE XIE
-JINPING" is "de onzième jinping"), and a word after a title is capitalized as a name, so a
-numeral-like one is read as a number ("MME VE ROUSSEAU" is "Madame cinquième Rousseau").
+letters or fewer, that one stays as written when it is not a common word, or is mostly an acronym
+("IBM RESEARCH" is "IBM Research", "THE IT DEPARTMENT" is "the IT Department"), and so do two short
+words that are not both common words ("IBM PC"); a list of common and long words is a clause
+("BEIDES, HERR UND CHRISTUS" is "beides, Herr und christus"); a word in capitals in a sentence of
+its own stays as written ("NON.", "WHY?"), and so does a hyphenated one ("LUI-MÊME"); a short
+sentence in capitals with an acronym that cannot be read as a word stays as written ("THE FBI IS
+HERE."); a name before a Roman numeral is capitalized even when it is a noun ("LA PAGE XII" is "La
+Page XII"); a month away from a number is lowercased in a sentence in capitals ("SEE YOU IN MARCH."
+is "See you in march."); a short sentence in capitals next to normal text stays as written ("Status:
+OK. ETA: ASAP."); and in a sentence in capitals, a Roman numeral with an ordinal suffix before a
+word is read as one ("LA VE RÉPUBLIQUE"), so a word written alike is too ("SON IRE ÉTAIT" is "son
+première"), unless it reads as a word ("EEN VIDE BOVEN" is "een vide boven", and so is a rare "DE
+VIDE KLAS"); it needs a short word before it, so a name written alike is read as a number only there
+("XIE JINPING" and "LE PRÉSIDENT XIE" stay names, "LA FILLE DE XIE JINPING" is "de onzième
+jinping"), and a word after a title is capitalized as a name, so a numeral-like one is read as a
+number ("MME VE ROUSSEAU" is "Madame cinquième Rousseau").
 
 **Sources.** Number words come from [`n2words`](https://crates.io/crates/n2words) where they are
 right, and are spelled by the normalizer where they are not: Swahili after

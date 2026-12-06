@@ -503,3 +503,17 @@ fn lone_words_and_pairs_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn phrases_of_common_and_long_words_in_capitals() {
+    check(
+        "pt",
+        &[
+            (
+                "e NÃO O GREGO era a língua do povo.",
+                "e não o grego era a língua do povo.",
+            ),
+            ("A IA GENERATIVA chegou.", "A ia generativa chegou."),
+        ],
+    );
+}

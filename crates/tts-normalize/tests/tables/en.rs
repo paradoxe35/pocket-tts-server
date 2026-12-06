@@ -612,7 +612,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "I was SO ANGRY when I saw what he had done.",
-                "I was SO Angry when I saw what he had done.",
+                "I was so angry when I saw what he had done.",
             ),
             (
                 "Please press CTRL+ALT+DELETE to restart the computer.",
@@ -636,7 +636,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "This is NOT ACCEPTABLE for anyone.",
-                "This is NOT Acceptable for anyone.",
+                "This is not acceptable for anyone.",
             ),
             (
                 "The meeting has been CANCELLED.",
@@ -794,6 +794,28 @@ fn lone_words_and_pairs_in_capitals() {
             "The UE, the ONU and the USA met.",
             "Press ESC to leave.",
             "NATO and the CEO of the FBI met the UK, the EU and the BBC.",
+        ],
+    );
+}
+
+#[test]
+fn phrases_of_common_and_long_words_in_capitals() {
+    check(
+        "en",
+        &[
+            (
+                "God was manifested in ONE MEMBER, our Lord.",
+                "God was manifested in one member, our Lord.",
+            ),
+            (
+                "That didn't make Him ANOTHER GOD.",
+                "That didn't make Him another God.",
+            ),
+            ("The UK GOVERNMENT said so.", "The UK Government said so."),
+            ("The US ARMY left.", "The us army left."),
+            ("The IT DEPARTMENT called.", "The IT Department called."),
+            ("The NATO TROOPS arrived.", "The nato troops arrived."),
+            ("Read IBM RESEARCH today.", "Read IBM Research today."),
         ],
     );
 }

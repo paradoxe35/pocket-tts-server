@@ -972,7 +972,7 @@ fn clauses_in_capitals_for_emphasis() {
             ),
             (
                 "Il a répondu OUI MERCI et il est parti.",
-                "Il a répondu OUI Merci et il est parti.",
+                "Il a répondu oui merci et il est parti.",
             ),
             (
                 "il a vu LE ROI LOUIS XIV ET LA SNCF hier",
@@ -1048,4 +1048,22 @@ fn lone_words_and_pairs_in_capitals() {
         ],
     );
     unchanged("fr", &["L'UE, l'ONU et les USA, la touche ESC."]);
+}
+
+#[test]
+fn phrases_of_common_and_long_words_in_capitals() {
+    check(
+        "fr",
+        &[
+            (
+                "l'Église ne pouvait PAS SUPPORTER les méchants.",
+                "l'Église ne pouvait pas supporter les méchants.",
+            ),
+            (
+                "Pas trois personnes, mais UNE SEULE personne.",
+                "Pas trois personnes, mais une seule personne.",
+            ),
+        ],
+    );
+    unchanged("fr", &["Il a vu la CIA hier."]);
 }

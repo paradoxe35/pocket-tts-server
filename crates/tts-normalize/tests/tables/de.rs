@@ -577,3 +577,21 @@ fn lone_words_and_pairs_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn phrases_of_common_and_long_words_in_capitals() {
+    check(
+        "de",
+        &[
+            (
+                "Dieser Jesus ist BEIDES, HERR UND CHRISTUS.",
+                "Dieser Jesus ist beides, Herr und christus.",
+            ),
+            (
+                "Diese Hoffnung ist ER SELBST.",
+                "Diese Hoffnung ist er selbst.",
+            ),
+        ],
+    );
+    unchanged("de", &["Er sah die CIA, NSA UND FBI."]);
+}

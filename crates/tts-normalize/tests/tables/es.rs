@@ -490,3 +490,11 @@ fn lone_words_and_pairs_in_capitals() {
     );
     unchanged("es", &["Los EEUU, la UE, la ONU y la OTAN."]);
 }
+
+#[test]
+fn phrases_of_common_and_long_words_in_capitals() {
+    check(
+        "es",
+        &[("pero NO ESTABA en ellos.", "pero no estaba en ellos.")],
+    );
+}
