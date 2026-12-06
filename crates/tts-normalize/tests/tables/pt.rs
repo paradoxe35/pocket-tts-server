@@ -517,3 +517,29 @@ fn phrases_of_common_and_long_words_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_books_before_a_reference_in_capitals() {
+    check(
+        "pt",
+        &[
+            (
+                "veja (ROM. 8:14) hoje.",
+                "veja (Rom. oito e quatorze) hoje.",
+            ),
+            (
+                "veja (ROM. 4: 11-12) hoje.",
+                "veja (Rom. quatro: onze a doze) hoje.",
+            ),
+            (
+                "como diz MAL. 4:6 na Bíblia.",
+                "como diz Mal. quatro, seis na Bíblia.",
+            ),
+            ("Leia ROM. 8:3 hoje.", "Leia Rom. oito, três hoje."),
+            (
+                "Ele chega ÀS 10:30 amanhã.",
+                "Ele chega às dez e trinta amanhã.",
+            ),
+        ],
+    );
+}

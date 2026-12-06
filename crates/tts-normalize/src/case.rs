@@ -44,13 +44,14 @@
 //!   TOLKIEN").
 //!
 //! Words the language knows get their written form back: abbreviations ("MR. SMITH" is "Mr.
-//! Smith"), months ("JULY 4"), German nouns after an ordinal ("19. JAHRHUNDERT"), a book before
-//! its chapter ("JOHN 3:16"), "I" in English, currency codes ("FCFA"), and in a sentence in
-//! capitals the suffixes and units after a number ("1ER", "12H30", "10 KM"). A Roman numeral
-//! stays in capitals where it is sure to be one: after a counting noun ("CHAPTER IV"), before the
-//! word for century ("XIXE SIÈCLE" is "XIXe siècle"), or after a name ("LOUIS XIV" is "Louis
-//! XIV"), unless it is also a word of the language (Italian "IO VI AMO"). A word of Roman numeral
-//! letters alone in a normal sentence stays as written ("MMXXIV", "XXL").
+//! Smith"), months ("JULY 4"), German nouns after an ordinal ("19. JAHRHUNDERT"), a book before its
+//! chapter ("JOHN 3:16"; a word before a chapter and verse is capitalized as a book, even
+//! abbreviated: "ROM. 8:3" is "Rom. 8:3"), "I" in English, currency codes ("FCFA"), and in a
+//! sentence in capitals the suffixes and units after a number ("1ER", "12H30", "10 KM"). A Roman
+//! numeral stays in capitals where it is sure to be one: after a counting noun ("CHAPTER IV"),
+//! before the word for century ("XIXE SIÈCLE" is "XIXe siècle"), or after a name ("LOUIS XIV" is
+//! "Louis XIV"), unless it is also a word of the language (Italian "IO VI AMO"). A word of Roman
+//! numeral letters alone in a normal sentence stays as written ("MMXXIV", "XXL").
 
 use crate::language::{Abbreviation, AbbreviationKind, Data, Language, UNIT_SYMBOLS};
 use crate::{CURRENCY_CODES, lang, roman_value};
@@ -875,6 +876,9 @@ impl Restorer<'_> {
         if let Some(action) = self.numeral(k, &word, &folded, mode) {
             return action;
         }
+        if self.words[k].letters >= 2 && self.before_verse(k) {
+            return Action::Capitalize;
+        }
         if mode == (Mode::Alone { common: true })
             && self.counts(k)
             && let Some((start, written)) = self.common(k)
@@ -1018,20 +1022,45 @@ impl Restorer<'_> {
     /// Whether a time follows word `k` ("AT 3:30"), rather than a chapter and verse that cannot be
     /// one ("BARUCH 3:5", "PSALM 119:105").
     fn before_time(&self, k: usize) -> bool {
-        let Some(next) = self.neighbour(k, 1) else {
-            return false;
-        };
+        self.neighbour(k, 1).is_some_and(|next| self.is_time(next))
+    }
+
+    /// Whether word `k` is the hours of a time ("3" in "3:30").
+    fn is_time(&self, k: usize) -> bool {
         let digits = |from: usize| -> String {
             self.chars[from..]
                 .iter()
                 .take_while(|c| c.is_ascii_digit())
                 .collect()
         };
-        let hours = digits(self.words[next].start);
-        let minutes = digits(self.words[next].end + 1);
+        let hours = digits(self.words[k].start);
+        let minutes = digits(self.words[k].end + 1);
         hours.parse::<u32>().is_ok_and(|h| h <= 24)
             && minutes.len() == 2
             && minutes.parse::<u32>().is_ok_and(|m| m < 60)
+    }
+
+    /// Whether a chapter and verse follow word `k`, after a space, rather than a time ("AT 10:30"),
+    /// or after the period of an abbreviation ("ROM. 8:3", "MAL. 4:6", "ROM. 8:14", "ROM. 4: 11").
+    fn before_verse(&self, k: usize) -> bool {
+        let Some(next) = self.words.get(k + 1) else {
+            return false;
+        };
+        let gap = self.gap(k + 1);
+        let abbreviated = gap.first() == Some(&'.');
+        let gap = if abbreviated { &gap[1..] } else { gap };
+        !gap.is_empty()
+            && gap.iter().all(|c| *c == ' ')
+            && self.chars[next.start..next.end]
+                .iter()
+                .all(char::is_ascii_digit)
+            && self.chars.get(next.end) == Some(&':')
+            && (abbreviated && self.chars.get(next.end + 1) == Some(&' ')
+                || self
+                    .chars
+                    .get(next.end + 1)
+                    .is_some_and(char::is_ascii_digit))
+            && (abbreviated || !self.is_time(k + 1))
     }
 
     /// Whether word `k` follows a number ("10 KM", "25. JULI").

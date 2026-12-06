@@ -1089,3 +1089,21 @@ fn acronyms_and_contractions_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_books_before_a_reference_in_capitals() {
+    check(
+        "fr",
+        &[
+            (
+                "comme le dit MAL. 4:6 dans la Bible.",
+                "comme le dit Mal. quatre, six dans la Bible.",
+            ),
+            ("Lisez ROM. 8:3 ce soir.", "Lisez Rom. huit, trois ce soir."),
+            (
+                "Il arrive À 10:30 demain.",
+                "Il arrive À dix heures trente demain.",
+            ),
+        ],
+    );
+}

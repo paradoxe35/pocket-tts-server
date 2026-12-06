@@ -370,10 +370,11 @@ alone that is mostly an acronym ("the US economy", "the IT department", "die TU 
 Other acronyms of four letters or fewer ("ONU", "FBI", "OTAN", "OCDE"), words without a vowel
 ("SNCF") or with a digit ("MP3"), lists of acronyms ("ADN, ARN ET VIH."), initials, links and mixed
 case ("iPhone", "PDFs") stay as written, and so do Roman numerals where they are sure to be ones
-("CHAPITRE III", "LOUIS XIV"). The voices, measured with Whisper, read acronyms of four letters
-better in capitals, words of five letters better in lowercase, a clause for emphasis best all in
-lowercase, and a short common word for emphasis as written (heard right 95% of the time written
-normally against 67% in capitals, and 94% against 62% for words of two letters).
+("CHAPITRE III", "LOUIS XIV"); a word before a chapter and verse is capitalized as a book, even
+abbreviated ("ROM. 8:3" is "Rom. 8:3"). The voices, measured with Whisper, read acronyms of four
+letters better in capitals, words of five letters better in lowercase, a clause for emphasis best
+all in lowercase, and a short common word for emphasis as written (heard right 95% of the time
+written normally against 67% in capitals, and 94% against 62% for words of two letters).
 
 <details>
 <summary>Per-language support, turning it off, the request field, limits and sources</summary>

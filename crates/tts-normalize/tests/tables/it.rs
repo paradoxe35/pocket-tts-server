@@ -475,3 +475,21 @@ fn acronyms_and_contractions_in_capitals() {
     );
     unchanged("it", &["Il prodotto ha la marcatura CE."]);
 }
+
+#[test]
+fn abbreviated_books_before_a_reference_in_capitals() {
+    check(
+        "it",
+        &[
+            (
+                "come è dichiarato in MAL. 4:6, ricondurrà i cuori.",
+                "come è dichiarato in Mal. quattro, sei, ricondurrà i cuori.",
+            ),
+            ("Leggete ROM. 8:3 oggi.", "Leggete Rom. otto, tre oggi."),
+            (
+                "Arriva ALLE 10:30 domani.",
+                "Arriva alle dieci e trenta domani.",
+            ),
+        ],
+    );
+}

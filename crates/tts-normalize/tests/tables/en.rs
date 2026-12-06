@@ -846,3 +846,22 @@ fn acronyms_and_contractions_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_books_before_a_reference_in_capitals() {
+    check(
+        "en",
+        &[
+            (
+                "as it says in MAL. 4:6 today.",
+                "as it says in Mal. four, six today.",
+            ),
+            ("Read ROM. 8:3 tonight.", "Read Rom. eight, three tonight."),
+            ("Read JOB 1:1 tonight.", "Read Job one, one tonight."),
+            (
+                "The train leaves AT 10:30 today.",
+                "The train leaves at ten thirty today.",
+            ),
+        ],
+    );
+}

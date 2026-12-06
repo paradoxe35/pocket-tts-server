@@ -458,3 +458,21 @@ fn phrases_of_common_and_long_words_in_capitals() {
 fn acronyms_and_contractions_in_capitals() {
     unchanged("nl", &["Het OM eist straf."]);
 }
+
+#[test]
+fn abbreviated_books_before_a_reference_in_capitals() {
+    check(
+        "nl",
+        &[
+            (
+                "zoals gezegd wordt in MAL. 4:6 en verder.",
+                "zoals gezegd wordt in Mal. vier, zes en verder.",
+            ),
+            ("Lees ROM. 8:3 vandaag.", "Lees Rom. acht, drie vandaag."),
+            (
+                "Hij komt OM 10:30 thuis.",
+                "Hij komt OM tien uur dertig thuis.",
+            ),
+        ],
+    );
+}
