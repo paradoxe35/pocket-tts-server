@@ -1,6 +1,8 @@
 //! Dutch.
 
-use crate::language::{BASIC, Currency, Data, Language, abbreviations, n2words, strip_zeros};
+use crate::language::{
+    BASIC, Currency, Data, Language, abbreviations, capitalize, n2words, strip_zeros,
+};
 use n2words::FormKind;
 
 pub(crate) struct Dutch;
@@ -228,6 +230,14 @@ fn join_hundreds(words: &str) -> String {
 impl Language for Dutch {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "IJssel", "IJsland": the digraph "ij" is one letter.
+    fn capitalize(&self, word: &str) -> String {
+        match word.strip_prefix("ij") {
+            Some(rest) => format!("IJ{rest}"),
+            None => capitalize(word),
+        }
     }
 
     /// "duizend tweehonderdvierendertig", "honderdeerste", "miljoenste". Only years say

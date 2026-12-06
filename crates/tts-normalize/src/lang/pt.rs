@@ -1,6 +1,6 @@
 //! Portuguese, spelled the Brazilian way (`dezesseis`, `dezenove`).
 
-use crate::lang::es::{amount, regnal_gender};
+use crate::lang::es::{amount, is_regnal_name, regnal_gender};
 use crate::lang::it::feminine_ordinal;
 use crate::language::{BASIC, Currency, Data, Language, abbreviations, strip_zeros};
 
@@ -188,6 +188,7 @@ static DATA: Data = Data {
     about: "cerca de",
     section: ["parágrafo", "parágrafos"],
     books: BIBLE_BOOKS,
+    roman_words: &["vi"],
     ..BASIC
 };
 
@@ -326,6 +327,10 @@ const FEMININE_NOUNS: &[&str] = &[
 impl Language for Portuguese {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    fn is_regnal_name(&self, word: &str) -> bool {
+        is_regnal_name(word, REGNAL_NAMES, FEMININE_NAMES)
     }
 
     /// "uma", "duas", "duzentas", "vinte e uma mil", but "um milhão".

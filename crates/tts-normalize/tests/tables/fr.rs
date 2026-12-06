@@ -256,8 +256,6 @@ fn roman_numerals_in_context() {
             "Il",
             "Ici",
             "Vive la France",
-            "CIVIL",
-            "LIVRE",
             "VIC",
             "MIX",
             "Pierre I",
@@ -635,7 +633,6 @@ fn false_positives() {
             "Paris, Lyon et Marseille",
             "La France",
             "Le Monde",
-            "UNESCO",
             "Bonjour à tous !",
         ],
     );
@@ -661,4 +658,276 @@ fn sentence_ends_are_kept() {
 #[test]
 fn a_capitalized_word_before_a_time() {
     check("fr", &[("Réunion 9:00", "Réunion neuf heures")]);
+}
+
+#[test]
+fn sentences_in_capitals() {
+    check(
+        "fr",
+        &[
+            ("JÉSUS EST LE SEIGNEUR.", "Jésus est le seigneur."),
+            (
+                "AVIS AUX LOCATAIRES : L'EAU SERA COUPÉE LE 12 MAI DE 9H À 12H30.",
+                "Avis aux locataires : l'eau sera coupée le douze mai de neuf heures à douze heures trente.",
+            ),
+            (
+                "DÉFENSE DE FUMER. ACCÈS INTERDIT AU PUBLIC !",
+                "Défense de fumer. Accès interdit au public !",
+            ),
+            (
+                "URGENT : MERCI DE RÉPONDRE AVANT VENDREDI.",
+                "Urgent : merci de répondre avant vendredi.",
+            ),
+            (
+                "TITRE PREMIER\nDISPOSITIONS GÉNÉRALES\nArticle 1. Le présent code s'applique.",
+                "Titre premier\nDispositions générales\nArticle un. Le présent code s'applique.",
+            ),
+            (
+                "Il a dit : JE NE VEUX PAS PARTIR.",
+                "Il a dit : je ne veux pas partir.",
+            ),
+            ("« AU SECOURS ! » cria-t-il.", "« Au secours ! » cria-t-il."),
+            ("(ENTRÉE GRATUITE)", "(Entrée gratuite)"),
+            ("IL EST LÀ. JE T'AI VU.", "Il est là. Je t'ai vu."),
+            ("IL Y A 3 HOMMES.", "Il y a trois hommes."),
+            ("À BIENTÔT !", "À bientôt !"),
+            (
+                "JÉSUS EST LE SEIGNEUR de tous.",
+                "Jésus est le seigneur de tous.",
+            ),
+            ("L'ÉTERNEL EST MON BERGER.", "L'éternel est mon berger."),
+            (
+                "J. R. R. TOLKIEN A ÉCRIT CE LIVRE.",
+                "J. R. R. Tolkien a écrit ce livre.",
+            ),
+            ("M. DUPONT EST ARRIVÉ.", "Monsieur Dupont est arrivé."),
+            (
+                "MME DUPONT ET M. MARTIN",
+                "Madame Dupont et Monsieur Martin",
+            ),
+            (
+                "LISEZ JEAN 3:16 CE SOIR.",
+                "Lisez Jean trois, seize ce soir.",
+            ),
+            (
+                "LE 1ER MAI, 10 KM ET 5KG. FILM EN 3D ET 4G.",
+                "Le premier mai, dix kilomètres et cinq kilogrammes. Film en 3D et 4G.",
+            ),
+            ("PRIX : 10 000 FCFA.", "Prix : dix mille francs CFA."),
+            (
+                "LE COVID-19 ET LE MP3 SONT LÀ.",
+                "Le COVID-19 et le MP3 sont là.",
+            ),
+            (
+                "LE PDG DE LA SNCF A DÉMISSIONNÉ.",
+                "Le PDG de la SNCF a démissionné.",
+            ),
+            ("Jésus EST LE SEIGNEUR.", "Jésus est le seigneur."),
+            ("LA VIE EST BELLE.", "La vie est belle."),
+            ("IL FAUT LIRE ET LIER.", "Il faut lire et lier."),
+            (
+                "C'EST LE PLAN B. ENSUITE ON VERRA.",
+                "C'est le plan B. Ensuite on verra.",
+            ),
+            ("IL A DIT OUI À A.", "Il a dit oui à a."),
+        ],
+    );
+}
+
+#[test]
+fn words_in_capitals_in_a_sentence() {
+    check(
+        "fr",
+        &[
+            ("le SEIGNEUR vivant", "le Seigneur vivant"),
+            ("SEIGNEUR, aie pitié.", "Seigneur, aie pitié."),
+            ("CIVIL", "Civil"),
+            ("LIVRE", "Livre"),
+            ("JÉSUS-CHRIST est venu.", "Jésus-Christ est venu."),
+            ("Gloire à L'ÉTERNEL !", "Gloire à l'Éternel !"),
+            ("L'ÉTERNEL est mon berger.", "L'Éternel est mon berger."),
+            (
+                "la gloire de L'ÉTERNEL DES ARMÉES",
+                "la gloire de l'Éternel des Armées",
+            ),
+            ("le SEIGNEUR DIEU a parlé", "le Seigneur DIEU a parlé"),
+            ("C'est VRAIMENT important.", "C'est Vraiment important."),
+            ("Réunion ANNULÉE demain.", "Réunion Annulée demain."),
+            (
+                "le siège de l'UNESCO à Paris",
+                "le siège de l'Unesco à Paris",
+            ),
+            (
+                "il est LE ROI DES NATIONS et le prince",
+                "il est LE ROI DES Nations et le prince",
+            ),
+            ("au XIXE siècle", "au dix-neuvième siècle"),
+            ("le 1 MAI", "le premier mai"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "L'ONU et les USA, l'ADN, le FBI, la SNCF.",
+            "Le fichier MP3 et les PDFs de l'iPhone chez McDonald.",
+            "J. R. R. Tolkien et la page A.",
+            "Il a vu la CIA ET LE FBI.",
+            "Le 4G et le 5G, la RTL et le HTML.",
+            "il faut LIRE",
+            "le XIXE arrondissement",
+            "le DIEU vivant",
+            "DIEU est amour.",
+            "selon la NASA",
+            "il est LE ROI DES ROIS et le prince",
+            "Henri IIII",
+            "ሰላም",
+        ],
+    );
+}
+
+#[test]
+fn roman_numerals_in_capitals() {
+    check(
+        "fr",
+        &[
+            ("CHAPITRE III", "Chapitre trois"),
+            ("LE TOME II EST SORTI.", "Le tome deux est sorti."),
+            (
+                "LE ROI LOUIS XIV EST NÉ AU XVIIE SIÈCLE.",
+                "Le roi Louis quatorze est né au dix-septième siècle.",
+            ),
+            (
+                "LE PAPE JEAN-PAUL II EST VENU.",
+                "Le pape Jean-Paul deux est venu.",
+            ),
+            ("CHARLES VI EST MORT.", "Charles six est mort."),
+            ("le roi LOUIS XIV est né", "le roi Louis quatorze est né"),
+            (
+                "Louis XIV et chapitre III",
+                "Louis quatorze et chapitre trois",
+            ),
+            ("XIXe siècle", "dix-neuvième siècle"),
+            ("LA VIE AU XXE SIÈCLE.", "La vie au vingtième siècle."),
+            (
+                "IL EST NÉ EN 1638.",
+                "Il est né en mille six cent trente-huit.",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn numerals_and_titles_in_sentences_in_capitals() {
+    check(
+        "fr",
+        &[
+            ("LE DR. MARTIN EST LÀ.", "Le Docteur Martin est là."),
+            (
+                "LA IIIE RÉPUBLIQUE EST NÉE.",
+                "La troisième république est née.",
+            ),
+            ("FRANÇOIS IER EST ROI.", "François premier est roi."),
+            (
+                "NAPOLÉON IER ET LOUIS XIV.",
+                "Napoléon premier et Louis quatorze.",
+            ),
+            ("Le XXE SIÈCLE fut long.", "Le vingtième siècle fut long."),
+            ("François IER est roi.", "François premier est roi."),
+            ("LA PAGE XII EST BLANCHE.", "La Page XII est blanche."),
+        ],
+    );
+}
+
+#[test]
+fn short_sentences_and_acronyms_in_capitals() {
+    check(
+        "fr",
+        &[
+            ("NON MERCI.", "Non merci."),
+            ("IL EST LÀ.", "Il est là."),
+            ("C'EST FINI.", "C'est fini."),
+            ("Il faut LIRE ce LIVRE.", "Il faut LIRE ce Livre."),
+        ],
+    );
+    unchanged(
+        "fr",
+        &["ADN, ARN ET VIH.", "L'OTAN rencontre l'UE.", "OUI."],
+    );
+}
+
+#[test]
+fn words_that_look_like_numerals_with_a_suffix() {
+    check(
+        "fr",
+        &[
+            ("UN VER DE TERRE EST LÀ.", "Un ver de terre est là."),
+            ("IL ÉTAIT IVRE MORT.", "Il était ivre mort."),
+            (
+                "SA COLÈRE, SON IRE, ÉTAIT GRANDE.",
+                "Sa colère, son ire, était grande.",
+            ),
+            (
+                "LE TRAIN PART À 3:15",
+                "Le train part à trois heures quinze",
+            ),
+        ],
+    );
+    unchanged(
+        "fr",
+        &["Sa colère, son IRE, était grande.", "Il était IVRE mort."],
+    );
+}
+
+#[test]
+fn numerals_with_a_suffix_before_a_word_in_capitals() {
+    check(
+        "fr",
+        &[
+            (
+                "LA IIE GUERRE MONDIALE A DURÉ SIX ANS.",
+                "La deuxième guerre mondiale a duré six ans.",
+            ),
+            (
+                "LA VE RÉPUBLIQUE EST NÉE EN 1958.",
+                "La cinquième république est née en mille neuf cent cinquante-huit.",
+            ),
+            (
+                "LE IER CONSUL ÉTAIT BONAPARTE.",
+                "Le premier consul était bonaparte.",
+            ),
+            (
+                "LA XE ÉDITION DU FESTIVAL.",
+                "La dixième édition du festival.",
+            ),
+            (
+                "LA IRE ÉDITION DU FESTIVAL.",
+                "La première édition du festival.",
+            ),
+            ("SON IRE ÉTAIT GRANDE.", "Son première était grande."),
+        ],
+    );
+}
+
+#[test]
+fn a_name_that_looks_like_a_numeral_with_a_suffix() {
+    check(
+        "fr",
+        &[
+            ("XIE JINPING EST VENU.", "Xie jinping est venu."),
+            (
+                "LE PRÉSIDENT XIE JINPING EST VENU.",
+                "Le président xie jinping est venu.",
+            ),
+            ("M. XIE EST ARRIVÉ HIER.", "Monsieur Xie est arrivé hier."),
+            (
+                "LA XIE ÉDITION DU FESTIVAL.",
+                "La onzième édition du festival.",
+            ),
+            (
+                "LA FILLE DE XIE JINPING EST LÀ.",
+                "La fille de onzième jinping est là.",
+            ),
+            ("LE SIÈCLE DES LUMIÈRES.", "Le siècle des lumières."),
+        ],
+    );
 }

@@ -324,3 +324,57 @@ fn numbers_agree_with_the_noun_after_them() {
 fn a_capitalized_word_before_a_time() {
     check("it", &[("Riunione 9:00", "Riunione nove")]);
 }
+
+#[test]
+fn capitals() {
+    check(
+        "it",
+        &[
+            (
+                "IL FIGLIO DELL'UOMO È VENUTO.",
+                "Il figlio dell'uomo è venuto.",
+            ),
+            ("il figlio DELL'UOMO", "il figlio DELL'UOMO"),
+            ("la gloria DELL'ALTISSIMO", "la gloria dell'Altissimo"),
+            (
+                "VIETATO L'INGRESSO AI NON ADDETTI.",
+                "Vietato l'ingresso ai non addetti.",
+            ),
+            (
+                "IO VI AMO. CI VEDIAMO DOMANI.",
+                "Io vi amo. Ci vediamo domani.",
+            ),
+            ("LI HO VISTI.", "Li ho visti."),
+            (
+                "IL XIX SECOLO E PAPA PIO XII.",
+                "Il diciannovesimo secolo e papa Pio dodicesimo.",
+            ),
+            ("CAPITOLO VI", "Capitolo sei"),
+            ("C'È UN PROBLEMA.", "C'è un problema."),
+            ("ALL'INIZIO ERA IL VERBO.", "All'inizio era il verbo."),
+            ("la RAI e il SIGNORE", "la RAI e il Signore"),
+        ],
+    );
+    check(
+        "it",
+        &[
+            ("la RAI, la FIAT e l'ONU", "la RAI, la FIAT e l'ONU"),
+            ("Pio XII e l'MP3", "Pio dodicesimo e l'MP3"),
+        ],
+    );
+}
+
+#[test]
+fn regnal_numerals_in_capitals() {
+    check(
+        "it",
+        &[
+            ("IO VI AMO.", "Io vi amo."),
+            (
+                "VITTORIO EMANUELE III ERA RE.",
+                "Vittorio Emanuele terzo era re.",
+            ),
+            ("NO GRAZIE.", "No grazie."),
+        ],
+    );
+}

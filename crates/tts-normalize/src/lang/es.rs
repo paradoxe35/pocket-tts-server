@@ -188,6 +188,7 @@ static DATA: Data = Data {
     about: "aproximadamente",
     section: ["párrafo", "párrafos"],
     books: BIBLE_BOOKS,
+    roman_words: &["vi"],
     ..BASIC
 };
 
@@ -416,6 +417,15 @@ pub(crate) fn regnal_gender(
     Some(feminine.contains(&previous))
 }
 
+/// Whether `word`, in any case, is one of the names of rulers or queens.
+pub(crate) fn is_regnal_name(word: &str, names: &[&str], feminine: &[&str]) -> bool {
+    let word = word.to_lowercase();
+    names
+        .iter()
+        .chain(feminine)
+        .any(|name| name.to_lowercase() == word)
+}
+
 /// An amount with "0,50 €" read as cents alone and the minor unit named after the cents.
 pub(crate) fn amount(
     lang: &(impl Language + ?Sized),
@@ -458,6 +468,10 @@ pub(crate) fn amount(
 impl Language for Spanish {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    fn is_regnal_name(&self, word: &str) -> bool {
+        is_regnal_name(word, REGNAL_NAMES, FEMININE_NAMES)
     }
 
     fn cardinal_feminine(&self, digits: &str) -> Option<String> {

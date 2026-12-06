@@ -170,6 +170,8 @@ static DATA: Data = Data {
     about: "about",
     section: ["section", "sections"],
     books: BIBLE_BOOKS,
+    capitalized: &["i"],
+    capitals_after_number: &["am", "pm"],
     ..BASIC
 };
 

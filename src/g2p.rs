@@ -119,6 +119,16 @@ mod tests {
     }
 
     #[test]
+    fn capitals_read_like_lowercase() {
+        let Ok(g2p) = G2p::from_bytes(TABLE.as_bytes()) else {
+            panic!("the inline table loads")
+        };
+        let ipa = g2p.to_ipa("Habari, jina chako nani?").unwrap();
+        assert_eq!(g2p.to_ipa("HABARI, JINA CHAKO NANI?").unwrap(), ipa);
+        assert_eq!(g2p.to_ipa("Habari, JINA chako nani?").unwrap(), ipa);
+    }
+
+    #[test]
     fn garbage_tables_are_refused() {
         assert!(G2p::from_bytes(b"not a table").is_err());
     }

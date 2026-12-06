@@ -2,8 +2,8 @@
 
 Text normalization for text-to-speech: numbers, decimals, percentages, ordinals, years, dates,
 times, amounts, units, ranges, phone numbers, fractions, symbols, Roman numerals, Bible
-references and abbreviations written out as words in the text's language, since a TTS model
-reads text as written.
+references and abbreviations written out as words in the text's language, and words in capitals
+written as normal text, since a TTS model reads text as written.
 
 > Le 25 juillet 1965, à 12h30, 1 000 personnes, soit 2,5 %.
 >
@@ -44,6 +44,23 @@ assert_eq!(supported_languages()[..3], ["en", "fr", "de"]);
 ```
 
 `normalize` returns a `Cow<str>`, borrowed when nothing changed.
+
+Words in capitals are written as normal text first, in every language with case (`am` and `ti`
+have none): a sentence in capitals in sentence case, and a long word in capitals (a part of five
+letters or more, with a vowel) inside a normal sentence capitalized. Acronyms of four letters or
+fewer, words without a vowel or with a digit, lists of acronyms, initials, links and mixed case
+stay as written, and Roman numerals stay in capitals where they are sure to be numbers.
+
+```rust
+use tts_normalize::normalize;
+
+assert_eq!(normalize("JÉSUS EST LE SEIGNEUR.", "fr"), "Jésus est le seigneur.");
+assert_eq!(normalize("le SEIGNEUR vivant, L'ÉTERNEL", "fr"), "le Seigneur vivant, l'Éternel");
+assert_eq!(normalize("NO WAY.", "en"), "No way.");
+assert_eq!(normalize("CHAPTER IV: THE END", "en"), "Chapter four: the end");
+assert_eq!(normalize("The FBI and NATO, the OECD.", "en"), "The FBI and NATO, the OECD.");
+assert_eq!(normalize("FBI, CIA AND NSA.", "en"), "FBI, CIA AND NSA.");
+```
 
 ## From JS (WebAssembly)
 

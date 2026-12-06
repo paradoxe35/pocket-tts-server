@@ -1,6 +1,6 @@
 //! Text normalization for text-to-speech: numbers, dates, times, amounts and abbreviations
-//! written out as words in the text's language, since a TTS model reads text as written ("1965",
-//! "12h30", "2,5 %").
+//! written out as words in the text's language, and words in capitals written as normal text,
+//! since a TTS model reads text as written ("1965", "12h30", "2,5 %", "JÉSUS EST LE SEIGNEUR").
 //!
 //! It only rewrites what it recognizes, and leaves any token it is unsure of exactly as written:
 //! a pattern that does not end on a word boundary ("v1.2.3", "COVID-19", "x86_64", URLs) or that
@@ -18,6 +18,7 @@
 
 #![warn(missing_docs, unreachable_pub)]
 
+mod case;
 mod lang;
 mod language;
 
@@ -28,14 +29,16 @@ struct ReadmeExamples;
 use language::{AbbreviationKind, Currency, Data, Language, UNIT_SYMBOLS};
 use std::borrow::Cow;
 
-/// The text with its numbers, dates, times, amounts and abbreviations as words in `language`, a
-/// code matched on its base (`"fr"`, `"fr-FR"`, `"FR"`, `"swh"`). The text is borrowed back when
-/// nothing changes, which includes every language without a normalizer.
+/// The text with its words in capitals as normal text and its numbers, dates, times, amounts and
+/// abbreviations as words in `language`, a code matched on its base (`"fr"`, `"fr-FR"`, `"FR"`,
+/// `"swh"`). The text is borrowed back when nothing changes, which includes every language
+/// without a normalizer.
 pub fn normalize<'a>(text: &'a str, language: &str) -> Cow<'a, str> {
     let Some(lang) = lang::get(language).map(|entry| entry.language) else {
         return Cow::Borrowed(text);
     };
-    let chars: Vec<char> = text.chars().collect();
+    let restored = case::restore(text, lang);
+    let chars: Vec<char> = restored.chars().collect();
     let mut scanner = Scanner {
         lang,
         data: lang.data(),
@@ -660,16 +663,7 @@ impl Scanner<'_> {
         if let Some(currency) = self.char(j).and_then(currency_symbol) {
             return Some((currency, j + 1));
         }
-        for (code, currency) in [
-            ("F CFA", Currency::Cfa),
-            ("FCFA", Currency::Cfa),
-            ("CFA", Currency::Cfa),
-            ("XOF", Currency::Cfa),
-            ("XAF", Currency::Cfa),
-            ("EUR", Currency::Euro),
-            ("USD", Currency::Dollar),
-            ("GBP", Currency::Pound),
-        ] {
+        for (code, currency) in CURRENCY_CODES {
             if self.starts_with(j, code) {
                 return Some((currency, j + code.chars().count()));
             }
@@ -969,6 +963,18 @@ impl Scanner<'_> {
         Some((j, spoken))
     }
 }
+
+/// The currency codes read after an amount ("10 000 FCFA"), longest first.
+const CURRENCY_CODES: [(&str, Currency); 8] = [
+    ("F CFA", Currency::Cfa),
+    ("FCFA", Currency::Cfa),
+    ("CFA", Currency::Cfa),
+    ("XOF", Currency::Cfa),
+    ("XAF", Currency::Cfa),
+    ("EUR", Currency::Euro),
+    ("USD", Currency::Dollar),
+    ("GBP", Currency::Pound),
+];
 
 fn currency_symbol(c: char) -> Option<Currency> {
     match c {

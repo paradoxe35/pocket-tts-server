@@ -47,3 +47,22 @@ fn numbers() {
         ],
     );
 }
+
+#[test]
+fn capitals() {
+    check(
+        "yo",
+        &[
+            ("ỌLỌ́RUN Ẹ̀KỌ́ ṢE PÀTÀKÌ.", "Ọlọ́run ẹ̀kọ́ ṣe pàtàkì."),
+            ("ọmọ ỌLỌ́RUN dára", "ọmọ Ọlọ́run dára"),
+            ("E KÚ ÀÁRỌ̀ O.", "E kú àárọ̀ o."),
+            ("Ìjọba ECOWAS àti AU.", "Ìjọba Ecowas àti AU."),
+        ],
+    );
+    unchanged("yo", &["Ìjọba AU àti UN."]);
+}
+
+#[test]
+fn short_sentences_in_capitals() {
+    check("yo", &[("Ì́WÉ̀ MI", "Ì́wé̀ mi"), ("ÌWÉ MI DÀ?", "Ìwé mi dà?")]);
+}

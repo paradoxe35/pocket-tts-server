@@ -301,3 +301,72 @@ fn sentence_ends_are_kept() {
 fn a_capitalized_word_before_a_time() {
     check("nl", &[("Vergadering 9:00", "Vergadering negen uur")]);
 }
+
+#[test]
+fn capitals() {
+    check(
+        "nl",
+        &[
+            (
+                "DE IJSSEL STROOMT. HET IJSSELMEER.",
+                "De ijssel stroomt. Het ijsselmeer.",
+            ),
+            ("IJSSELMEER IN DE ZOMER", "IJsselmeer in de zomer"),
+            ("de IJSSEL stroomt", "de IJssel stroomt"),
+            (
+                "VERBODEN TOEGANG VOOR ONBEVOEGDEN.",
+                "Verboden toegang voor onbevoegden.",
+            ),
+            ("DE HEER IS MIJN HERDER.", "De heer is mijn herder."),
+            ("HOOFDSTUK IV", "Hoofdstuk vier"),
+            ("WILLEM III WAS KONING.", "Willem de Derde was koning."),
+        ],
+    );
+    unchanged("nl", &["de EU en de NS, het MP3 en de PDFs"]);
+}
+
+#[test]
+fn short_sentences_in_capitals() {
+    check(
+        "nl",
+        &[
+            ("IJSLAND IS MOOI.", "IJsland is mooi."),
+            ("HET IJS IS KOUD.", "Het ijs is koud."),
+            ("WILLEM III WAS KONING.", "Willem de Derde was koning."),
+            ("NEE DANK JE.", "Nee dank je."),
+        ],
+    );
+}
+
+#[test]
+fn words_that_look_like_numerals_with_a_suffix() {
+    check(
+        "nl",
+        &[("HET HUIS HEEFT EEN VIDE.", "Het huis heeft een vide.")],
+    );
+    unchanged("nl", &["Het huis heeft een VIDE boven de woonkamer."]);
+}
+
+#[test]
+fn numerals_with_a_suffix_before_a_word_in_capitals() {
+    check(
+        "nl",
+        &[
+            ("DE VE REPUBLIEK IS FRANS.", "De vijfde republiek is frans."),
+            ("DE IIE KLAS IS VOL.", "De tweede klas is vol."),
+            (
+                "HET HUIS HEEFT EEN VIDE BOVEN DE WOONKAMER.",
+                "Het huis heeft een vide boven de woonkamer.",
+            ),
+            ("DE VIDE KLAS IS VOL.", "De vide klas is vol."),
+        ],
+    );
+}
+
+#[test]
+fn a_numeral_with_a_suffix_in_a_sentence_in_capitals() {
+    check(
+        "nl",
+        &[("DE XXSTE EEUW IS MOOI.", "De twintigste eeuw is mooi.")],
+    );
+}

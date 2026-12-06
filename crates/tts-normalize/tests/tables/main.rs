@@ -159,6 +159,113 @@ fn text_without_patterns_is_borrowed() {
     unchanged("en", &["", " ", "Hello world.", "No numbers here!"]);
 }
 
+#[test]
+fn capitals_in_every_language() {
+    for &language in supported_languages() {
+        if matches!(language, "am" | "ti") {
+            unchanged(language, &["ሰላም", "ሰላም ONU"]);
+            continue;
+        }
+        check(
+            language,
+            &[
+                ("KAMA BANANA SANA.", "Kama banana sana."),
+                ("kama BANANA sana", "kama Banana sana"),
+                ("\"KAMA BANANA!\" (SANAA)", "\"Kama banana!\" (Sanaa)"),
+                ("KAMA BANANA\nSANA SANA", "Kama banana\nSana sana"),
+            ],
+        );
+        unchanged(
+            language,
+            &[
+                "kama UN sana",
+                "kama MP3 sana",
+                "kama PDFs sana",
+                "Kama banana.",
+            ],
+        );
+        keeps_sentences(
+            language,
+            &[
+                "KAMA BANANA. SANA SANA! KAMA? BANANA… SANA.",
+                "kama BANANA. SANA sana.",
+            ],
+        );
+    }
+}
+
+/// Amounts, dates, units and references read the same in capitals in the languages of Africa
+/// TTS, whose front end lowercases the text.
+#[test]
+fn readings_survive_capitals_in_african_languages() {
+    let texts: &[(&str, &[&str])] = &[
+        (
+            "sw",
+            &[
+                "Bei ni TSh 5,000 leo.",
+                "Tarehe 25/07/1965 alizaliwa.",
+                "Soma Yohana 3:16 leo.",
+                "Dola $45.99 na 5000 FCFA.",
+                "Njia ni 5 km na saa 9:00.",
+                "Asilimia 25% ya watu 1,000.",
+            ],
+        ),
+        (
+            "ha",
+            &[
+                "Kashi 25% na mutane 1,000.",
+                "Ranar 25/07/1965 aka haife shi.",
+                "Karanta Yahaya 3:16 yau.",
+                "Naira ₦5,000 da $20.",
+                "Tafiya 5 km.",
+            ],
+        ),
+        (
+            "yo",
+            &[
+                "Ìdá 25% àwọn ènìyàn 1,000.",
+                "Ọjọ́ 25/07/1965.",
+                "Kà Jòhánù 3:16 lónìí.",
+                "Owó ₦5,000 àti $20.",
+                "Ọ̀nà 5 km.",
+            ],
+        ),
+    ];
+    for (language, texts) in texts {
+        for text in *texts {
+            let capitals = text.to_uppercase();
+            assert_eq!(
+                normalize(&capitals, language).to_lowercase(),
+                normalize(text, language).to_lowercase(),
+                "[{language}] {capitals}"
+            );
+        }
+    }
+}
+
+/// Words in capitals take time in proportion to the text: four times the text takes less than
+/// eight times as long (sixteen if it were quadratic).
+#[test]
+fn capitals_in_a_long_text_take_linear_time() {
+    let time = |language: &str, input: String| {
+        let started = std::time::Instant::now();
+        std::hint::black_box(tts_normalize::normalize(&input, language));
+        started.elapsed()
+    };
+    for (language, unit) in [
+        ("en", "Word,NASA,"),
+        ("en", "the GREAT BIG OLD HOUSE "),
+        ("fr", "LE SEIGNEUR DES ARMÉES EST LÀ "),
+    ] {
+        let short = time(language, unit.repeat(1_000));
+        let long = time(language, unit.repeat(4_000));
+        assert!(
+            long < short * 8 + std::time::Duration::from_millis(50),
+            "[{language}] {unit:?}: {short:?} for 1,000, {long:?} for 4,000"
+        );
+    }
+}
+
 /// `cargo test -p tts-normalize --release -- --ignored --nocapture normalize_speed`
 #[test]
 #[ignore]

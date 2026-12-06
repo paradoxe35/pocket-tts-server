@@ -51,3 +51,8 @@ fn numbers() {
         ],
     );
 }
+
+#[test]
+fn script_without_case() {
+    unchanged("ti", &["ሰላም ንዓለም", "እግዚኣብሄር ጓሳይ እዩ።"]);
+}

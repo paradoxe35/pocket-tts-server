@@ -128,6 +128,11 @@ static DATA: Data = Data {
     section: ["paragraphe", "paragraphes"],
     phone_pairs: true,
     books: BIBLE_BOOKS,
+    roman_words: &["vie", "vire"],
+    elisions: &[
+        "l", "d", "j", "m", "n", "s", "t", "c", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu",
+        "presqu",
+    ],
     ..BASIC
 };
 

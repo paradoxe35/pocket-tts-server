@@ -288,13 +288,11 @@ fn roman_numerals() {
             ("Teil II", "Teil zwei"),
             ("Anhang IV", "Anhang vier"),
             ("Staffel XII", "Staffel zwölf"),
+            ("CIVIL", "Civil"),
         ],
     );
     // A single letter, a lowercase word before or a word that only looks like a numeral stays.
-    unchanged(
-        "de",
-        &["Karl V", "Malcolm X", "Vitamin C", "MIX", "XXL", "CIVIL"],
-    );
+    unchanged("de", &["Karl V", "Malcolm X", "Vitamin C", "MIX", "XXL"]);
 }
 
 #[test]
@@ -408,4 +406,67 @@ fn roman_period_quotes_and_references() {
         ],
     );
     unchanged("de", &["Kapitel 3.16", "Ludwig XIV.Danach"]);
+}
+
+/// In a sentence in capitals, German nouns are lowercased like any word: nothing tells them apart
+/// without a dictionary, and their case does not change how they are read.
+#[test]
+fn capitals() {
+    check(
+        "de",
+        &[
+            ("DER HERR IST MEIN HIRTE.", "Der herr ist mein hirte."),
+            (
+                "RAUCHEN VERBOTEN! BITTE NICHT STÖREN.",
+                "Rauchen verboten! Bitte nicht stören.",
+            ),
+            (
+                "AM 25. JULI 1965 IM 19. JAHRHUNDERT.",
+                "Am fünfundzwanzigsten Juli neunzehnhundertfünfundsechzig im neunzehnten Jahrhundert.",
+            ),
+            ("LUDWIG XIV. WAR KÖNIG.", "Ludwig der Vierzehnte war könig."),
+            ("DIE STRASSE IST GESPERRT.", "Die strasse ist gesperrt."),
+            ("HERR DR. MÜLLER KOMMT.", "Herr Doktor Müller kommt."),
+            ("ÜBER UNS", "Über uns"),
+            ("der HERR ist mein Hirte", "der HERR ist mein Hirte"),
+            ("der HEILAND ist da", "der Heiland ist da"),
+            ("Die Sitzung ist ABGESAGT.", "Die Sitzung ist Abgesagt."),
+            ("GROẞE STRAẞE", "Große straße"),
+            ("der ADAC hilft", "der ADAC hilft"),
+        ],
+    );
+    unchanged(
+        "de",
+        &[
+            "Die EU und die USA, die SPD und die CDU.",
+            "Die PDFs und das MP3 auf dem iPhone.",
+        ],
+    );
+}
+
+#[test]
+fn sentence_ends_in_capitals() {
+    check(
+        "de",
+        &[
+            (
+                "Er ist 25. ICH WARTE HIER.",
+                "Er ist fünfundzwanzig. Ich warte hier.",
+            ),
+            (
+                "Er ist 25. ICH BIN MÜDE.",
+                "Er ist fünfundzwanzig. ICH BIN MÜDE.",
+            ),
+            ("Z. B. HEUTE IST MONTAG.", "Zum Beispiel heute ist montag."),
+            ("DIE STRAßE IST GESPERRT.", "Die straße ist gesperrt."),
+            ("NEIN DANKE.", "Nein danke."),
+            ("WO BIST DU?", "Wo bist du?"),
+        ],
+    );
+    unchanged("de", &["ARD, ZDF UND RTL."]);
+}
+
+#[test]
+fn a_lowercase_abbreviation_before_capitals() {
+    check("de", &[("am Fr. GANZ SICHER.", "am Frau Ganz sicher.")]);
 }

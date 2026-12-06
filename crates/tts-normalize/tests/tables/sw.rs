@@ -256,3 +256,22 @@ fn amounts_with_a_scale_and_references() {
     );
     unchanged("sw", &["Mkutano 9:00", "Saa 9:00"]);
 }
+
+#[test]
+fn capitals() {
+    check(
+        "sw",
+        &[
+            ("MUNGU NI MWEMA.", "Mungu ni mwema."),
+            ("HATARI! USIVUKE BARABARA.", "Hatari! Usivuke barabara."),
+            ("NG'OMBE WAMEPOTEA.", "Ng'ombe wamepotea."),
+            ("Bwana YESU ni mwema.", "Bwana YESU ni mwema."),
+            ("Bwana MUNGU ni mwema.", "Bwana Mungu ni mwema."),
+            (
+                "SOMA YOHANA 3:16 LEO.",
+                "Soma Yohana tatu, kumi na sita leo.",
+            ),
+        ],
+    );
+    unchanged("sw", &["Umoja wa UN na AU, EAC na TZS."]);
+}

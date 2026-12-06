@@ -44,3 +44,18 @@ fn numbers() {
         ],
     );
 }
+
+#[test]
+fn capitals() {
+    check(
+        "ha",
+        &[
+            ("ƘASAR NAN TA ƊAUKI ƁANGARE.", "Ƙasar nan ta ɗauki ɓangare."),
+            ("ALLAH YA ƁA MU LAFIYA.", "Allah ya ɓa mu lafiya."),
+            ("a cikin ƘASAR mu", "a cikin Ƙasar mu"),
+            ("ƳAƳA SUN ZO.", "Ƴaƴa sun zo."),
+            ("Gwamnatin ECOWAS da AU.", "Gwamnatin Ecowas da AU."),
+        ],
+    );
+    unchanged("ha", &["Ƙungiyar AU da UN."]);
+}

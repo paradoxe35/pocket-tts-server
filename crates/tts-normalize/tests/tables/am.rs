@@ -23,3 +23,8 @@ fn numbers() {
     );
     unchanged("am", &["v1.2", "12:30", "$5", "15/03/2024", "1-20", "-5"]);
 }
+
+#[test]
+fn script_without_case() {
+    unchanged("am", &["ሰላም ለዓለም", "እግዚአብሔር እረኛዬ ነው።"]);
+}

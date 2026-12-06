@@ -1,0 +1,944 @@
+//! Words written in capitals back to normal writing, before the scanner reads the text. The
+//! voices learned from normally written text: a word in capitals ("NOTICE TO ALL TENANTS", "le
+//! SEIGNEUR vivant") is split into rare pieces and read letter by letter, with a foreign accent or a
+//! strange intonation. The scanner then reads the text as it reads normal writing: titles before
+//! a name, months, books before a chapter, Roman numerals.
+//!
+//! The text is read by sentence, which ends with ".", "!", "?" or "…" before a space, or with a
+//! line (not with the period of a German ordinal, "AM 25. JULI"):
+//!
+//! - A sentence in capitals is written in sentence case: "JÉSUS EST LE SEIGNEUR." is "Jésus est
+//!   le seigneur.", "NO WAY." is "No way.". German nouns are lowercased too: nothing tells them
+//!   apart without a dictionary, and their case does not change how they are read. A sentence of
+//!   short words with one that cannot be read as a word ("IBM PC."), a list of single words
+//!   ("FBI, CIA AND NSA."), or a normal sentence with acronyms ("NATO meets EU.") is not one.
+//! - Elsewhere, a long word in capitals (a part of five letters or more, and two vowels) is
+//!   capitalized, and the short words in capitals between two of them are lowercased: "le
+//!   SEIGNEUR vivant" is "le Seigneur vivant", "JÉSUS-CHRIST" is "Jésus-Christ", "L'ÉTERNEL DES
+//!   ARMÉES" is "l'Éternel des Armées", "IBM RESEARCH" is "IBM Research".
+//! - A short word alone ("ONU", "NATO", "OECD"), a word without a vowel ("SNCF", "HTML") or that
+//!   starts like no word ("FBI", "DNA"), with a digit ("MP3", "COVID-19") or with lowercase
+//!   letters ("PDFs", "iPhone"), a single letter, and a URL or an email address stay as written:
+//!   they are acronyms, codes or initials. The voices read acronyms of four letters better in
+//!   capitals, and words of five letters better in lowercase. In a sentence in capitals, a single
+//!   letter is lowercased ("IL Y A") unless it is an initial ("J. R. R. TOLKIEN").
+//!
+//! Words the language knows get their written form back: abbreviations ("MR. SMITH" is "Mr.
+//! Smith"), months ("JULY 4"), German nouns after an ordinal ("19. JAHRHUNDERT"), a book before
+//! its chapter ("JOHN 3:16"), "I" in English, currency codes ("FCFA"), and in a sentence in
+//! capitals the suffixes and units after a number ("1ER", "12H30", "10 KM"). A Roman numeral
+//! stays in capitals where it is sure to be one: after a counting noun ("CHAPTER IV"), before the
+//! word for century ("XIXE SIÈCLE" is "XIXe siècle"), or after a name ("LOUIS XIV" is "Louis
+//! XIV"), unless it is also a word of the language (Italian "IO VI AMO"). A word of Roman numeral
+//! letters alone in a normal sentence stays as written ("MMXXIV", "XXL").
+
+use crate::language::{Abbreviation, AbbreviationKind, Data, Language, UNIT_SYMBOLS};
+use crate::{CURRENCY_CODES, roman_value};
+use std::borrow::Cow;
+
+const JOINERS: [char; 5] = ['\'', '’', '-', '‐', '‑'];
+const APOSTROPHES: [char; 2] = ['\'', '’'];
+const VOWELS: &str = "aeiouyàáâãäåāăąæèéêëēĕėęěẹɛìíîïĩīĭįịòóôõöøōŏőœọɔùúûüũūŭůűųụýÿ";
+const SENTENCE_ENDS: [char; 4] = ['.', '!', '?', '…'];
+
+/// `text` with its words in capitals written as `lang` writes them, borrowed when none is.
+pub(crate) fn restore<'a>(text: &'a str, lang: &dyn Language) -> Cow<'a, str> {
+    if !has_capitals(text) {
+        return Cow::Borrowed(text);
+    }
+    let chars: Vec<char> = text.chars().collect();
+    let words = words(&chars, lang.data());
+    let mut restorer = Restorer {
+        lang,
+        data: lang.data(),
+        chars: &chars,
+        actions: vec![Action::Keep; words.len()],
+        sentences: vec![usize::MAX; words.len()],
+        words,
+        title_before: None,
+    };
+    restorer.run();
+    let out = restorer.output();
+    if out == text {
+        Cow::Borrowed(text)
+    } else {
+        Cow::Owned(out)
+    }
+}
+
+/// Whether a word has two capitals: none has to change otherwise.
+fn has_capitals(text: &str) -> bool {
+    let mut capitals = 0;
+    for c in text.chars() {
+        if c.is_uppercase() {
+            capitals += 1;
+            if capitals == 2 {
+                return true;
+            }
+        } else if !is_word_char(c) && !JOINERS.contains(&c) {
+            capitals = 0;
+        }
+    }
+    false
+}
+
+/// A combining mark, part of the letter before it (Yoruba "Ọ́").
+fn is_mark(c: char) -> bool {
+    matches!(c,
+        '\u{300}'..='\u{36f}'
+        | '\u{1ab0}'..='\u{1aff}'
+        | '\u{1dc0}'..='\u{1dff}'
+        | '\u{20d0}'..='\u{20ff}'
+        | '\u{fe20}'..='\u{fe2f}')
+}
+
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || is_mark(c)
+}
+
+/// `text` in lowercase, with a Turkish "İ" as "i" rather than "i" and a combining dot.
+fn lower(text: &str) -> String {
+    text.replace('İ', "I").to_lowercase()
+}
+
+fn is_vowel(c: char) -> bool {
+    c.to_lowercase().any(|l| VOWELS.contains(l))
+}
+
+fn letters(text: &str) -> usize {
+    text.chars().filter(|c| c.is_alphabetic()).count()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Case {
+    Capitals,
+    /// With a lowercase letter: "le", "Jésus", "iPhone", "PDFs".
+    Lower,
+    /// Without a cased letter, or with a digit: "1965", "MP3", Ge'ez script.
+    Caseless,
+}
+
+/// Letters and digits, with the apostrophes and hyphens inside them ("L'ÉTERNEL", "JÉSUS-CHRIST").
+struct Word {
+    start: usize,
+    end: usize,
+    case: Case,
+    letters: usize,
+    /// The letters of its longest part between apostrophes and hyphens.
+    longest: usize,
+    vowels: usize,
+    /// The most consonants in a row.
+    consonants: usize,
+}
+
+fn words(chars: &[char], data: &Data) -> Vec<Word> {
+    let links = links(chars);
+    let mut words = Vec::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if !is_word_char(chars[i]) {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        loop {
+            while i < chars.len() && is_word_char(chars[i]) {
+                i += 1;
+            }
+            let joined = JOINERS.contains(&chars.get(i).copied().unwrap_or(' '))
+                && chars.get(i + 1).is_some_and(|&c| is_word_char(c));
+            if !joined {
+                break;
+            }
+            i += 1;
+        }
+        let word = &chars[start..i];
+        let case = if word.iter().any(|c| c.is_numeric()) || links[start] {
+            Case::Caseless
+        } else if elided(word, data)
+            .iter()
+            .any(|&c| c.is_lowercase() && c != 'ß')
+        {
+            Case::Lower
+        } else if word.iter().any(|c| c.is_uppercase()) {
+            Case::Capitals
+        } else {
+            Case::Caseless
+        };
+        words.push(Word {
+            start,
+            end: i,
+            case,
+            letters: word.iter().filter(|c| c.is_alphabetic()).count(),
+            longest: word
+                .split(|c| JOINERS.contains(c))
+                .map(|part| part.iter().filter(|c| c.is_alphabetic()).count())
+                .max()
+                .unwrap_or(0),
+            vowels: word.iter().filter(|&&c| is_vowel(c)).count(),
+            consonants: word
+                .split(|&c| !c.is_alphabetic() || is_vowel(c))
+                .map(<[char]>::len)
+                .max()
+                .unwrap_or(0),
+        });
+    }
+    words
+}
+
+/// Whether each character is part of a URL or an email address, kept as written.
+fn links(chars: &[char]) -> Vec<bool> {
+    let mut links = vec![false; chars.len()];
+    let mut first = 0;
+    for end in 0..=chars.len() {
+        if end < chars.len() && !chars[end].is_whitespace() {
+            continue;
+        }
+        let token = &chars[first..end];
+        let www = token.len() >= 4
+            && token[..3].iter().all(|c| matches!(c, 'w' | 'W'))
+            && token[3] == '.';
+        let scheme = token.windows(3).any(|w| w == [':', '/', '/']);
+        if www || scheme || token.contains(&'@') {
+            links[first..end].fill(true);
+        }
+        first = end + 1;
+    }
+    links
+}
+
+/// A word of Roman numeral letters that cannot be read as a word: "MMXXIV", "IIII", "XXL", but
+/// not "CIVIL" or "VIVID".
+fn looks_like_numeral(word: &str) -> bool {
+    let consonants = |pair: &[char]| pair.iter().all(|c| *c != 'I');
+    let chars: Vec<char> = word.chars().collect();
+    chars.iter().all(|c| "IVXLCDM".contains(*c))
+        && (word.contains("III") || chars.windows(2).any(consonants))
+}
+
+/// Whether a word of four letters or more alternates consonants and vowels, as words do ("VIDE"),
+/// rather than numerals ("IIIE", "XXE").
+fn reads_as_word(word: &str) -> bool {
+    let vowels: Vec<bool> = word.chars().map(is_vowel).collect();
+    vowels.len() >= 4 && vowels.windows(2).all(|pair| pair[0] != pair[1])
+}
+
+/// A word without the lowercase elision before it: "UNESCO" for "l'UNESCO".
+fn elided<'a>(word: &'a [char], data: &Data) -> &'a [char] {
+    let Some(apostrophe) = word.iter().position(|c| APOSTROPHES.contains(c)) else {
+        return word;
+    };
+    let elision: String = word[..apostrophe].iter().collect();
+    if data.elisions.contains(&elision.as_str()) {
+        &word[apostrophe + 1..]
+    } else {
+        word
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Action {
+    Keep,
+    Lower,
+    /// "Jésus-Christ", "l'Éternel".
+    Capitalize,
+    /// A word as the language writes it: a month, a book.
+    Word(&'static str),
+    /// An abbreviation as written, which may span several words ("Z. B.") up to `end`.
+    Abbreviation {
+        end: usize,
+        written: &'static str,
+    },
+    /// Part of the abbreviation before it.
+    Covered,
+    /// A Roman numeral in capitals with its ordinal suffix as the language writes it ("XIXe").
+    Numeral {
+        suffix: &'static str,
+    },
+}
+
+/// Where the words in capitals of a sentence are.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    /// In a sentence in capitals.
+    Sentence,
+    /// In a phrase in capitals, with a long word, inside a normal sentence; `inside` between two
+    /// long words ("L'ÉTERNEL DES ARMÉES") rather than at an end, where a short word may be an
+    /// acronym ("IBM RESEARCH").
+    Phrase { inside: bool },
+    /// Alone inside a normal sentence.
+    Alone,
+}
+
+struct Restorer<'a> {
+    lang: &'a dyn Language,
+    data: &'static Data,
+    chars: &'a [char],
+    words: Vec<Word>,
+    actions: Vec<Action>,
+    /// The sentence of each word.
+    sentences: Vec<usize>,
+    /// The word after a title ("MR. SMITH"), a name.
+    title_before: Option<usize>,
+}
+
+impl Restorer<'_> {
+    fn run(&mut self) {
+        let mut bounds = Vec::new();
+        let mut first = 0;
+        for k in 1..=self.words.len() {
+            if k == self.words.len() || self.sentence_break(k) {
+                self.sentences[first..k].fill(first);
+                bounds.push((first, k));
+                first = k;
+            }
+        }
+        let lowercase: Vec<bool> = bounds
+            .iter()
+            .map(|&(first, end)| (first..end).any(|k| self.words[k].case == Case::Lower))
+            .collect();
+        for (i, &(first, end)) in bounds.iter().enumerate() {
+            let in_normal_text =
+                (i > 0 && lowercase[i - 1]) || lowercase.get(i + 1).copied().unwrap_or(false);
+            self.sentence(first, end, in_normal_text);
+        }
+    }
+
+    fn text(&self, k: usize) -> String {
+        self.chars[self.words[k].start..self.words[k].end]
+            .iter()
+            .collect()
+    }
+
+    fn gap(&self, k: usize) -> &[char] {
+        &self.chars[self.words[k - 1].end..self.words[k].start]
+    }
+
+    /// Whether a sentence ends between word `k` and the one before it. Not after initials ("J. R.
+    /// R. TOLKIEN", "U.S.A."), an abbreviation that does not end sentences ("DR. MARTIN"), or
+    /// the period of a German ordinal ("AM 25. JULI", "LUDWIG XIV. WAR").
+    fn sentence_break(&self, k: usize) -> bool {
+        let gap = self.gap(k);
+        let previous = &self.words[k - 1];
+        if gap.first() == Some(&'.') && gap[1..].iter().all(|c| *c == ' ') {
+            let next = lower(&self.text(k));
+            let ordinal_noun = self
+                .data
+                .months
+                .iter()
+                .any(|m| !m.is_empty() && lower(m) == next)
+                || self
+                    .data
+                    .ordinal_period_nouns
+                    .iter()
+                    .any(|n| lower(n) == next);
+            let ordinal = (self.data.roman_period && self.is_numeral(k - 1))
+                || (!self.data.ordinal_period_nouns.is_empty()
+                    && ordinal_noun
+                    && self.chars[previous.start..previous.end]
+                        .iter()
+                        .all(char::is_ascii_digit));
+            let title = (0..k).rev().take(3).any(|j| {
+                let start = self.words[j].start;
+                self.abbreviation(start, false)
+                    .is_some_and(|(end, abbreviation)| {
+                        let window = &self.chars[start..end];
+                        let capitals = !window.iter().any(|c| c.is_lowercase());
+                        let exact = window.iter().copied().eq(abbreviation.written.chars())
+                            && self.words[k].case != Case::Capitals;
+                        let kept = match abbreviation.kind {
+                            AbbreviationKind::PhraseEnd => false,
+                            AbbreviationKind::Number => {
+                                self.chars[self.words[k].start].is_ascii_digit()
+                            }
+                            _ => true,
+                        };
+                        end == previous.end + 1 && kept && (capitals || exact)
+                    })
+            });
+            let initial = self.in_initials(k - 1);
+            if ordinal || title || initial {
+                return false;
+            }
+        }
+        gap.contains(&'\n')
+            || gap.iter().enumerate().any(|(i, c)| {
+                SENTENCE_ENDS.contains(c) && gap[i + 1..].iter().any(|c| c.is_whitespace())
+            })
+    }
+
+    /// Whether word `k` is an initial after another ("J. R. R.", "U.S.A."), which a sentence does
+    /// not end with, unlike a single letter ("PLAN B. ENSUITE").
+    fn in_initials(&self, k: usize) -> bool {
+        let initial = |j: usize| {
+            self.words[j].letters == 1
+                && self.words[j].case == Case::Capitals
+                && self.chars.get(self.words[j].end) == Some(&'.')
+        };
+        k > 0 && initial(k) && initial(k - 1) && self.gap(k).iter().all(|c| matches!(c, '.' | ' '))
+    }
+
+    /// Whether only spaces are between word `k` and the one before it.
+    fn spaced(&self, k: usize) -> bool {
+        let gap = self.gap(k);
+        !gap.is_empty() && gap.iter().all(|c| c.is_whitespace())
+    }
+
+    /// The word before (`-1`) or after (`1`) word `k` in its sentence, past spaces only.
+    fn neighbour(&self, k: usize, step: isize) -> Option<usize> {
+        let j = k
+            .checked_add_signed(step)
+            .filter(|&j| j < self.words.len())?;
+        let after = k.max(j);
+        (self.sentences[j] == self.sentences[k] && self.spaced(after)).then_some(j)
+    }
+
+    /// A Roman numeral that is not also a word of the language.
+    fn is_numeral(&self, k: usize) -> bool {
+        let word = &self.chars[self.words[k].start..self.words[k].end];
+        if !word.iter().all(|c| "IVXLC".contains(*c)) {
+            return false;
+        }
+        let text = self.text(k);
+        roman_value(&text).is_some()
+            && !self
+                .data
+                .roman_words
+                .contains(&text.to_lowercase().as_str())
+    }
+
+    /// The value and suffix of word `k` when it is a Roman numeral up to 39 with a suffix the
+    /// language gives its value: "IER", "XIXE", "XXSTE", but not "IVRE", "VER" or "LE".
+    fn suffixed_numeral(&self, k: usize) -> Option<(u64, &'static str)> {
+        let word = self.text(k);
+        let folded = lower(&word);
+        let suffix = self.data.roman_suffixes.iter().find(|suffix| {
+            folded
+                .strip_suffix(**suffix)
+                .is_some_and(|stem| !stem.is_empty())
+        })?;
+        let letters = word.chars().count() - suffix.chars().count();
+        let value = roman_value(&word.chars().take(letters).collect::<String>())?;
+        self.lang.ordinal_with_suffix(&value.to_string(), suffix)?;
+        (value <= 39).then_some((value, suffix))
+    }
+
+    /// A long word in capitals, of five letters with a vowel, and less than four consonants in a
+    /// row below seven letters, is a word rather than an acronym: the voices read "NATO", "OECD"
+    /// or "UNHCR" better in capitals, "URGENT" or "HOOFDSTUK" better as a word.
+    fn is_long(&self, k: usize) -> bool {
+        let word = &self.words[k];
+        word.longest >= 5
+            && word.vowels > 0
+            && (word.consonants < 4 || word.longest >= 7)
+            && !self.is_numeral(k)
+    }
+
+    /// A short word that cannot be read as a word: without a vowel ("BBC"), or starting with two
+    /// consonants that do not start words ("FBI", "DNA", but not "THE", "KNOW" or "STOP").
+    fn is_spelled(&self, k: usize) -> bool {
+        let word = &self.words[k];
+        if word.vowels == 0 {
+            return true;
+        }
+        let mut letters = self.chars[word.start..word.end]
+            .iter()
+            .flat_map(|c| c.to_lowercase());
+        let (Some(first), Some(second)) = (letters.next(), letters.next()) else {
+            return false;
+        };
+        let consonant = |c: char| c.is_alphabetic() && !is_vowel(c);
+        let onset = matches!(first, 's' | 'm' | 'n')
+            || "lrhwyj".contains(second)
+            || (second == 'n' && matches!(first, 'k' | 'g'));
+        !self.is_long(k) && consonant(first) && consonant(second) && !onset
+    }
+
+    /// Whether the words of a sentence are a list of single words, between commas or "and": "FBI,
+    /// CIA AND NSA.".
+    fn is_list(&self, first: usize, end: usize) -> bool {
+        let and = |k: usize| !self.data.and.is_empty() && lower(&self.text(k)) == self.data.and;
+        end - first >= 2
+            && (first + 1..end)
+                .all(|k| self.gap(k).iter().any(|c| matches!(c, ',' | ';')) || and(k) || and(k - 1))
+    }
+
+    /// Whether a sentence is in capitals: two words in capitals at least, and either a long one,
+    /// in two thirds of the words of two letters or more ("WARNING: the road is closed" is not,
+    /// "NATO meets EU." either), or no lowercase word in words apart ("NO WAY.", but not "AT&T"),
+    /// none that cannot be read ("IBM PC."), not a list ("FBI, CIA AND NSA."), and not
+    /// `in_normal_text` ("Status: OK. ETA: ASAP."). Roman numerals,
+    /// abbreviations, currency codes and units do not count.
+    fn in_capitals(&self, first: usize, end: usize, in_normal_text: bool) -> bool {
+        let (mut capitals, mut others, mut long, mut letters, mut spelled) =
+            (0, 0, false, 0, false);
+        for k in first..end {
+            if self.words[k].letters < 2 {
+                letters += usize::from(self.words[k].case == Case::Capitals);
+                continue;
+            }
+            match self.words[k].case {
+                Case::Capitals if !self.is_numeral(k) && self.suffixed_numeral(k).is_none() => {
+                    capitals += 1;
+                    long |= self.is_long(k);
+                    spelled |= self.is_spelled(k)
+                        && !self.after_number(k)
+                        && !self.is_currency_code(k)
+                        && self.abbreviation(self.words[k].start, false).is_none();
+                }
+                Case::Lower => others += 1,
+                _ => {}
+            }
+        }
+        if capitals + letters < 2 {
+            return false;
+        }
+        if others > 0 {
+            return long && capitals * 3 >= (capitals + others) * 2;
+        }
+        let words = (first + 1..end).any(|k| self.gap(k).iter().any(|c| c.is_whitespace()));
+        long || (words && !in_normal_text && !spelled && !self.is_list(first, end))
+    }
+
+    /// The words in capitals of the sentence from `first` to `end`, which is `in_normal_text`
+    /// when a sentence next to it has lowercase words.
+    fn sentence(&mut self, first: usize, end: usize, in_normal_text: bool) {
+        let in_capitals = self.in_capitals(first, end, in_normal_text);
+        let mut k = first;
+        while k < end {
+            if self.words[k].case != Case::Capitals {
+                if in_capitals && self.is_number_with_suffix(k) {
+                    self.actions[k] = Action::Lower;
+                }
+                k += 1;
+                continue;
+            }
+            let mut phrase_end = k + 1;
+            while phrase_end < end
+                && self.words[phrase_end].case == Case::Capitals
+                && self.spaced(phrase_end)
+            {
+                phrase_end += 1;
+            }
+            let long: Vec<usize> = (k..phrase_end).filter(|&j| self.is_long(j)).collect();
+            let phrase = !in_capitals && phrase_end - k > 1 && !long.is_empty();
+            for j in k..phrase_end {
+                if self.actions[j] == Action::Covered {
+                    continue;
+                }
+                let mode = if in_capitals {
+                    Mode::Sentence
+                } else if phrase {
+                    Mode::Phrase {
+                        inside: long.first().is_some_and(|&i| i < j)
+                            && long.last().is_some_and(|&i| i > j),
+                    }
+                } else {
+                    Mode::Alone
+                };
+                let mut action = self.action(j, mode);
+                let after_initials = j > 0
+                    && self.in_initials(j - 1)
+                    && self.actions[j - 1] != Action::Covered
+                    && self.gap(j - 1).contains(&' ');
+                let name = (self.title_before == Some(j) || after_initials)
+                    && self.words[j].letters >= 2
+                    && !self.is_numeral(j);
+                if name && matches!(action, Action::Lower | Action::Keep) {
+                    action = Action::Capitalize;
+                }
+                self.actions[j] = action;
+            }
+            k = phrase_end;
+        }
+    }
+
+    fn action(&mut self, k: usize, mode: Mode) -> Action {
+        let word = self.text(k);
+        let folded = lower(&word);
+        if self.is_currency_code(k) {
+            return Action::Keep;
+        }
+        let start = self.words[k].start;
+        let abbreviation = self
+            .abbreviation(start, self.sentences[k] == k)
+            .filter(|(end, _)| !self.chars[start..*end].iter().any(|c| c.is_lowercase()));
+        if let Some((end, abbreviation)) = abbreviation {
+            let mut next = k + 1;
+            while next < self.words.len() && self.words[next].start < end {
+                self.actions[next] = Action::Covered;
+                next += 1;
+            }
+            if abbreviation.kind == AbbreviationKind::Title {
+                self.title_before = Some(next);
+            }
+            return Action::Abbreviation {
+                end,
+                written: abbreviation.written,
+            };
+        }
+        let before_reference = self.before_reference(k);
+        if before_reference.is_some() {
+            let book = self.data.books.iter().find(|book| lower(book) == folded);
+            if let Some(book) = book {
+                return Action::Word(book);
+            }
+        }
+        let after_number = self.after_number(k);
+        let by_number = after_number || self.before_number(k);
+        let month = self
+            .data
+            .months
+            .iter()
+            .find(|m| !m.is_empty() && lower(m) == folded);
+        let near_number = by_number
+            || self
+                .neighbour(k, -1)
+                .and_then(|j| self.neighbour(j, -1))
+                .is_some_and(|j| self.chars[self.words[j].start].is_ascii_digit());
+        if let Some(month) = month
+            && near_number
+        {
+            return Action::Word(month);
+        }
+        let noun = self
+            .data
+            .ordinal_period_nouns
+            .iter()
+            .find(|noun| lower(noun) == folded);
+        if let Some(noun) = noun {
+            return Action::Word(noun);
+        }
+        if after_number && self.data.capitals_after_number.contains(&folded.as_str()) {
+            return Action::Keep;
+        }
+        let first_part = folded.split(JOINERS).next().unwrap_or_default();
+        if self.data.capitalized.contains(&first_part) {
+            return Action::Capitalize;
+        }
+        if let Some(action) = self.numeral(k, &word, &folded, mode) {
+            return action;
+        }
+        if mode == Mode::Alone && looks_like_numeral(&word) {
+            return Action::Keep;
+        }
+        if before_reference == Some(':') && mode != Mode::Alone && !self.before_time(k) {
+            return Action::Capitalize;
+        }
+        let century = self.data.century;
+        let after_numeral = self.neighbour(k, -1).is_some_and(|j| {
+            matches!(self.actions[j], Action::Numeral { .. })
+                || (self.actions[j] == Action::Keep && self.is_numeral(j))
+        });
+        if !century.is_empty() && folded.starts_with(century) && after_numeral {
+            return Action::Lower;
+        }
+        if mode == Mode::Sentence
+            && after_number
+            && folded.chars().count() >= 2
+            && UNIT_SYMBOLS.contains(&folded.as_str())
+        {
+            return Action::Lower;
+        }
+        let w = &self.words[k];
+        if w.letters == 1 {
+            let initial = self.chars.get(w.end) == Some(&'.')
+                && self.words.get(k + 1).is_some_and(|next| {
+                    next.case == Case::Capitals && !self.chars[w.end..next.start].contains(&'\n')
+                });
+            return if mode == Mode::Alone || initial {
+                Action::Keep
+            } else {
+                Action::Lower
+            };
+        }
+        if self.is_spelled(k) {
+            return Action::Keep;
+        }
+        match (mode, self.is_long(k)) {
+            (Mode::Sentence, _) | (Mode::Phrase { inside: true }, false) => Action::Lower,
+            (_, true) => Action::Capitalize,
+            (Mode::Alone | Mode::Phrase { inside: false }, false) => Action::Keep,
+        }
+    }
+
+    /// A currency code the scanner reads after an amount ("FCFA", "F CFA").
+    fn is_currency_code(&self, k: usize) -> bool {
+        let start = self.words[k].start;
+        CURRENCY_CODES.iter().any(|(code, _)| {
+            let end = start + code.chars().count();
+            self.chars
+                .get(start..end)
+                .is_some_and(|window| window.iter().copied().eq(code.chars()))
+                && !self.chars.get(end).is_some_and(|c| c.is_alphanumeric())
+        })
+    }
+
+    /// A number with the suffix of an ordinal, an hour or a unit, in capitals: "1ER", "4TH",
+    /// "9H", "12H30", "10KM".
+    fn is_number_with_suffix(&self, k: usize) -> bool {
+        let word = &self.chars[self.words[k].start..self.words[k].end];
+        let digits: String = word.iter().take_while(|c| c.is_ascii_digit()).collect();
+        let rest = &word[digits.len()..];
+        let suffix: String = rest.iter().take_while(|c| c.is_uppercase()).collect();
+        let after = &rest[suffix.chars().count()..];
+        if digits.is_empty() || suffix.is_empty() || !after.iter().all(char::is_ascii_digit) {
+            return false;
+        }
+        let suffix = suffix.to_lowercase();
+        if !after.is_empty() {
+            return self.data.hours_word && suffix == "h" && after.len() == 2;
+        }
+        (self.data.hours_word && suffix == "h")
+            || (suffix.chars().count() >= 2 && UNIT_SYMBOLS.contains(&suffix.as_str()))
+            || self.lang.ordinal_with_suffix(&digits, &suffix).is_some()
+    }
+
+    /// The abbreviation of the language written at `start` in any case ("MR.", "Z. B.", "MME"),
+    /// and where it ends. Of those written alike, the one written exactly so, else one with a
+    /// capital at the start of a sentence (`capital`). Not a word of one or two letters without a
+    /// period ("ME" is a French word, not "Me").
+    fn abbreviation(&self, start: usize, capital: bool) -> Option<(usize, &'static Abbreviation)> {
+        let mut found: Option<(usize, &'static Abbreviation)> = None;
+        for abbreviation in self.data.abbreviations {
+            let written = abbreviation.written;
+            let letters = letters(written);
+            if letters < 2 || (letters == 2 && !written.contains('.')) {
+                continue;
+            }
+            let end = start + written.chars().count();
+            let Some(window) = self.chars.get(start..end) else {
+                continue;
+            };
+            let alike = window
+                .iter()
+                .zip(written.chars())
+                .all(|(&c, w)| c == w || c.to_lowercase().eq(w.to_lowercase()));
+            let cut = written.ends_with(char::is_alphanumeric)
+                && self.chars.get(end).is_some_and(|c| c.is_alphanumeric());
+            if !alike || cut || found.is_some_and(|(found_end, _)| found_end != end) {
+                continue;
+            }
+            let exact = window.iter().copied().eq(written.chars());
+            let preferred = capital == written.starts_with(char::is_uppercase);
+            let better = match found {
+                None => true,
+                Some((_, previous)) => {
+                    exact
+                        || (preferred
+                            && capital != previous.written.starts_with(char::is_uppercase))
+                }
+            };
+            if better {
+                found = Some((end, abbreviation));
+            }
+            if exact {
+                break;
+            }
+        }
+        found
+    }
+
+    /// The separator of the chapter and verse after word `k` ("JEAN 3:16", "JEAN 3.16"), where
+    /// the scanner reads a reference after a capitalized name.
+    fn before_reference(&self, k: usize) -> Option<char> {
+        let next = &self.words[self.neighbour(k, 1)?];
+        let chapter = &self.chars[next.start..next.end];
+        let separator = *self.chars.get(next.end)?;
+        let verse = self.chars.get(next.end + 1)?;
+        (chapter.iter().all(char::is_ascii_digit)
+            && matches!(separator, ':' | '.')
+            && verse.is_ascii_digit())
+        .then_some(separator)
+    }
+
+    /// Whether a time follows word `k` ("AT 3:30"), rather than a chapter and verse that cannot be
+    /// one ("BARUCH 3:5", "PSALM 119:105").
+    fn before_time(&self, k: usize) -> bool {
+        let Some(next) = self.neighbour(k, 1) else {
+            return false;
+        };
+        let digits = |from: usize| -> String {
+            self.chars[from..]
+                .iter()
+                .take_while(|c| c.is_ascii_digit())
+                .collect()
+        };
+        let hours = digits(self.words[next].start);
+        let minutes = digits(self.words[next].end + 1);
+        hours.parse::<u32>().is_ok_and(|h| h <= 24)
+            && minutes.len() == 2
+            && minutes.parse::<u32>().is_ok_and(|m| m < 60)
+    }
+
+    /// Whether word `k` follows a number ("10 KM", "25. JULI").
+    fn after_number(&self, k: usize) -> bool {
+        let Some(previous) = k.checked_sub(1) else {
+            return false;
+        };
+        let word = &self.words[previous];
+        let gap = self.gap(k);
+        let gap = gap.strip_prefix(&['.']).unwrap_or(gap);
+        self.chars[word.start..word.end]
+            .iter()
+            .all(char::is_ascii_digit)
+            && !gap.is_empty()
+            && gap.iter().all(|c| *c == ' ')
+    }
+
+    /// Whether a number follows word `k` ("JULY 4").
+    fn before_number(&self, k: usize) -> bool {
+        self.neighbour(k, 1)
+            .is_some_and(|j| self.chars[self.words[j].start].is_ascii_digit())
+    }
+
+    /// What becomes of a Roman numeral, or `None` when word `k` is none. One with the suffix of an
+    /// ordinal needs a suffix the language gives its value ("IER", "IIE", not "IVRE" or "VER"),
+    /// and the word for century after it ("XXE SIÈCLE"), a name before the first ("FRANÇOIS IER";
+    /// later ones go without a suffix, "LOUIS XIV"), or, in capitals, a short word before it and a
+    /// word after it, as a determiner and its noun ("LA VE RÉPUBLIQUE", not "XIE JINPING", "LE
+    /// PRÉSIDENT XIE JINPING" or "SON IRE, ÉTAIT"), without reading as a word itself ("EEN VIDE
+    /// BOVEN").
+    fn numeral(&mut self, k: usize, word: &str, folded: &str, mode: Mode) -> Option<Action> {
+        let w = &self.words[k];
+        if w.letters != w.end - w.start {
+            return None;
+        }
+        let century = self.data.century;
+        let next = self.neighbour(k, 1).map(|j| lower(&self.text(j)));
+        let before_century =
+            !century.is_empty() && next.is_some_and(|next| next.starts_with(century));
+        let previous = self.neighbour(k, -1);
+        let after_ruler = previous.is_some_and(|j| self.lang.is_regnal_name(&self.text(j)));
+        let word_of_language = self.data.roman_words.contains(&folded) && !after_ruler;
+        let Some(value) = roman_value(word) else {
+            let (value, suffix) = self.suffixed_numeral(k)?;
+            let name = previous.is_some_and(|j| match self.words[j].case {
+                Case::Lower => self.chars[self.words[j].start].is_uppercase(),
+                Case::Capitals => mode != Mode::Alone && self.is_long(j),
+                Case::Caseless => false,
+            });
+            let before_word = self
+                .neighbour(k, 1)
+                .is_some_and(|j| self.words[j].letters > 0);
+            let after_short_word = previous.is_some_and(|j| {
+                !self.is_long(j) && self.abbreviation(self.words[j].start, false).is_none()
+            });
+            let before_noun =
+                mode != Mode::Alone && before_word && after_short_word && !reads_as_word(word);
+            let first_of_a_name = (name || after_ruler) && value == 1;
+            let context = (first_of_a_name || before_noun) && !word_of_language;
+            return (context || before_century).then_some(Action::Numeral { suffix });
+        };
+        if mode == Mode::Alone {
+            return Some(Action::Keep);
+        }
+        let previous_word = previous.map(|j| lower(&self.text(j)));
+        let after_noun = previous_word.as_deref().is_some_and(|p| {
+            (!century.is_empty() && p == century) || self.data.counting_nouns.contains(&p)
+        });
+        if after_noun || before_century {
+            return Some(Action::Keep);
+        }
+        let name = previous
+            .filter(|&j| self.words[j].letters >= 2 && self.words[j].case != Case::Caseless);
+        if let Some(name) = name
+            && (w.letters >= 2 || after_ruler)
+            && value <= 39
+            && !word_of_language
+        {
+            if matches!(self.actions[name], Action::Keep | Action::Lower) {
+                self.actions[name] = if self.words[name].case == Case::Capitals {
+                    Action::Capitalize
+                } else {
+                    Action::Keep
+                };
+            }
+            return Some(Action::Keep);
+        }
+        None
+    }
+
+    /// A word in capitals in lowercase, but for a name after an initial ("O'Brien").
+    fn lowered(&self, word: &str) -> String {
+        let lower = lower(word);
+        match lower.split_inclusive(APOSTROPHES).collect::<Vec<_>>()[..] {
+            [initial, name]
+                if letters(initial) == 1
+                    && !self
+                        .data
+                        .elisions
+                        .contains(&initial.trim_end_matches(APOSTROPHES))
+                    && letters(name) >= 4 =>
+            {
+                format!("{initial}{}", self.lang.capitalize(name))
+            }
+            _ => lower,
+        }
+    }
+
+    /// A word in capitals as a name: "Jésus-Christ", "l'Éternel", "dell'Uomo", "O'Brien", "Don't",
+    /// "I'm".
+    fn capitalized(&self, word: &str) -> String {
+        let lower = lower(word);
+        let parts: Vec<&str> = lower.split_inclusive(JOINERS).collect();
+        let mut out = String::with_capacity(lower.len());
+        let mut capitalized = false;
+        for (i, part) in parts.iter().enumerate() {
+            let body = part.trim_end_matches(JOINERS);
+            let joiner = &part[body.len()..];
+            let capital = if capitalized {
+                let after_initial =
+                    parts[i - 1].ends_with(APOSTROPHES) && letters(parts[i - 1]) == 1;
+                let after_hyphen = !parts[i - 1].ends_with(APOSTROPHES);
+                (after_hyphen || after_initial) && letters(body) >= 3
+            } else {
+                let elided = joiner.ends_with(APOSTROPHES)
+                    && self.data.elisions.contains(&body)
+                    && parts.get(i + 1).is_some_and(|next| letters(next) >= 3);
+                !elided
+            };
+            if capital {
+                out.push_str(&self.lang.capitalize(body));
+                capitalized = true;
+            } else {
+                out.push_str(body);
+            }
+            out.push_str(joiner);
+        }
+        out
+    }
+
+    fn output(&self) -> String {
+        let mut out = String::with_capacity(self.chars.len() + 8);
+        let mut i = 0;
+        for (k, action) in self.actions.iter().enumerate() {
+            let word = &self.words[k];
+            let starts_sentence = self.sentences[k] == k;
+            let (end, written) = match action {
+                Action::Keep | Action::Covered => continue,
+                Action::Abbreviation { end, written } => (*end, written.to_string()),
+                Action::Word(written) => (word.end, written.to_string()),
+                Action::Lower => (word.end, self.lowered(&self.text(k))),
+                Action::Capitalize => (word.end, self.capitalized(&self.text(k))),
+                Action::Numeral { suffix } => {
+                    let text = self.text(k);
+                    let stem = text.chars().count() - suffix.chars().count();
+                    let stem: String = text.chars().take(stem).collect();
+                    (word.end, format!("{stem}{suffix}"))
+                }
+            };
+            let as_written = matches!(action, Action::Abbreviation { .. } | Action::Numeral { .. });
+            let written = if starts_sentence && !as_written {
+                self.lang.capitalize(&written)
+            } else {
+                written
+            };
+            out.extend(&self.chars[i..word.start]);
+            out.push_str(&written);
+            i = end;
+        }
+        out.extend(&self.chars[i..]);
+        out
+    }
+}

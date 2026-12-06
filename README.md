@@ -350,6 +350,17 @@ numerals and abbreviations out as words in the model's language:
 > soit deux virgule cinq pour cent, et ou Louis quatorze, paragraphe cinquante-trois,
 > Apocalypse un, un à vingt.
 
+It also writes words in capitals as normal writing, in every language with case: the voices
+learned from normally written text and read capitals letter by letter or with a foreign accent.
+A sentence in capitals becomes sentence case ("AVIS AUX LOCATAIRES : L'EAU SERA COUPÉE." is
+"Avis aux locataires : l'eau sera coupée."), and a long word in capitals inside a normal sentence
+is capitalized ("le SEIGNEUR vivant", "JÉSUS-CHRIST", "L'ÉTERNEL" are "le Seigneur vivant",
+"Jésus-Christ", "l'Éternel"). Acronyms of four letters or fewer ("ONU", "FBI", "OTAN", "OCDE"),
+words without a vowel ("SNCF") or with a digit ("MP3"), lists of acronyms ("ADN, ARN ET VIH."),
+initials, links and mixed case ("iPhone", "PDFs") stay as written, and so do Roman numerals where
+they are sure to be ones ("CHAPITRE III", "LOUIS XIV"). The voices, measured with Whisper, read
+acronyms of four letters better in capitals and words of five letters better in lowercase.
+
 <details>
 <summary>Per-language support, turning it off, the request field, limits and sources</summary>
 
@@ -386,7 +397,23 @@ reading. It reads one sentence at a time without parsing it, so agreement and ca
 short word lists: a noun missing from them gets the default form ("eins" for a German "1"
 before an unknown word). A chapter and verse ("John 3:16") needs a known book name, or numbers
 that cannot be a time ("Baruch 3:5", "Psalm 119:105"); a capitalized word before "9:00"
-otherwise reads as a time. It never adds or removes a sentence end.
+otherwise reads as a time. It never adds or removes a sentence end. Case is restored without a
+dictionary: a sentence in capitals loses its proper nouns' capitals ("PARIS" is "paris") and German
+nouns are lowercased with it; an acronym of five letters or more that reads as a word is
+written as one ("UNESCO" is "Unesco"), and a word of four letters stays in capitals ("le DIEU
+vivant"); a short word in capitals at the edge of a phrase in capitals stays as written ("LE ROI
+DES NATIONS" is "LE ROI DES Nations"), and a short sentence in capitals with an acronym that
+cannot be read as a word stays as written ("THE FBI IS HERE."); a name before a Roman numeral is
+capitalized even when it is a noun ("LA PAGE XII" is "La Page XII"); a month away from a number is
+lowercased in a sentence in capitals ("SEE YOU IN MARCH." is "See you in march."); a short
+sentence in capitals next to normal text stays as written ("Status: OK. ETA: ASAP."); and in a
+sentence in capitals, a Roman numeral with an ordinal suffix before a word is read as one ("LA VE
+RÉPUBLIQUE"), so a word written alike is too ("SON IRE ÉTAIT" is "son première"), unless it reads
+as a word ("EEN VIDE BOVEN" is "een vide boven", and so is a rare "DE VIDE KLAS"); it needs a
+short word before it, so a name written alike is read as a number only there ("XIE JINPING" and
+"LE PRÉSIDENT XIE" stay names, "LA FILLE DE XIE JINPING" is "de onzième jinping"), and a word
+after a title is capitalized as a name, so a numeral-like one is read as a number ("MME VE
+ROUSSEAU" is "Madame cinquième Rousseau").
 
 **Sources.** Number words come from [`n2words`](https://crates.io/crates/n2words) where they are
 right, and are spelled by the normalizer where they are not: Swahili after

@@ -359,3 +359,38 @@ fn first_of_the_month_and_reais() {
 fn a_capitalized_word_before_a_time() {
     check("pt", &[("Reunião 9:00", "Reunião nove")]);
 }
+
+#[test]
+fn capitals() {
+    check(
+        "pt",
+        &[
+            ("EU VI O FILME ONTEM.", "Eu vi o filme ontem."),
+            (
+                "D. PEDRO II FOI IMPERADOR.",
+                "D. Pedro segundo foi imperador.",
+            ),
+            (
+                "PROIBIDO ESTACIONAR. ÁREA RESTRITA.",
+                "Proibido estacionar. Área restrita.",
+            ),
+            ("O SENHOR É O MEU PASTOR.", "O senhor é o meu pastor."),
+            ("CAPÍTULO VI", "Capítulo seis"),
+            ("o SENHOR é bom", "o Senhor é bom"),
+            ("AÇÃO E CORAÇÃO", "Ação e coração"),
+        ],
+    );
+    unchanged("pt", &["a ONU e o PIB do Brasil", "o MP3 e os PDFs"]);
+}
+
+#[test]
+fn regnal_numerals_and_titles_in_capitals() {
+    check(
+        "pt",
+        &[
+            ("EU VI A CASA.", "Eu vi a casa."),
+            ("O SR. SILVA CHEGOU.", "O senhor Silva chegou."),
+            ("NÃO OBRIGADO.", "Não obrigado."),
+        ],
+    );
+}

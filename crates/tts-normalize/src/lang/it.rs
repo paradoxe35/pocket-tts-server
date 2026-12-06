@@ -1,6 +1,6 @@
 //! Italian.
 
-use crate::lang::es::{amount, regnal_gender};
+use crate::lang::es::{amount, is_regnal_name, regnal_gender};
 use crate::language::{
     BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
 };
@@ -173,6 +173,11 @@ static DATA: Data = Data {
     about: "circa",
     section: ["paragrafo", "paragrafi"],
     books: BIBLE_BOOKS,
+    roman_words: &["vi"],
+    elisions: &[
+        "l", "d", "c", "m", "t", "s", "v", "n", "un", "dell", "dall", "nell", "sull", "all",
+        "coll", "quell", "quest", "bell", "sant",
+    ],
     ..BASIC
 };
 
@@ -321,6 +326,10 @@ const RANGE_STARTS: &[&str] = &["da", "dal", "dallo", "dalla", "dai", "dagli", "
 impl Language for Italian {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    fn is_regnal_name(&self, word: &str) -> bool {
+        is_regnal_name(word, REGNAL_NAMES, FEMININE_NAMES)
     }
 
     /// "ventunmila", "trentunmila": "uno" loses its vowel before "mila".

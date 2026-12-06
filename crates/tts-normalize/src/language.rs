@@ -104,8 +104,19 @@ pub(crate) struct Data {
     pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
     pub(crate) century: &'static str,
+    /// Words that are also Roman numerals, alone or with an ordinal suffix ("vi" in Italian, "vie"
+    /// in French), lowercase: in capitals, they stay words unless a ruler's name comes before.
+    pub(crate) roman_words: &'static [&'static str],
 
     pub(crate) abbreviations: &'static [Abbreviation],
+
+    /// Words always written with a capital ("I"), lowercase.
+    pub(crate) capitalized: &'static [&'static str],
+    /// Words written in capitals after a number ("10 AM"), lowercase.
+    pub(crate) capitals_after_number: &'static [&'static str],
+    /// Words cut before an apostrophe that stay lowercase before a capitalized word
+    /// ("l'Éternel", "dell'Uomo"), lowercase.
+    pub(crate) elisions: &'static [&'static str],
 
     /// Singular, plural, minor unit singular and plural, for euro, dollar, pound and CFA franc.
     pub(crate) currencies: [[&'static str; 4]; 4],
@@ -159,7 +170,11 @@ pub(crate) const BASIC: Data = Data {
     books: &[],
     counting_nouns: &[],
     century: "",
+    roman_words: &[],
     abbreviations: &[],
+    capitalized: &[],
+    capitals_after_number: &[],
+    elisions: &[],
     currencies: [[""; 4]; 4],
     real: [""; 4],
     scales: &[],
@@ -196,6 +211,26 @@ pub(crate) fn replace_last_word(text: &str, from: &str, to: &str) -> String {
     match text.strip_suffix(from) {
         Some(head) if head.is_empty() || head.ends_with([' ', '-']) => format!("{head}{to}"),
         _ => text.to_string(),
+    }
+}
+
+/// `word` with its first letter in capitals ("éternel" → "Éternel"), in titlecase for the letters
+/// that have one ("ǆemal" → "ǅemal").
+pub(crate) fn capitalize(word: &str) -> String {
+    let mut chars = word.chars();
+    let Some(first) = chars.next() else {
+        return String::new();
+    };
+    let title = match first {
+        'Ǆ' | 'ǅ' | 'ǆ' => Some('ǅ'),
+        'Ǉ' | 'ǈ' | 'ǉ' => Some('ǈ'),
+        'Ǌ' | 'ǋ' | 'ǌ' => Some('ǋ'),
+        'Ǳ' | 'ǲ' | 'ǳ' => Some('ǲ'),
+        _ => None,
+    };
+    match title {
+        Some(title) => std::iter::once(title).chain(chars).collect(),
+        None => first.to_uppercase().chain(chars).collect(),
     }
 }
 
@@ -435,6 +470,12 @@ pub(crate) trait Language: Sync {
         None
     }
 
+    /// Whether `word`, in any case, is the name of a ruler whose number follows it ("FELIPE VI").
+    fn is_regnal_name(&self, word: &str) -> bool {
+        let _ = word;
+        false
+    }
+
     /// A Roman numeral after a name ("Louis XIV", "Henry VIII"), 2 to 39. `None` leaves it.
     fn regnal(&self, value: u64) -> Option<String> {
         let _ = value;
@@ -459,6 +500,11 @@ pub(crate) trait Language: Sync {
     /// between its digits is then no decimal point ("Jean 3.16").
     fn is_book(&self, word: &str) -> bool {
         self.data().books.contains(&word)
+    }
+
+    /// `word` with its first letter in capitals.
+    fn capitalize(&self, word: &str) -> String {
+        capitalize(word)
     }
 
     fn is_time_word(&self, word: &str) -> bool {

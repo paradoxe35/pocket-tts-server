@@ -301,7 +301,6 @@ fn false_positives() {
             "5'11",
             "a1b2",
             "USA",
-            "NASA",
             "OK",
             "plain words only",
         ],
@@ -335,4 +334,245 @@ fn a_capitalized_word_before_a_time() {
             ("John 3.16 gallons", "John three point one six gallons"),
         ],
     );
+}
+
+#[test]
+fn capitals() {
+    check(
+        "en",
+        &[
+            (
+                "NOTICE TO ALL TENANTS: THE WATER WILL BE OFF ON JULY 4.",
+                "Notice to all tenants: the water will be off on July fourth.",
+            ),
+            (
+                "BREAKING NEWS: FIRE IN THE CITY CENTRE.",
+                "Breaking news: fire in the city centre.",
+            ),
+            ("NO PARKING. TOW AWAY ZONE!", "No parking. Tow away zone!"),
+            (
+                "PLEASE READ THIS EMAIL BEFORE FRIDAY.",
+                "Please read this email before friday.",
+            ),
+            (
+                "THIS AGREEMENT SHALL BE GOVERNED BY THE LAWS OF ENGLAND.",
+                "This agreement shall be governed by the laws of england.",
+            ),
+            (
+                "MR. SMITH AND I'M FINE. I DON'T KNOW.",
+                "Mister Smith and I'm fine. I don't know.",
+            ),
+            ("YOU AND I ARE HERE.", "You and I are here."),
+            ("MRS SMITH IS LATE.", "Missus Smith is late."),
+            (
+                "WORLD WAR II ENDED IN 1945.",
+                "World war two ended in nineteen forty-five.",
+            ),
+            (
+                "HENRY VIII HAD SIX WIVES.",
+                "Henry the eighth had six wives.",
+            ),
+            ("CHAPTER IV: THE END", "Chapter four: the end"),
+            (
+                "READ JOHN 3:16 TONIGHT.",
+                "Read John three, sixteen tonight.",
+            ),
+            (
+                "THE 4TH OF JULY IS 10KM AWAY.",
+                "The fourth of July is ten kilometers away.",
+            ),
+            (
+                "THE MP3 AND THE PDFS ARE READY.",
+                "The MP3 and the PDFS are ready.",
+            ),
+            ("the LORD of Israel", "the LORD of Israel"),
+            ("the SAVIOUR of Israel", "the Saviour of Israel"),
+            ("This is REALLY important.", "This is Really important."),
+            (
+                "The meeting is CANCELLED today.",
+                "The meeting is Cancelled today.",
+            ),
+            ("O'BRIEN won the race.", "O'Brien won the race."),
+            ("I'M sure.", "I'm sure."),
+            (
+                "I WILL WAIT FOR MARK\n10:30 TOMORROW",
+                "I will wait for mark\nten thirty Tomorrow",
+            ),
+            (
+                "Henry VIII and chapter IV.",
+                "Henry the eighth and chapter four.",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "The FBI and the CIA met at the UN.",
+            "I read the PDFs on my iPhone at McDonald's.",
+            "J. R. R. Tolkien and plan B.",
+            "I have a USB key and an MP3 of COVID-19 news.",
+            "Rocky and HTML",
+            "the GOD of Israel",
+        ],
+    );
+}
+
+#[test]
+fn acronyms_next_to_a_word_in_capitals() {
+    check(
+        "en",
+        &[
+            ("Read IBM RESEARCH today.", "Read IBM Research today."),
+            ("I read USA TODAY every day.", "I read USA Today every day."),
+            ("The FBI AGENT left.", "The FBI Agent left."),
+            ("Go LA LAKERS go.", "Go LA Lakers go."),
+        ],
+    );
+    unchanged("en", &["NATO meets EU.", "The FBI and NATO agree."]);
+}
+
+#[test]
+fn acronyms_of_four_letters_stay_in_capitals() {
+    check(
+        "en",
+        &[
+            ("the UNICEF fund", "the Unicef fund"),
+            ("the SAVIOUR of Israel", "the Saviour of Israel"),
+            ("STRENGTH AND HONOR", "Strength and honor"),
+            ("the WORLD is big", "the World is big"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "the OECD report and the UNHCR camp",
+            "the NATO summit",
+            "the LORD of Israel",
+        ],
+    );
+}
+
+#[test]
+fn short_sentences_in_capitals() {
+    check(
+        "en",
+        &[
+            ("NO WAY.", "No way."),
+            ("I AM.", "I am."),
+            ("THE END. FIN.", "The end. FIN."),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "FBI, CIA AND NSA.",
+            "IBM PC.",
+            "THE FBI IS HERE.",
+            "AT&T",
+            "I saw AT&T",
+        ],
+    );
+}
+
+#[test]
+fn initials_and_titles_do_not_end_a_sentence_in_capitals() {
+    check(
+        "en",
+        &[
+            ("THE U.S.A. IS BIG.", "The U.S.A. is big."),
+            ("DR. WHO IS BACK.", "Doctor Who is back."),
+            ("J. R. R. TOLKIEN WROTE IT.", "J. R. R. Tolkien wrote it."),
+            ("PLAN B. THEN WE WAIT.", "Plan B. Then we wait."),
+        ],
+    );
+}
+
+#[test]
+fn words_by_a_number_in_capitals() {
+    check(
+        "en",
+        &[
+            ("READ GEN 1:1 TONIGHT.", "Read Gen one, one tonight."),
+            (
+                "READ 1 COR 13:4 TONIGHT.",
+                "Read one Cor thirteen, four tonight.",
+            ),
+            ("I MAY GO TOMORROW.", "I may go tomorrow."),
+            (
+                "COUNT THE NUMBERS 1 TO 10.",
+                "Count the numbers one to ten.",
+            ),
+            (
+                "THE 4TH OF JULY IS 10KM AWAY.",
+                "The fourth of July is ten kilometers away.",
+            ),
+            ("THE TRAIN LEAVES AT 10 AM.", "The train leaves at ten AM."),
+            ("THE TRAIN LEAVES AT 10 PM.", "The train leaves at ten PM."),
+        ],
+    );
+}
+
+#[test]
+fn words_of_roman_numeral_letters_in_capitals() {
+    check(
+        "en",
+        &[
+            (
+                "LIVID AND VIVID, a CIVIC duty",
+                "Livid and vivid, a civic duty",
+            ),
+            ("a CIVIC duty", "a Civic duty"),
+            (
+                "POPE JOHN PAUL II VISITED POLAND.",
+                "Pope john Paul the second visited poland.",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn names_and_links_in_capitals() {
+    check(
+        "en",
+        &[
+            ("I flew to İSTANBUL today.", "I flew to Istanbul today."),
+            (
+                "O'BRIEN AND MCDONALD ARE HERE.",
+                "O'Brien and mcdonald are here.",
+            ),
+            ("kama ǄEMAL sana", "kama ǅemal sana"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "Visit www.EXAMPLE.com today.",
+            "Write to JOHN@EXAMPLE.COM now.",
+            "See HTTPS://EXAMPLE.ORG/PAGE today.",
+        ],
+    );
+}
+
+#[test]
+fn sentence_ends_and_times_in_capitals() {
+    check(
+        "en",
+        &[
+            (
+                "I said no. THEN I LEFT THE BUILDING.",
+                "I said no. Then I left the building.",
+            ),
+            ("He said no. ABSOLUTELY NOT.", "He said no. Absolutely not."),
+            (
+                "THE TRAIN LEAVES AT 3:30 TODAY.",
+                "The train leaves at three thirty today.",
+            ),
+            (
+                "READ BARUCH 3:5 TONIGHT.",
+                "Read Baruch three, five tonight.",
+            ),
+            ("SEE YOU IN MARCH.", "See you in march."),
+        ],
+    );
+    unchanged("en", &["Status: OK. ETA: ASAP.", "Done. NO WAY. Really."]);
 }

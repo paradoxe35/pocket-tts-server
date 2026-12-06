@@ -14,6 +14,7 @@ const normalizer = await init();
 
 const CASES = {
   fr: [
+    ["JÉSUS EST LE SEIGNEUR. Gloire à L'ÉTERNEL, notre Dieu, et à l'ONU.", "Jésus est le seigneur. Gloire à l'Éternel, notre Dieu, et à l'ONU."],
     ["Le 25 juillet 1965, à 12h30, 2,5 %.", "Le vingt-cinq juillet mille neuf cent soixante-cinq, à douze heures trente, deux virgule cinq pour cent."],
     ["La facture de 1 250,50 $ est due le 15/03/2024.", "La facture de mille deux cent cinquante dollars cinquante est due le quinze mars deux mille vingt-quatre."],
     ["Le 1er mai, il a payé 45 € pour 3 livres.", "Le premier mai, il a payé quarante-cinq euros pour trois livres."],

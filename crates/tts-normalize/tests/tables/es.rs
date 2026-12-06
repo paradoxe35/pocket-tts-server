@@ -375,3 +375,51 @@ fn numbers_agree_with_the_noun_after_them() {
 fn a_capitalized_word_before_a_time() {
     check("es", &[("Reunión 9:00", "Reunión nueve")]);
 }
+
+#[test]
+fn capitals() {
+    check(
+        "es",
+        &[
+            (
+                "PROHIBIDO FUMAR. SALIDA DE EMERGENCIA.",
+                "Prohibido fumar. Salida de emergencia.",
+            ),
+            ("EL SEÑOR ES MI PASTOR.", "El señor es mi pastor."),
+            ("¡ATENCIÓN! ÚLTIMA HORA.", "¡Atención! Última hora."),
+            ("LO VI AYER Y ME SALUDÓ.", "Lo vi ayer y me saludó."),
+            ("CAPÍTULO VI", "Capítulo seis"),
+            ("EL REY ALFONSO XIII REINÓ.", "El rey Alfonso trece reinó."),
+            ("SR. GARCÍA, LE ESPERAMOS.", "señor García, le esperamos."),
+            ("el SEÑOR es mi pastor", "el Señor es mi pastor"),
+            ("la ONU y la OTAN", "la ONU y la OTAN"),
+            ("ÑANDÚ Y ÑOQUI", "Ñandú y ñoqui"),
+        ],
+    );
+    check(
+        "es",
+        &[(
+            "Felipe VI y la ONU, la UE y el PIB.",
+            "Felipe sexto y la ONU, la UE y el PIB.",
+        )],
+    );
+    unchanged("es", &["el MP3 y los PDFs"]);
+}
+
+#[test]
+fn regnal_numerals_and_titles_in_capitals() {
+    check(
+        "es",
+        &[
+            ("EL SR. GARCÍA ESTÁ AQUÍ.", "El señor García está aquí."),
+            (
+                "EL REY FELIPE VI HABLÓ HOY.",
+                "El rey Felipe sexto habló hoy.",
+            ),
+            ("YO VI LA CASA.", "Yo vi la casa."),
+            ("CARLOS V Y FELIPE II.", "Carlos quinto y Felipe segundo."),
+            ("NO GRACIAS.", "No gracias."),
+        ],
+    );
+    unchanged("es", &["ONU, OTAN Y UE."]);
+}
