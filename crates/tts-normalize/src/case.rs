@@ -12,10 +12,20 @@
 //!   apart without a dictionary, and their case does not change how they are read. A sentence of
 //!   short words with one that cannot be read as a word ("IBM PC."), a list of single words
 //!   ("FBI, CIA AND NSA."), or a normal sentence with acronyms ("NATO meets EU.") is not one.
-//! - Elsewhere, a long word in capitals (a part of five letters or more, and two vowels) is
+//! - In a sentence with lowercase words, a clause in capitals for emphasis is written in lowercase:
+//!   three words with a long one or none that cannot be read, or two of four letters or more, apart
+//!   only by spaces, commas, apostrophes and brackets. "qui ont dit : MAIS MON PÈRE L'A RÉVÉLÉ, et
+//!   SUR CETTE PIERRE (LA RÉVÉLATION)" is "… mais mon père l'a révélé, et sur cette pierre (la
+//!   révélation)", "I was VERY ANGRY" is "I was very angry", but "CTRL+ALT+DELETE" is three words
+//!   apart. A short word that is not a common word of the language may be an acronym and stays as
+//!   written ("the UK AND USA TEAM" is "the UK and USA team", "L'UE" is "l'UE"), as do the words
+//!   that cannot be read, numerals, titles and books; acronyms of four letters that read as words
+//!   are lowercased with the clause, which the voices read as well ("the NATO TROOPS" is "the nato
+//!   troops"). Only languages with these words (`Data::short_words`) have clauses.
+//! - Elsewhere, a long word in capitals (a part of five letters or more, with a vowel) is
 //!   capitalized, and the short words in capitals between two of them are lowercased: "le
-//!   SEIGNEUR vivant" is "le Seigneur vivant", "JÉSUS-CHRIST" is "Jésus-Christ", "L'ÉTERNEL DES
-//!   ARMÉES" is "l'Éternel des Armées", "IBM RESEARCH" is "IBM Research".
+//!   SEIGNEUR vivant" is "le Seigneur vivant", "JÉSUS-CHRIST" is "Jésus-Christ", "IBM RESEARCH"
+//!   is "IBM Research".
 //! - A short word alone ("ONU", "NATO", "OECD"), a word without a vowel ("SNCF", "HTML") or that
 //!   starts like no word ("FBI", "DNA"), with a digit ("MP3", "COVID-19") or with lowercase
 //!   letters ("PDFs", "iPhone"), a single letter, and a URL or an email address stay as written:
@@ -223,6 +233,33 @@ fn reads_as_word(word: &str) -> bool {
     vowels.len() >= 4 && vowels.windows(2).all(|pair| pair[0] != pair[1])
 }
 
+/// A lowercase word without its accents, with "ß" as "ss", as capitals are often written ("ETE"
+/// for "été", "ASS" for "aß").
+fn unaccented(word: &str) -> String {
+    let mut out = String::with_capacity(word.len());
+    for c in word.chars() {
+        let base = match c {
+            'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' => "a",
+            'ç' => "c",
+            'è' | 'é' | 'ê' | 'ë' | 'ē' => "e",
+            'ì' | 'í' | 'î' | 'ï' => "i",
+            'ñ' => "n",
+            'ò' | 'ó' | 'ô' | 'õ' | 'ö' | 'ø' => "o",
+            'ù' | 'ú' | 'û' | 'ü' => "u",
+            'ý' | 'ÿ' => "y",
+            'ß' => "ss",
+            'œ' => "oe",
+            'æ' => "ae",
+            _ => {
+                out.push(c);
+                continue;
+            }
+        };
+        out.push_str(base);
+    }
+    out
+}
+
 /// A word without the lowercase elision before it: "UNESCO" for "l'UNESCO".
 fn elided<'a>(word: &'a [char], data: &Data) -> &'a [char] {
     let Some(apostrophe) = word.iter().position(|c| APOSTROPHES.contains(c)) else {
@@ -251,6 +288,10 @@ enum Action {
     },
     /// Part of the abbreviation before it.
     Covered,
+    /// An acronym kept as written after its elision in lowercase, which ends at `start` ("l'UE").
+    Acronym {
+        start: usize,
+    },
     /// A Roman numeral in capitals with its ordinal suffix as the language writes it ("XIXe").
     Numeral {
         suffix: &'static str,
@@ -262,9 +303,9 @@ enum Action {
 enum Mode {
     /// In a sentence in capitals.
     Sentence,
-    /// In a phrase in capitals, with a long word, inside a normal sentence; `inside` between two
-    /// long words ("L'ÉTERNEL DES ARMÉES") rather than at an end, where a short word may be an
-    /// acronym ("IBM RESEARCH").
+    /// In a phrase of two words in capitals, with a long word, inside a normal sentence; `inside`
+    /// between two long words rather than at an end, where a short word may be an acronym ("IBM
+    /// RESEARCH").
     Phrase { inside: bool },
     /// Alone inside a normal sentence.
     Alone,
@@ -504,6 +545,7 @@ impl Restorer<'_> {
     /// when a sentence next to it has lowercase words.
     fn sentence(&mut self, first: usize, end: usize, in_normal_text: bool) {
         let in_capitals = self.in_capitals(first, end, in_normal_text);
+        let mixed = (first..end).any(|k| self.words[k].case == Case::Lower);
         let mut k = first;
         while k < end {
             if self.words[k].case != Case::Capitals {
@@ -513,19 +555,48 @@ impl Restorer<'_> {
                 k += 1;
                 continue;
             }
-            let mut phrase_end = k + 1;
-            while phrase_end < end
-                && self.words[phrase_end].case == Case::Capitals
-                && self.spaced(phrase_end)
+            let mut run_end = k + 1;
+            while run_end < end
+                && self.words[run_end].case == Case::Capitals
+                && self.gap(run_end).iter().all(|&c| {
+                    c.is_whitespace()
+                        || matches!(c, ',' | '(' | ')' | '[' | ']')
+                        || APOSTROPHES.contains(&c)
+                })
             {
+                run_end += 1;
+            }
+            if !in_capitals && mixed && self.is_emphasis(k, run_end) {
+                for j in k..run_end {
+                    self.act(j, Mode::Sentence);
+                    if self.actions[j] == Action::Lower
+                        && let Some(start) = self.acronym(j)
+                    {
+                        self.actions[j] = if start == self.words[j].start {
+                            Action::Keep
+                        } else {
+                            Action::Acronym { start }
+                        };
+                    }
+                }
+            } else {
+                self.phrases(k, run_end, in_capitals);
+            }
+            k = run_end;
+        }
+    }
+
+    /// The words in capitals from `first` to `end`, by phrase of words apart.
+    fn phrases(&mut self, first: usize, end: usize, in_capitals: bool) {
+        let mut k = first;
+        while k < end {
+            let mut phrase_end = k + 1;
+            while phrase_end < end && self.spaced(phrase_end) {
                 phrase_end += 1;
             }
             let long: Vec<usize> = (k..phrase_end).filter(|&j| self.is_long(j)).collect();
             let phrase = !in_capitals && phrase_end - k > 1 && !long.is_empty();
             for j in k..phrase_end {
-                if self.actions[j] == Action::Covered {
-                    continue;
-                }
                 let mode = if in_capitals {
                     Mode::Sentence
                 } else if phrase {
@@ -536,21 +607,86 @@ impl Restorer<'_> {
                 } else {
                     Mode::Alone
                 };
-                let mut action = self.action(j, mode);
-                let after_initials = j > 0
-                    && self.in_initials(j - 1)
-                    && self.actions[j - 1] != Action::Covered
-                    && self.gap(j - 1).contains(&' ');
-                let name = (self.title_before == Some(j) || after_initials)
-                    && self.words[j].letters >= 2
-                    && !self.is_numeral(j);
-                if name && matches!(action, Action::Lower | Action::Keep) {
-                    action = Action::Capitalize;
-                }
-                self.actions[j] = action;
+                self.act(j, mode);
             }
             k = phrase_end;
         }
+    }
+
+    /// Whether the words in capitals from `first` to `end`, in a sentence with lowercase words, are
+    /// written in capitals for emphasis and read as normal text: three words of two letters or more
+    /// with a long one ("MAIS MON PÈRE L'A RÉVÉLÉ", "SUR CETTE PIERRE (LA RÉVÉLATION)") or none
+    /// that cannot be read ("JE NE VEUX PAS"; not "la CIA ET LE FBI"), or two of four letters or
+    /// more ("VERY ANGRY", "HIER SOIR"; not "IBM RESEARCH", where a short one may be an acronym),
+    /// and not a list of acronyms ("the FBI, CIA AND NSA"), in a language that lists its short words. Numerals, currency codes and units after a number do not count.
+    fn is_emphasis(&self, first: usize, end: usize) -> bool {
+        let words: Vec<usize> = (first..end)
+            .filter(|&k| {
+                self.words[k].letters >= 2
+                    && !self.is_currency_code(k)
+                    && !self.is_numeral(k)
+                    && self.suffixed_numeral(k).is_none()
+                    && !(self.after_number(k)
+                        && UNIT_SYMBOLS.contains(&lower(&self.text(k)).as_str()))
+            })
+            .collect();
+        let long_enough = match words.len() {
+            0 | 1 => false,
+            2 => words.iter().all(|&k| self.words[k].letters >= 4),
+            _ => {
+                words.iter().any(|&k| self.is_long(k)) || !words.iter().any(|&k| self.is_spelled(k))
+            }
+        };
+        !self.data.short_words.is_empty() && long_enough && !self.is_list(first, end)
+    }
+
+    /// Where word `k`, in a clause for emphasis, starts as an acronym that stays as written, after
+    /// an elision ("L'UE" is "l'UE"): a word that is not a short word of the language, with or
+    /// without its accents ("ETE" is "été"), of two letters ("UK", "UE", "OK"; but "US" in "THE US
+    /// ARMY" is the English "us"), of three starting with a vowel ("USA", "ESC", "ONU"; not "OLD"
+    /// or "ICI"), or of vowels only ("EEUU").
+    fn acronym(&self, k: usize) -> Option<usize> {
+        let (first, end) = (self.words[k].start, self.words[k].end);
+        let start = (first..end)
+            .find(|&i| APOSTROPHES.contains(&self.chars[i]))
+            .filter(|&i| {
+                let elision: String = self.chars[first..i].iter().collect();
+                self.data.elisions.contains(&lower(&elision).as_str())
+            })
+            .map_or(first, |i| i + 1);
+        let part = lower(&self.chars[start..end].iter().collect::<String>());
+        let key = unaccented(&part);
+        let word = self.data.short_words.iter().any(|w| unaccented(w) == key);
+        if part.contains(JOINERS) || word {
+            return None;
+        }
+        let letters: Vec<char> = part.chars().filter(|c| c.is_alphabetic()).collect();
+        let acronym = match letters.len() {
+            2 => true,
+            3 => is_vowel(letters[0]),
+            4 => letters.iter().all(|&c| is_vowel(c)),
+            _ => false,
+        };
+        acronym.then_some(start)
+    }
+
+    /// Sets the action of word `k` in `mode`, with a capital for a name after a title or initials.
+    fn act(&mut self, k: usize, mode: Mode) {
+        if self.actions[k] == Action::Covered {
+            return;
+        }
+        let mut action = self.action(k, mode);
+        let after_initials = k > 0
+            && self.in_initials(k - 1)
+            && self.actions[k - 1] != Action::Covered
+            && self.gap(k - 1).contains(&' ');
+        let name = (self.title_before == Some(k) || after_initials)
+            && self.words[k].letters >= 2
+            && !self.is_numeral(k);
+        if name && matches!(action, Action::Lower | Action::Keep) {
+            action = Action::Capitalize;
+        }
+        self.actions[k] = action;
     }
 
     fn action(&mut self, k: usize, mode: Mode) -> Action {
@@ -921,6 +1057,11 @@ impl Restorer<'_> {
                 Action::Word(written) => (word.end, written.to_string()),
                 Action::Lower => (word.end, self.lowered(&self.text(k))),
                 Action::Capitalize => (word.end, self.capitalized(&self.text(k))),
+                Action::Acronym { start } => {
+                    let elision: String = self.chars[word.start..*start].iter().collect();
+                    let acronym: String = self.chars[*start..word.end].iter().collect();
+                    (word.end, format!("{}{acronym}", lower(&elision)))
+                }
                 Action::Numeral { suffix } => {
                     let text = self.text(k);
                     let stem = text.chars().count() - suffix.chars().count();

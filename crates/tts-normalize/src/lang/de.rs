@@ -269,6 +269,14 @@ static DATA: Data = Data {
     section: ["Paragraf", "Paragrafen"],
     books: BIBLE_BOOKS,
     roman_period: true,
+    short_words: &[
+        "ich", "ist", "du", "zu", "es", "er", "in", "und", "ein", "auf", "ihr", "an", "als", "so",
+        "im", "aus", "um", "uns", "ihn", "am", "ihm", "da", "wo", "ins", "ob", "ja", "oft", "ab",
+        "uhr", "alt", "je", "art", "arm", "all", "ort", "ach", "ehe", "na", "ans", "eis", "tu",
+        "oh", "aß", "ohr", "ums", "oma", "iss", "ei", "opa", "elf", "öl", "ne", "eng", "amt",
+        "ißt", "eh", "ah", "übt", "uni", "ast", "axt", "au", "ha", "akt", "nö", "ära", "aha",
+        "arg", "ost", "eid", "oje", "äh", "hä", "ähm", "öde", "abt",
+    ],
     ..BASIC
 };
 

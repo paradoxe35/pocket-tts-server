@@ -172,6 +172,17 @@ static DATA: Data = Data {
     books: BIBLE_BOOKS,
     capitalized: &["i"],
     capitals_after_number: &["am", "pm"],
+    short_words: &[
+        "to", "you", "is", "he", "in", "of", "and", "do", "it", "be", "we", "me", "are", "on",
+        "my", "at", "as", "all", "go", "by", "one", "if", "out", "an", "up", "no", "so", "us",
+        "our", "or", "any", "off", "am", "eat", "old", "yet", "ask", "its", "own", "use", "ago",
+        "end", "ate", "age", "air", "yes", "ice", "eye", "oh", "art", "oil", "ill", "act", "arm",
+        "add", "ivy", "owe", "ear", "egg", "ass", "hi", "odd", "aid", "ah", "aim", "eve", "era",
+        "ewe", "ink", "ye", "oak", "icy", "apt", "owl", "oat", "ha", "ego", "axe", "ox", "ash",
+        "uh", "eh", "ant", "ax", "ma", "inn", "awe", "lo", "elf", "um", "err", "yo", "ark", "ace",
+        "eel", "ugh", "ow", "arc", "yep", "ape", "elk", "ion", "oft", "oar", "opt", "ore", "aha",
+        "ere", "yea", "aye", "pa", "aw", "elm", "aah", "ooh", "ado", "orb", "ebb", "oaf", "ire",
+    ],
     ..BASIC
 };
 

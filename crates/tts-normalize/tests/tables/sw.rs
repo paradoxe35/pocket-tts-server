@@ -275,3 +275,15 @@ fn capitals() {
     );
     unchanged("sw", &["Umoja wa UN na AU, EAC na TZS."]);
 }
+
+/// Without the words of its grammar, a clause in capitals is read word by word, as before.
+#[test]
+fn clauses_in_capitals_without_function_words() {
+    check(
+        "sw",
+        &[(
+            "Alisema kwamba NDIYO HIVYO KABISA leo.",
+            "Alisema kwamba Ndiyo Hivyo Kabisa leo.",
+        )],
+    );
+}

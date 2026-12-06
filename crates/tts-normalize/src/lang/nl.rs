@@ -203,6 +203,14 @@ static DATA: Data = Data {
     about: "ongeveer",
     section: ["paragraaf", "paragrafen"],
     books: BIBLE_BOOKS,
+    short_words: &[
+        "ik", "de", "is", "een", "je", "in", "te", "ze", "op", "we", "en", "er", "om", "aan", "me",
+        "als", "uit", "zo", "al", "ons", "of", "ga", "nu", "erg", "uw", "ook", "af", "uur", "ge",
+        "na", "eet", "één", "oud", "ja", "elk", "arm", "at", "oom", "ijs", "oog", "hè", "oké",
+        "oma", "ene", "opa", "hé", "oh", "ei", "elf", "oor", "ie", "eer", "aap", "eng", "la", "as",
+        "ah", "ach", "uwe", "oei", "uil", "eis", "pa", "da", "zó", "ui", "ho", "ha", "erf", "ma",
+        "oke", "eik", "óf", "eh", "au", "aas", "ers",
+    ],
     ..BASIC
 };
 

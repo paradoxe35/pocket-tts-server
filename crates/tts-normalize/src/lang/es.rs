@@ -189,6 +189,15 @@ static DATA: Data = Data {
     section: ["párrafo", "párrafos"],
     books: BIBLE_BOOKS,
     roman_words: &["vi"],
+    short_words: &[
+        "de", "la", "el", "no", "en", "es", "un", "se", "me", "una", "lo", "su", "mi", "él", "te",
+        "al", "le", "si", "yo", "tu", "ha", "eso", "ya", "era", "he", "ese", "ir", "sé", "va",
+        "esa", "tú", "así", "ni", "mí", "uno", "sí", "ti", "año", "os", "aún", "ahí", "da", "vi",
+        "ve", "ido", "iba", "té", "di", "amo", "oír", "ama", "acá", "oro", "uso", "iré", "ojo",
+        "oh", "oí", "irá", "dé", "oye", "oso", "fe", "oyó", "aun", "eh", "ése", "ah", "ajo", "ay",
+        "ira", "ave", "ésa", "usó", "ola", "oía", "ex", "ida", "eco", "usé", "ego", "une", "ala",
+        "uva", "dí", "amó", "uy", "eje", "uña", "ató", "ja", "oís", "ora", "ví", "alá", "uní",
+    ],
     ..BASIC
 };
 

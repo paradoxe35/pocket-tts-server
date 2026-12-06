@@ -576,3 +576,159 @@ fn sentence_ends_and_times_in_capitals() {
     );
     unchanged("en", &["Status: OK. ETA: ASAP.", "Done. NO WAY. Really."]);
 }
+
+#[test]
+fn clauses_in_capitals_for_emphasis() {
+    check(
+        "en",
+        &[
+            (
+                "Please remember that THE OFFICE WILL BE CLOSED ON MONDAY, so plan ahead.",
+                "Please remember that the office will be closed on monday, so plan ahead.",
+            ),
+            (
+                "He said I WILL BE THERE AT 10:30 tomorrow.",
+                "He said I will be there at ten thirty tomorrow.",
+            ),
+            (
+                "he said: THE FBI AND THE POLICE ARE HERE, fine.",
+                "he said: the FBI and the police are here, fine.",
+            ),
+            (
+                "It was MR. SMITH AND HIS WIFE, they said.",
+                "It was Mister Smith and his wife, they said.",
+            ),
+            (
+                "I was VERY ANGRY when I saw the bill.",
+                "I was very angry when I saw the bill.",
+            ),
+            (
+                "The NATO SUMMIT starts today.",
+                "The nato summit starts today.",
+            ),
+            (
+                "The NATO TROOPS arrived at dawn.",
+                "The nato troops arrived at dawn.",
+            ),
+            (
+                "Just STOP IT NOW, before somebody gets hurt.",
+                "Just stop it now, before somebody gets hurt.",
+            ),
+            (
+                "I was SO ANGRY when I saw what he had done.",
+                "I was SO Angry when I saw what he had done.",
+            ),
+            (
+                "Please press CTRL+ALT+DELETE to restart the computer.",
+                "Please press CTRL+ALT+Delete to restart the computer.",
+            ),
+            (
+                "Please read the README.MD AND LICENSE files before you start.",
+                "Please read the Readme.MD AND License files before you start.",
+            ),
+            (
+                "Please use KEY=VALUE PAIRS in the file.",
+                "Please use KEY=value pairs in the file.",
+            ),
+            (
+                "Please use TRUE/FALSE values in the file.",
+                "Please use TRUE False values in the file.",
+            ),
+            (
+                "It was the GREAT (BIG) OLD house.",
+                "It was the great (big) old house.",
+            ),
+            (
+                "This is NOT ACCEPTABLE for anyone.",
+                "This is NOT Acceptable for anyone.",
+            ),
+            (
+                "The meeting has been CANCELLED.",
+                "The meeting has been Cancelled.",
+            ),
+            (
+                "They said THE US ECONOMY GREW again this year.",
+                "They said the us economy grew again this year.",
+            ),
+            (
+                "She said NOT FOR ME, thank you.",
+                "She said not for me, thank you.",
+            ),
+            (
+                "Talks between the US AND THE UK resumed.",
+                "Talks between the us and the UK resumed.",
+            ),
+            ("The USA OR EU will decide.", "The USA or EU will decide."),
+            ("Press OK OR ESC now.", "Press OK or ESC now."),
+            ("Turn the AC ON NOW please.", "Turn the AC on now please."),
+            (
+                "The US ARMY AND NAVY met at the base.",
+                "The us army and navy met at the base.",
+            ),
+            (
+                "The UN BASE IN IRAQ was closed.",
+                "The UN base in iraq was closed.",
+            ),
+            (
+                "Use the OS API WITH CARE in your code.",
+                "Use the OS API with care in your code.",
+            ),
+            (
+                "Then the UK AND USA TEAM won.",
+                "Then the UK and USA team won.",
+            ),
+            (
+                "Then the EU AND UK DEAL was signed.",
+                "Then the EU and UK deal was signed.",
+            ),
+            (
+                "Press ESC THEN QUIT to leave.",
+                "Press ESC then quit to leave.",
+            ),
+            (
+                "It was AN OK DEAL for both of them.",
+                "It was an OK deal for both of them.",
+            ),
+            (
+                "Please call THE IT TEAM TODAY about it.",
+                "Please call the it team today about it.",
+            ),
+            (
+                "He said TELL US THE TRUTH now.",
+                "He said tell us the truth now.",
+            ),
+            (
+                "She shouted I WANT IT NOW and left.",
+                "She shouted I want it now and left.",
+            ),
+            (
+                "He said NO ONE IS OLD ENOUGH, SO GO HOME NOW, and left.",
+                "He said no one is old enough, so go home now, and left.",
+            ),
+            (
+                "She said USE YOUR OWN CAR AT THE END, OH WELL, and smiled.",
+                "She said use your own car at the end, oh well, and smiled.",
+            ),
+            (
+                "They said THE AIR IS COLD, THE ICE IS THIN, ACT NOW, and ran.",
+                "They said the air is cold, the ice is thin, act now, and ran.",
+            ),
+            (
+                "He was AN ACE PILOT AFTER ALL, they said.",
+                "He was an ace pilot after all, they said.",
+            ),
+            (
+                "Please check THE PA SYSTEM NOW before the show.",
+                "Please check the pa system now before the show.",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "We met the FBI, CIA AND NSA yesterday.",
+            "Done. I AM HERE. Really.",
+            "I told him NO WAY and left.",
+        ],
+    );
+}

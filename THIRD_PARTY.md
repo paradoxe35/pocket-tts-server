@@ -9,6 +9,12 @@
 | `third_party/afrig2p/src`, `include` | [`AfriSpeech/africa-g2p/native`](https://github.com/AfriSpeech/africa-g2p) (commit `85bc86b2`) | Apache-2.0, © AfriSpeech |
 | `third_party/afrig2p/utf8proc` | [utf8proc](https://github.com/JuliaStrings/utf8proc) | MIT, see `LICENSE.md` there |
 
+## Data derived from third-party sources
+
+| Path | From | Licence |
+|---|---|---|
+| `short_words` in `crates/tts-normalize/src/lang/{en,fr,de,es,it,pt,nl}.rs` | Common short words selected by hand from word frequencies counted in the [Tatoeba](https://tatoeba.org/en/downloads) sentences of each language (only the selected words are shipped) | CC-BY-2.0-FR, © Tatoeba contributors |
+
 ## Libraries linked into the binary
 
 Besides the Rust crates listed in `Cargo.lock` (MIT or Apache-2.0 for the most part), the

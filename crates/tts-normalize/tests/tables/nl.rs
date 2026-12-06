@@ -370,3 +370,44 @@ fn a_numeral_with_a_suffix_in_a_sentence_in_capitals() {
         &[("DE XXSTE EEUW IS MOOI.", "De twintigste eeuw is mooi.")],
     );
 }
+
+#[test]
+fn clauses_in_capitals_for_emphasis() {
+    check(
+        "nl",
+        &[
+            (
+                "En Jezus antwoordde: IK BEN DE WEG EN DE WAARHEID, niemand komt.",
+                "En Jezus antwoordde: ik ben de weg en de waarheid, niemand komt.",
+            ),
+            (
+                "Ze keek naar de taart en zei NIET VOOR MIJ, dank je.",
+                "Ze keek naar de taart en zei niet voor mij, dank je.",
+            ),
+            (
+                "De NAVO TROEPEN kwamen aan bij de grens.",
+                "De navo troepen kwamen aan bij de grens.",
+            ),
+            (
+                "Ze spraken VAN DE EU EN HET IMF urenlang.",
+                "Ze spraken van de EU en het IMF urenlang.",
+            ),
+            (
+                "Druk op OK OF ESC om door te gaan.",
+                "Druk op OK of ESC om door te gaan.",
+            ),
+            (
+                "Druk op ESC DAN STOP om te sluiten.",
+                "Druk op ESC dan stop om te sluiten.",
+            ),
+            (
+                "Hij zei: OOK AL ZO ER NU TE ERG IS, en ging weg.",
+                "Hij zei: ook al zo er nu te erg is, en ging weg.",
+            ),
+            (
+                "Hij zei: AT GE ENG LA, en ging.",
+                "Hij zei: at ge eng la, en ging.",
+            ),
+        ],
+    );
+}

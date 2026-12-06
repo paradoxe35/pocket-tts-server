@@ -470,3 +470,60 @@ fn sentence_ends_in_capitals() {
 fn a_lowercase_abbreviation_before_capitals() {
     check("de", &[("am Fr. GANZ SICHER.", "am Frau Ganz sicher.")]);
 }
+
+#[test]
+fn clauses_in_capitals_for_emphasis() {
+    check(
+        "de",
+        &[
+            (
+                "Und Jesus sprach: ICH BIN DER WEG UND DIE WAHRHEIT, niemand kommt.",
+                "Und Jesus sprach: ich bin der weg und die wahrheit, niemand kommt.",
+            ),
+            (
+                "Die NATO TRUPPEN kamen vor dem Morgengrauen an.",
+                "Die nato truppen kamen vor dem Morgengrauen an.",
+            ),
+            (
+                "Sie sah den Kuchen an und sagte: NICHT FÜR MICH, danke.",
+                "Sie sah den Kuchen an und sagte: nicht für mich, danke.",
+            ),
+            (
+                "Drücken Sie OK ODER ESC, um fortzufahren.",
+                "Drücken Sie OK oder ESC, um fortzufahren.",
+            ),
+            (
+                "Sie sprachen von DER EU UND DER UNO am Montag.",
+                "Sie sprachen von der EU und der UNO am Montag.",
+            ),
+            (
+                "Sie sagen, EU UND USA SIND sich einig.",
+                "Sie sagen, EU und USA sind sich einig.",
+            ),
+            (
+                "Drücken Sie ESC DANN ENDE, um zu beenden.",
+                "Drücken Sie ESC dann ende, um zu beenden.",
+            ),
+            (
+                "Er sagte: SO IST DAS DA OBEN, DER ALTE ORT, und ging.",
+                "Er sagte: so ist das da oben, der alte ort, und ging.",
+            ),
+            (
+                "Er sagte: SO ALT IST DER ORT DA, und ging.",
+                "Er sagte: so alt ist der ort da, und ging.",
+            ),
+            (
+                "Er sagte: ER ASS DAS BROT, und ging.",
+                "Er sagte: er ass das brot, und ging.",
+            ),
+            (
+                "Er sagte: ER Aẞ DAS BROT, und ging.",
+                "Er sagte: er aß das brot, und ging.",
+            ),
+            (
+                "Sie studiert an der TU BERLIN SEIT JAHREN, sagte sie.",
+                "Sie studiert an der tu berlin seit jahren, sagte sie.",
+            ),
+        ],
+    );
+}

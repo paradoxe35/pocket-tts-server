@@ -378,3 +378,40 @@ fn regnal_numerals_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn clauses_in_capitals_for_emphasis() {
+    check(
+        "it",
+        &[
+            (
+                "E Gesù rispose loro: IO SONO LA VIA E LA VERITÀ, nessuno viene.",
+                "E Gesù rispose loro: io sono la via e la verità, nessuno viene.",
+            ),
+            (
+                "Dicono che LA NATO INVIA TRUPPE al confine.",
+                "Dicono che la nato invia truppe al confine.",
+            ),
+            (
+                "Hanno parlato DELLA UE E DEL FMI per ore.",
+                "Hanno parlato della UE e del FMI per ore.",
+            ),
+            (
+                "Ha guardato la torta e ha detto NON FA PER ME, grazie.",
+                "Ha guardato la torta e ha detto non fa per me, grazie.",
+            ),
+            (
+                "Dicono che UE E GLI USA SONO d'accordo.",
+                "Dicono che UE e gli USA sono d'accordo.",
+            ),
+            (
+                "Premi ESC POI ESCI per chiudere.",
+                "Premi ESC poi esci per chiudere.",
+            ),
+            (
+                "Ha detto: ORA BASTA DAVVERO, e se n'è andato.",
+                "Ha detto: ora basta davvero, e se n'è andato.",
+            ),
+        ],
+    );
+}

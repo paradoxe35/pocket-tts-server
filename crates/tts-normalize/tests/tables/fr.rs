@@ -748,9 +748,9 @@ fn words_in_capitals_in_a_sentence() {
             ("L'ÉTERNEL est mon berger.", "L'Éternel est mon berger."),
             (
                 "la gloire de L'ÉTERNEL DES ARMÉES",
-                "la gloire de l'Éternel des Armées",
+                "la gloire de l'éternel des armées",
             ),
-            ("le SEIGNEUR DIEU a parlé", "le Seigneur DIEU a parlé"),
+            ("le SEIGNEUR DIEU a parlé", "le seigneur dieu a parlé"),
             ("C'est VRAIMENT important.", "C'est Vraiment important."),
             ("Réunion ANNULÉE demain.", "Réunion Annulée demain."),
             (
@@ -759,7 +759,7 @@ fn words_in_capitals_in_a_sentence() {
             ),
             (
                 "il est LE ROI DES NATIONS et le prince",
-                "il est LE ROI DES Nations et le prince",
+                "il est le roi des nations et le prince",
             ),
             ("au XIXE siècle", "au dix-neuvième siècle"),
             ("le 1 MAI", "le premier mai"),
@@ -778,7 +778,6 @@ fn words_in_capitals_in_a_sentence() {
             "le DIEU vivant",
             "DIEU est amour.",
             "selon la NASA",
-            "il est LE ROI DES ROIS et le prince",
             "Henri IIII",
             "ሰላም",
         ],
@@ -930,4 +929,90 @@ fn a_name_that_looks_like_a_numeral_with_a_suffix() {
             ("LE SIÈCLE DES LUMIÈRES.", "Le siècle des lumières."),
         ],
     );
+}
+
+#[test]
+fn clauses_in_capitals_for_emphasis() {
+    check(
+        "fr",
+        &[
+            (
+                "“Ce ne sont pas la chair et le sang qui ont RÉVÉLÉ cela, MAIS MON PÈRE L’A RÉVÉLÉ, et SUR CETTE PIERRE (LA RÉVÉLATION) JE BÂTIRAI MON ÉGLISE” : L’Église est bâtie sur la Révélation.",
+                "“Ce ne sont pas la chair et le sang qui ont Révélé cela, mais mon père l’a révélé, et sur cette pierre (la révélation) je bâtirai mon église” : L’Église est bâtie sur la Révélation.",
+            ),
+            (
+                "Il nous a dit : VOUS DEVEZ ÊTRE PRÊTS AVANT MIDI, puis il est parti.",
+                "Il nous a dit : vous devez être prêts avant midi, puis il est parti.",
+            ),
+            (
+                "Et Jésus leur répondit : C'EST MOI QUI SUIS LE CHEMIN, et nul ne vient.",
+                "Et Jésus leur répondit : c'est moi qui suis le chemin, et nul ne vient.",
+            ),
+            (
+                "J'étais VRAIMENT FURIEUX quand j'ai vu la facture.",
+                "J'étais vraiment furieux quand j'ai vu la facture.",
+            ),
+            (
+                "MAIS MON PÈRE L'A RÉVÉLÉ, dit-il.",
+                "Mais mon père l'a révélé, dit-il.",
+            ),
+            (
+                "il est LE ROI DES ROIS et le prince",
+                "il est le roi des rois et le prince",
+            ),
+            (
+                "Quand il a insisté, je lui ai dit : JE NE VEUX PAS !",
+                "Quand il a insisté, je lui ai dit : je ne veux pas !",
+            ),
+            (
+                "Il a payé 10 000 FCFA HIER SOIR seulement.",
+                "Il a payé dix mille francs CFA hier soir seulement.",
+            ),
+            (
+                "Ce sont LES FORCES DE L'OTAN qui ont quitté la ville.",
+                "Ce sont les forces de l'otan qui ont quitté la ville.",
+            ),
+            (
+                "Il a répondu OUI MERCI et il est parti.",
+                "Il a répondu OUI Merci et il est parti.",
+            ),
+            (
+                "il a vu LE ROI LOUIS XIV ET LA SNCF hier",
+                "il a vu le roi Louis quatorze et la SNCF hier",
+            ),
+            (
+                "Appuyez sur OK OU ESC pour continuer.",
+                "Appuyez sur OK ou ESC pour continuer.",
+            ),
+            (
+                "Ils disent que L'UE ET L'ONU SONT là.",
+                "Ils disent que l'UE et l'ONU sont là.",
+            ),
+            (
+                "Appuyez sur ÉCHAP PUIS OK pour sortir.",
+                "Appuyez sur échap puis OK pour sortir.",
+            ),
+            (
+                "Il a dit : ÇA VA ICI, OÙ EST LÀ-BAS, ON A VU, et il est parti.",
+                "Il a dit : ça va ici, où est là-bas, on a vu, et il est parti.",
+            ),
+            (
+                "Il a dit : CA VA ETRE UN BEL ETE, et il est parti.",
+                "Il a dit : ca va etre un bel ete, et il est parti.",
+            ),
+            (
+                "Il a dit : ÇA VA ÊTRE UN BEL ÉTÉ, et il est parti.",
+                "Il a dit : ça va être un bel été, et il est parti.",
+            ),
+            (
+                "Il a dit : A MON AGE, L'AME ET L'ILE, et il est parti.",
+                "Il a dit : a mon age, l'ame et l'ile, et il est parti.",
+            ),
+            (
+                "Il a dit : À MON ÂGE, L'ÂME ET L'ÎLE, et il est parti.",
+                "Il a dit : à mon âge, l'âme et l'île, et il est parti.",
+            ),
+        ],
+    );
+    unchanged("fr", &["Il a vu l'ONU, l'OTAN ET L'UE hier."]);
 }

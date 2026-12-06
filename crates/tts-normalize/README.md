@@ -45,11 +45,14 @@ assert_eq!(supported_languages()[..3], ["en", "fr", "de"]);
 
 `normalize` returns a `Cow<str>`, borrowed when nothing changed.
 
-Words in capitals are written as normal text first, in every language with case (`am` and `ti`
-have none): a sentence in capitals in sentence case, and a long word in capitals (a part of five
-letters or more, with a vowel) inside a normal sentence capitalized. Acronyms of four letters or
-fewer, words without a vowel or with a digit, lists of acronyms, initials, links and mixed case
-stay as written, and Roman numerals stay in capitals where they are sure to be numbers.
+Words in capitals are written as normal text first, in every language with case (`am` and `ti` have
+none): a sentence in capitals in sentence case, a clause in capitals for emphasis inside a normal
+sentence in lowercase apart from short words that are not common words of the language and may be
+acronyms (in `en`, `fr`, `de`, `es`, `it`, `pt` and `nl`, which list their common short words), and
+a long word in capitals (a part of five letters or more, with a vowel) inside a normal sentence
+capitalized. Acronyms of four letters or fewer, words without a vowel or with a digit, lists of
+acronyms, initials, links and mixed case stay as written, and Roman numerals stay in capitals where
+they are sure to be numbers.
 
 ```rust
 use tts_normalize::normalize;

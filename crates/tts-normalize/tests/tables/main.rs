@@ -256,6 +256,11 @@ fn capitals_in_a_long_text_take_linear_time() {
         ("en", "Word,NASA,"),
         ("en", "the GREAT BIG OLD HOUSE "),
         ("fr", "LE SEIGNEUR DES ARMÉES EST LÀ "),
+        ("en", "GREAT, BIG, OLD, "),
+        ("en", "GREAT (BIG) "),
+        ("en", "GREAT, BIG, (OLD) "),
+        ("en", "the GREAT, BIG, OLD, "),
+        ("en", "the GREAT (BIG) OLD "),
     ] {
         let short = time(language, unit.repeat(1_000));
         let long = time(language, unit.repeat(4_000));

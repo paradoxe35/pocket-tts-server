@@ -133,6 +133,16 @@ static DATA: Data = Data {
         "l", "d", "j", "m", "n", "s", "t", "c", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu",
         "presqu",
     ],
+    short_words: &[
+        "de", "est", "je", "la", "le", "il", "ne", "un", "tu", "ce", "en", "une", "ai", "et", "qu",
+        "du", "me", "ils", "se", "au", "on", "ça", "ont", "as", "si", "te", "sa", "ma", "été",
+        "es", "où", "ici", "là", "va", "aux", "ou", "ta", "vu", "eu", "eau", "air", "ans", "eux",
+        "ami", "dû", "ait", "pu", "ni", "ci", "oui", "âge", "lu", "œil", "bu", "né", "an", "art",
+        "or", "âme", "oh", "ah", "aie", "eh", "su", "eut", "île", "ira", "uns", "âne", "œuf",
+        "âgé", "nu", "hé", "arc", "agi", "élu", "ose", "ail", "eût", "eus", "ex", "mi", "ère",
+        "osé", "uni", "ému", "ôté", "ouïe", "ha", "eue", "ôte", "aïe", "oie", "ève", "euh", "çà",
+        "ouf", "usé", "ego", "mû",
+    ],
     ..BASIC
 };
 

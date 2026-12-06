@@ -423,3 +423,44 @@ fn regnal_numerals_and_titles_in_capitals() {
     );
     unchanged("es", &["ONU, OTAN Y UE."]);
 }
+
+#[test]
+fn clauses_in_capitals_for_emphasis() {
+    check(
+        "es",
+        &[
+            (
+                "Y Jesús les respondió: YO SOY EL CAMINO Y LA VERDAD, nadie viene.",
+                "Y Jesús les respondió: yo soy el camino y la verdad, nadie viene.",
+            ),
+            (
+                "Miró el pastel y dijo NO ES PARA MÍ, gracias.",
+                "Miró el pastel y dijo no es para mí, gracias.",
+            ),
+            (
+                "Dicen que LA OTAN ENVÍA TROPAS a la frontera.",
+                "Dicen que la otan envía tropas a la frontera.",
+            ),
+            (
+                "Hablaron DE LA UE Y DE EEUU durante horas.",
+                "Hablaron de la UE y de EEUU durante horas.",
+            ),
+            (
+                "Dijeron que la UE PARA TODO el mundo es importante.",
+                "Dijeron que la UE para todo el mundo es importante.",
+            ),
+            (
+                "Dijo: YA ESO ES ASÍ, AÚN ESA CASA IBA BIEN, y se fue.",
+                "Dijo: ya eso es así, aún esa casa iba bien, y se fue.",
+            ),
+            (
+                "Dijo: ES ASI, OS LO DIGO, y se fue.",
+                "Dijo: es asi, os lo digo, y se fue.",
+            ),
+            (
+                "Dijo: ES ASÍ, OS LO DIGO, y se fue.",
+                "Dijo: es así, os lo digo, y se fue.",
+            ),
+        ],
+    );
+}

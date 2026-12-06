@@ -394,3 +394,80 @@ fn regnal_numerals_and_titles_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn clauses_in_capitals_for_emphasis() {
+    check(
+        "pt",
+        &[
+            (
+                "E Jesus respondeu-lhes: EU SOU O CAMINHO E A VERDADE, ninguém vem.",
+                "E Jesus respondeu-lhes: eu sou o caminho e a verdade, ninguém vem.",
+            ),
+            (
+                "Olhou para o bolo e disse NÃO É PARA MIM, obrigada.",
+                "Olhou para o bolo e disse não é para mim, obrigada.",
+            ),
+            (
+                "Pára JÁ COM ISSO, antes que alguém se magoe.",
+                "Pára já com isso, antes que alguém se magoe.",
+            ),
+            (
+                "Falaram DA UE E DOS EUA durante horas.",
+                "Falaram da UE e dos EUA durante horas.",
+            ),
+            (
+                "Ele disse: EU NÃO SEI NADA disso.",
+                "Ele disse: eu não sei nada disso.",
+            ),
+            (
+                "Disseram que A UE E OS EUA SÃO aliados.",
+                "Disseram que a UE e os EUA são aliados.",
+            ),
+            (
+                "Ele disse: AÍ JÁ SÓ RESTA ISSO, e saiu.",
+                "Ele disse: aí já só resta isso, e saiu.",
+            ),
+            (
+                "Ele disse: EU IA SAIR AGORA, mas ficou.",
+                "Ele disse: eu ia sair agora, mas ficou.",
+            ),
+            (
+                "Eles disseram que A IA GENERATIVA MUDOU tudo.",
+                "Eles disseram que a ia generativa mudou tudo.",
+            ),
+            (
+                "Ela disse: USE ISSO AGORA, e saiu.",
+                "Ela disse: use isso agora, e saiu.",
+            ),
+            (
+                "Ele disse: EU VOU SAIR JA, e saiu.",
+                "Ele disse: eu vou sair ja, e saiu.",
+            ),
+            (
+                "Ele disse: EU VOU SAIR JÁ, e saiu.",
+                "Ele disse: eu vou sair já, e saiu.",
+            ),
+            (
+                "Ela disse: SO ISSO ATE AMANHA, e saiu.",
+                "Ela disse: so isso ate amanha, e saiu.",
+            ),
+            (
+                "Ela disse: SÓ ISSO ATÉ AMANHÃ, e saiu.",
+                "Ela disse: só isso até amanhã, e saiu.",
+            ),
+            (
+                "Ele disse: HA MUITO TEMPO, e saiu.",
+                "Ele disse: ha muito tempo, e saiu.",
+            ),
+            (
+                "Ele disse: HÁ MUITO TEMPO, e saiu.",
+                "Ele disse: há muito tempo, e saiu.",
+            ),
+            (
+                "Disseram que OS USA E A UE SAO aliados.",
+                "Disseram que os USA e a UE sao aliados.",
+            ),
+        ],
+    );
+}
