@@ -731,6 +731,7 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
         &[
             ("R$ 5 mix", "cinco reais mix"),
             ("O placar 15:30", "O placar quinze e trinta"),
+            ("venceu 10:30 da manhã", "venceu dez e trinta da manhã"),
         ],
     );
     unchanged("pt", &["16:9", "3-1", "x86"]);

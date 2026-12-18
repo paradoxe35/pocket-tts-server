@@ -169,7 +169,15 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Jon", "Jos"],
     one_chapter_books: &["Jean"],
-    time_markers: &["heures", "heure", "h"],
+    time_markers: &[
+        "heures",
+        "heure",
+        "h",
+        "du matin",
+        "de l'après-midi",
+        "de l’après-midi",
+        "du soir",
+    ],
     roman_words: &["vie", "vire"],
     elisions: &[
         "l", "d", "j", "m", "n", "s", "t", "c", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu",
@@ -288,9 +296,7 @@ static DATA: Data = Data {
         "battue", "battus", "bat", "battent", "score", "mené", "mène", "mènent", "menait",
         "impose", "imposé", "imposés", "emporte", "emporté", "nul",
     ],
-    score_verbs: &[
-        "gagné", "gagne", "battu", "battue", "battus", "bat", "perdu", "perd",
-    ],
+    score_verbs: &["gagné", "gagne"],
     score_to: "à",
     ratio_words: &["ratio", "rapport", "proportion", "format", "échelle"],
     ratio_to: "sur",

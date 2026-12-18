@@ -322,7 +322,7 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Dan", "Sam", "Phil", "Tim"],
     one_chapter_books: &["Johannes"],
-    time_markers: &["uhr"],
+    time_markers: &["uhr", "morgens", "nachmittags", "abends"],
     roman_period: true,
     short_words: &[
         "ich", "ist", "die", "sie", "das", "der", "du", "zu", "es", "er", "in", "und", "ein",
@@ -450,14 +450,12 @@ static DATA: Data = Data {
         "ergebnis",
         "stand",
     ],
-    score_verbs: &[
-        "gewann", "gewannen", "gewinnt", "verlor", "verloren", "verliert", "siegte", "siegten",
-        "schlug", "schlugen", "besiegte",
-    ],
+    score_verbs: &["gewann", "gewannen", "gewinnt"],
     score_to: "zu",
     ratio_words: &[
         "verhältnis",
         "seitenverhältnis",
+        "mischungsverhältnis",
         "format",
         "maßstab",
         "proportion",

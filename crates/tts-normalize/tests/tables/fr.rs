@@ -1553,6 +1553,17 @@ fn scores_and_ratios() {
             ("perdu 1-2", "perdu un à deux"),
             ("format 16:9", "format seize sur neuf"),
             ("un rapport de 3:1", "un rapport de trois sur un"),
+            ("Un rapport de 1:20", "Un rapport de un sur vingt"),
+            ("À l'échelle 1:10", "À l'échelle un sur dix"),
+            ("Il a gagné 21:19.", "Il a gagné vingt et un à dix-neuf."),
+            (
+                "Il a gagné 10:30 du matin.",
+                "Il a gagné dix heures trente du matin.",
+            ),
+            (
+                "Il a perdu 1:30 dans la montée.",
+                "Il a perdu une heure trente dans la montée.",
+            ),
         ],
     );
     check(

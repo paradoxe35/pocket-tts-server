@@ -456,9 +456,10 @@ may be a variable or a model ("x86", "the Nikon x7"), and "5x" is read only righ
 only next to a word of scores ("won 3-1", "a 3-1 win", "gewann 3:1", and a list after it: "won 6-4,
 6-3"); one with a hyphen is not before another word, which makes it a range ("verloren 2-3 Spiele",
 "won 3-1 at home" stays), unless it is a word of scores ("a 3-1 win"), and one with a colon is not a
-clock time ("Stand 15:30" is a time) unless a verb of winning or losing comes before it ("Kiel
-gewann 21:19"). A ratio is read next to a word of ratios ("aspect ratio 16:9",
-"2:1 odds", "a ratio of 3:1"; "16:9" alone stays, "Format 12:30" is a time); neither is read after a book or a word of time,
+clock time ("Stand 15:30" is a time) unless a verb of winning comes before it and both numbers
+have two digits ("Kiel gewann 21:19", but "won 1:30", "lost 2:15" and "gagné 10:30 du matin" are
+times). A ratio is read next to a word of ratios ("aspect ratio 16:9",
+"2:1 odds", "a ratio of 3:1"; "16:9" alone stays, "Maßstab 1:10"); neither is read after a book or a word of time,
 or before a time marker ("Mark 3:1", "at 16:30", "Score 3:30 pm"). A mixed number is a whole number of
 up to three digits and a half, a third or a quarter ("2 1/2", "2½"; "In 2020 1/3 of" stays a
 fraction), with a noun or a unit between them in French only ("3 ans 1/2", "3 kg 1/2" is "trois

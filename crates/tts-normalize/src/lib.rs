@@ -927,9 +927,10 @@ impl Scanner<'_> {
     /// the scores after it in a list ("won 6-4, 6-3"), or a ratio next to one of
     /// `Data::ratio_words` ("aspect ratio 16:9", "2:1 odds", "a ratio of 3:1"). A score with a
     /// hyphen is none before another word ("verloren 2-3 Spiele"), nor one with a colon that is a
-    /// time ("Stand 15:30") unless a verb of `Data::score_verbs` comes before it ("gewann 21:19"),
-    /// nor a ratio that is a time ("Format 12:30"); neither is after a book ("Mark 3:1 win") or a
-    /// word of time ("at 16:30 ratio"), or before a time marker ("Score 3:30 pm").
+    /// time ("Stand 15:30") unless a verb of `Data::score_verbs` comes before it and its numbers
+    /// have two digits ("gewann 21:19", not "won 1:30"); neither is after a book ("Mark 3:1 win")
+    /// or a word of time ("at 16:30 ratio"), or before a time marker ("Score 3:30 pm", "gagné
+    /// 10:30 du matin").
     fn score_or_ratio(&self, i: usize) -> Option<Match> {
         let (first, second, colon, end) = self.number_pair(i)?;
         let previous = self.previous_word(i).to_lowercase();
@@ -949,8 +950,10 @@ impl Scanner<'_> {
                 && second.len() == 2
                 && second.parse::<u64>().is_ok_and(|m| m <= 59)
         };
+        // "gewann 21:19", but "won 1:30" or "won 10:05" may be a time.
         let score = |first: &str, second: &str, next: &str| {
-            (verb || !clock(first, second))
+            let after_verb = verb && first.len() == 2 && !second.starts_with('0');
+            (after_verb || !clock(first, second))
                 && (colon || next.is_empty() || data.score_words.contains(&next))
         };
         let near =
@@ -958,7 +961,7 @@ impl Scanner<'_> {
         let is_score = (verb || near(data.score_words)) && score(&first, &second, &next);
         let to = if is_score {
             data.score_to
-        } else if !clock(&first, &second) && (of || (colon && near(data.ratio_words))) {
+        } else if of || (colon && near(data.ratio_words)) {
             data.ratio_to
         } else {
             return None;

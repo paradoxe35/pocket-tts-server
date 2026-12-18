@@ -240,7 +240,7 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Ed", "Jo"],
     one_chapter_books: &["João"],
-    time_markers: &["horas", "hora", "h"],
+    time_markers: &["horas", "hora", "h", "da manhã", "da tarde", "da noite"],
     roman_words: &["vi"],
     short_words: &[
         "de", "que", "não", "eu", "você", "um", "para", "se", "uma", "em", "ele", "com", "do",
@@ -353,9 +353,7 @@ static DATA: Data = Data {
         "venceu", "vence", "vencem", "ganhou", "ganha", "ganham", "perdeu", "perde", "perdem",
         "vitória", "derrota", "empate", "empatou", "placar", "goleou", "goleada",
     ],
-    score_verbs: &[
-        "venceu", "vence", "ganhou", "ganha", "perdeu", "perde", "empatou", "goleou",
-    ],
+    score_verbs: &["venceu", "ganhou", "vence"],
     score_to: "a",
     ratio_words: &["proporção", "razão", "formato", "escala"],
     ratio_to: "para",

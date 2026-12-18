@@ -914,7 +914,21 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
                 "gewann einundzwanzig zu neunzehn, zweiundzwanzig zu zwanzig",
             ),
             ("Endstand 21:19", "Endstand einundzwanzig Uhr neunzehn"),
-            ("Format 12:30", "Format zwölf Uhr dreißig"),
+            ("Format 12:30", "Format zwölf zu dreißig"),
+            ("Im Maßstab 1:10", "Im Maßstab eins zu zehn"),
+            (
+                "Modell im Maßstab 1:18",
+                "Modell im Maßstab eins zu achtzehn",
+            ),
+            (
+                "Mischungsverhältnis 1:50",
+                "Mischungsverhältnis eins zu fünfzig",
+            ),
+            (
+                "Er verlor 2:15 auf den Sieger.",
+                "Er verlor zwei Uhr fünfzehn auf den Sieger.",
+            ),
+            ("gewann 10:30 morgens", "gewann zehn Uhr dreißig morgens"),
         ],
     );
     unchanged("de", &["16:9", "3:1", "Joh 3,16x", "4x4", "x2"]);

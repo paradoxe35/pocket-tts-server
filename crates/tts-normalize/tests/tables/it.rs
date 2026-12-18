@@ -668,6 +668,10 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ),
             ("Ha perso 2-3 chili.", "Ha perso da due a tre chili."),
             ("€ 5 mln., disse", "cinque milioni di euro, disse"),
+            (
+                "ha vinto 10:30 di mattina",
+                "ha vinto dieci e trenta di mattina",
+            ),
         ],
     );
     unchanged("it", &["16:9", "3-1", "x86", "x2", "mln", "R$ 5x"]);

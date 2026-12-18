@@ -697,6 +697,10 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
         "es",
         &[
             ("El resultado 15:30", "El resultado quince y treinta"),
+            (
+                "ganó 10:30 de la mañana",
+                "ganó diez y treinta de la mañana",
+            ),
             ("R$ 5", "R$ cinco"),
             ("$1-21", "uno a veintiún dólares"),
         ],

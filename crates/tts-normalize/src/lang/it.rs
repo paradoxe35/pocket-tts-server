@@ -224,7 +224,15 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Sal", "Sam"],
     one_chapter_books: &["Giovanni"],
-    time_markers: &["ore", "ora"],
+    time_markers: &[
+        "ore",
+        "ora",
+        "di mattina",
+        "del mattino",
+        "del pomeriggio",
+        "di sera",
+        "di notte",
+    ],
     roman_words: &["vi"],
     elisions: &[
         "l", "d", "c", "m", "t", "s", "v", "n", "un", "dell", "dall", "nell", "sull", "all",
@@ -331,9 +339,7 @@ static DATA: Data = Data {
         "risultato",
         "punteggio",
     ],
-    score_verbs: &[
-        "vinto", "vince", "vinse", "perso", "perde", "perse", "battuto", "batte",
-    ],
+    score_verbs: &["vinto", "vince"],
     score_to: "a",
     ratio_words: &["rapporto", "proporzione", "formato", "scala"],
     ratio_to: "a",
