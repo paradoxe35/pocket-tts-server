@@ -622,3 +622,35 @@ fn short_sentences_of_common_words_in_capitals() {
         &[("Wer war es? ER! Natürlich.", "Wer war es? Er! Natürlich.")],
     );
 }
+
+#[test]
+fn bible_references() {
+    check(
+        "de",
+        &[
+            ("1 Johannes 5,18", "erster Johannes fünf, achtzehn"),
+            ("I Petrus 1,20", "erster Petrus eins, zwanzig"),
+            (
+                "Joh 3,16-18; 4,1",
+                "Joh drei, sechzehn bis achtzehn; vier, eins",
+            ),
+            ("1. Kor 13,4", "erster Kor dreizehn, vier"),
+            ("Röm 8,28", "Röm acht, achtundzwanzig"),
+            ("Röm 8,28.31", "Röm acht, achtundzwanzig, einunddreißig"),
+            ("2. Mose 20,1-17", "zweite Mose zwanzig, eins bis siebzehn"),
+            ("1. Könige 3,5", "erste Könige drei, fünf"),
+            (
+                "1 Johannes 5:18; 6:10",
+                "erster Johannes fünf, achtzehn; sechs, zehn",
+            ),
+            ("Er kam um 6:10 Uhr.", "Er kam um sechs Uhr zehn."),
+            (
+                "Es kostet 3,16 Euro.",
+                "Es kostet drei Komma eins sechs Euro.",
+            ),
+            ("Am 3,5 Prozent", "Am drei Komma fünf Prozent"),
+            ("Der 1. Mai", "Der erste Mai"),
+        ],
+    );
+    unchanged("de", &["Joh 3,16x"]);
+}

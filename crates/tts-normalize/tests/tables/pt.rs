@@ -523,10 +523,7 @@ fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "pt",
         &[
-            (
-                "veja (ROM. 8:14) hoje.",
-                "veja (Rom. oito e quatorze) hoje.",
-            ),
+            ("veja (ROM. 8:14) hoje.", "veja (Rom. oito, quatorze) hoje."),
             (
                 "veja (ROM. 4: 11-12) hoje.",
                 "veja (Rom. quatro: onze a doze) hoje.",
@@ -560,6 +557,30 @@ fn short_sentences_of_common_words_in_capitals() {
         &[
             ("Há um Deus. EU SEI.", "Há um Deus. Eu sei."),
             ("Ele perguntou. NÃO. Nunca.", "Ele perguntou. Não. Nunca."),
+        ],
+    );
+}
+
+#[test]
+fn bible_references() {
+    check(
+        "pt",
+        &[
+            (
+                "1 João 5:18; 6:10",
+                "primeira João cinco, dezoito; seis, dez",
+            ),
+            ("I Coríntios 13:4", "primeira Coríntios treze, quatro"),
+            ("2 Reis 2:11", "segundo Reis dois, onze"),
+            ("Jo 3,16", "Jo três, dezesseis"),
+            ("João 3,16", "João três, dezesseis"),
+            (
+                "Rm 8:28, 31, 35",
+                "Rm oito, vinte e oito, trinta e um, trinta e cinco",
+            ),
+            ("Chegou às 6:10.", "Chegou às seis e dez."),
+            ("Custa 3,16 euros.", "Custa três vírgula dezesseis euros."),
+            ("Os 3,5 milhões", "Os três vírgula cinco milhões"),
         ],
     );
 }

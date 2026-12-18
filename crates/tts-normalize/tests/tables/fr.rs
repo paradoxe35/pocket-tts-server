@@ -384,7 +384,8 @@ fn ranges_and_references() {
             ("Jean 3.16.", "Jean trois, seize."),
             ("Ésaïe 53.5", "Ésaïe cinquante-trois, cinq"),
             ("Ps 23.1", "Ps vingt-trois, un"),
-            ("1 Jean 1.9", "un Jean un, neuf"),
+            ("1 Jean 1.9", "premier Jean un, neuf"),
+            ("Jean 3.16a", "Jean trois, seize"),
         ],
     );
     unchanged(
@@ -392,7 +393,6 @@ fn ranges_and_references() {
         &[
             "20-1",
             "01-20",
-            "Jean 3.16a",
             "Jean 3.16.2",
             "jean 3.16",
             "Version 2.0",
@@ -615,7 +615,6 @@ fn false_positives() {
             "ONU",
             "a+b",
             "f(42)",
-            "Jean 3.16a",
             "https://exemple.fr/page/2",
             "http://a.b/c?x=1",
             "jean.dupont2@exemple.fr",
@@ -1130,4 +1129,46 @@ fn short_sentences_of_common_words_in_capitals() {
         ],
     );
     unchanged("fr", &["Il a dit. OTAN. Rien de plus."]);
+}
+
+#[test]
+fn bible_references() {
+    check(
+        "fr",
+        &[
+            ("I Jean 5:18", "premier Jean cinq, dix-huit"),
+            ("II Pierre 1:20", "deuxième Pierre un, vingt"),
+            ("III Jean 1:4", "troisième Jean un, quatre"),
+            ("1 Jean 5:18; 6:10", "premier Jean cinq, dix-huit; six, dix"),
+            (
+                "Lisez 1 Jean 5:18 ; 6:10 ce soir.",
+                "Lisez premier Jean cinq, dix-huit ; six, dix ce soir.",
+            ),
+            ("1Jn 5.18", "premier Jn cinq, dix-huit"),
+            ("2 Co 5:17", "deuxième Co cinq, dix-sept"),
+            ("1re Pierre 2:9", "première Pierre deux, neuf"),
+            ("Jn 3:16-18; 4:1", "Jn trois, seize à dix-huit; quatre, un"),
+            (
+                "Rom. 8:28, 31, 35",
+                "Rom. huit, vingt-huit, trente et un, trente-cinq",
+            ),
+            ("Jean 3,16", "Jean trois, seize"),
+            ("Jean 3:16a", "Jean trois, seize"),
+            ("Jean 3:16b-18", "Jean trois, seize à dix-huit"),
+            ("Genèse 1:6-7:10", "Genèse un, six à sept, dix"),
+            ("Jean 3:16, 4:1", "Jean trois, seize, quatre, un"),
+            ("Il est arrivé à 6:10.", "Il est arrivé à six heures dix."),
+            (
+                "Rendez-vous à 6:10; puis à 7:20.",
+                "Rendez-vous à six heures dix; puis à sept heures vingt.",
+            ),
+            (
+                "Il a payé 3,16 euros.",
+                "Il a payé trois virgule seize euros.",
+            ),
+            ("Marc a 3,16 euros.", "Marc a trois virgule seize euros."),
+            ("Il a lu 3 livres.", "Il a lu trois livres."),
+        ],
+    );
+    unchanged("fr", &["I. Introduction", "Jean 3:16x", "1:6-7:10"]);
 }

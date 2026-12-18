@@ -98,7 +98,7 @@ fn chapter_and_verse_after_a_name() {
         &[
             ("John 3:16", "John three, sixteen"),
             ("Psalm 23:1-6", "Psalm twenty-three, one to six"),
-            ("1 Corinthians 13:4", "one Corinthians thirteen, four"),
+            ("1 Corinthians 13:4", "first Corinthians thirteen, four"),
             ("Genesis 1:1.", "Genesis one, one."),
         ],
     );
@@ -491,7 +491,7 @@ fn words_by_a_number_in_capitals() {
             ("READ GEN 1:1 TONIGHT.", "Read Gen one, one tonight."),
             (
                 "READ 1 COR 13:4 TONIGHT.",
-                "Read one Cor thirteen, four tonight.",
+                "Read first Cor thirteen, four tonight.",
             ),
             ("I MAY GO TOMORROW.", "I may go tomorrow."),
             (
@@ -912,4 +912,41 @@ fn short_sentences_of_common_words_in_capitals() {
             "They met. FBI, CIA AND NSA. Then they left.",
         ],
     );
+}
+
+#[test]
+fn bible_references() {
+    check(
+        "en",
+        &[
+            ("I John 5:18", "first John five, eighteen"),
+            ("II Peter 1:20", "second Peter one, twenty"),
+            ("1 John 5:18; 6:10", "first John five, eighteen; six, ten"),
+            (
+                "John 3:16-18; 4:1",
+                "John three, sixteen to eighteen; four, one",
+            ),
+            ("1 Jn 5:18", "first Jn five, eighteen"),
+            ("3 John 4", "third John four"),
+            ("1 Cor 13:4-7", "first Cor thirteen, four to seven"),
+            (
+                "Rom. 8:28, 31, 35",
+                "Rom. eight, twenty-eight, thirty-one, thirty-five",
+            ),
+            ("John 3:16a", "John three, sixteen"),
+            ("He came at 6:10.", "He came at six ten."),
+            (
+                "Meet at 6:10; leave at 7:20.",
+                "Meet at six ten; leave at seven twenty.",
+            ),
+            ("I Mark 3 pages.", "I Mark three pages."),
+            ("I John 3", "I John three"),
+            (
+                "It costs 3.16 dollars.",
+                "It costs three point one six dollars.",
+            ),
+            ("World War II ended.", "World War two ended."),
+        ],
+    );
+    unchanged("en", &["I John went home.", "John 3,16"]);
 }

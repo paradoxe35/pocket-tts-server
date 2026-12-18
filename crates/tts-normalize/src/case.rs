@@ -281,7 +281,7 @@ fn reads_as_word(word: &str) -> bool {
 
 /// A word in lowercase without its accents, with "ß" as "ss", as capitals are often written ("ETE"
 /// for "été", "ASS" for "aß").
-fn unaccented(word: &str) -> impl Iterator<Item = char> + '_ {
+pub(crate) fn unaccented(word: &str) -> impl Iterator<Item = char> + '_ {
     word.chars().flat_map(char::to_lowercase).flat_map(|c| {
         let (base, second) = match c {
             'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' => ('a', None),

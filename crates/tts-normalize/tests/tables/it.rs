@@ -492,12 +492,35 @@ fn abbreviated_books_before_a_reference_in_capitals() {
             ),
             (
                 "Leggete APOC. 22:18 oggi.",
-                "Leggete Apoc. ventidue e diciotto oggi.",
+                "Leggete Apoc. ventidue, diciotto oggi.",
             ),
             (
                 "Il PSG 2:1 contro la Roma.",
                 "Il PSG due, uno contro la Roma.",
             ),
+        ],
+    );
+}
+
+#[test]
+fn bible_references() {
+    check(
+        "it",
+        &[
+            (
+                "1 Giovanni 5:18; 6:10",
+                "prima Giovanni cinque, diciotto; sei, dieci",
+            ),
+            ("I Corinzi 13:4", "prima Corinzi tredici, quattro"),
+            ("2 Re 2:11", "secondo Re due, undici"),
+            ("1 Sam 3:4", "primo Sam tre, quattro"),
+            ("Gv 3,16", "Gv tre, sedici"),
+            (
+                "Rm 8:28, 31, 35",
+                "Rm otto, ventotto, trentuno, trentacinque",
+            ),
+            ("Arrivò alle 6:10.", "Arrivò alle sei e dieci."),
+            ("Costa 3,16 euro.", "Costa tre virgola sedici euro."),
         ],
     );
 }

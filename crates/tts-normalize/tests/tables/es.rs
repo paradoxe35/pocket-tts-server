@@ -504,12 +504,36 @@ fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "es",
         &[
-            ("Lean AP 22:18 hoy.", "Lean Ap veintidós y dieciocho hoy."),
+            ("Lean AP 22:18 hoy.", "Lean Ap veintidós, dieciocho hoy."),
             ("Lean ROM. 8:3 hoy.", "Lean Rom. ocho, tres hoy."),
             (
                 "El PSG 2:1 contra el Madrid.",
                 "El PSG dos, uno contra el Madrid.",
             ),
+        ],
+    );
+}
+
+#[test]
+fn bible_references() {
+    check(
+        "es",
+        &[
+            (
+                "1 Juan 5:18; 6:10",
+                "primera de Juan cinco, dieciocho; seis, diez",
+            ),
+            ("I Corintios 13:4", "primera de Corintios trece, cuatro"),
+            ("2 Reyes 2:11", "segundo de Reyes dos, once"),
+            ("Jn 3,16", "Jn tres, dieciséis"),
+            (
+                "Ro 8:28, 31, 35",
+                "Ro ocho, veintiocho, treinta y uno, treinta y cinco",
+            ),
+            ("Juan 3:16a", "Juan tres, dieciséis"),
+            ("Llegó a las 6:10.", "Llegó a las seis y diez."),
+            ("Cuesta 3,16 euros.", "Cuesta tres coma dieciséis euros."),
+            ("Juan Carlos I", "Juan Carlos primero"),
         ],
     );
 }

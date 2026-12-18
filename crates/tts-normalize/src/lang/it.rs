@@ -2,12 +2,12 @@
 
 use crate::lang::es::{amount, is_regnal_name, regnal_gender};
 use crate::language::{
-    BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
+    BASIC, Currency, Data, Language, abbreviations, replace_last_word, starts_name, strip_zeros,
 };
 
 pub(crate) struct Italian;
 
-/// The books of the Bible, for "Giovanni 3:16".
+/// The books of the Bible and their usual abbreviations, for "Giovanni 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Genesi",
     "Esodo",
@@ -67,6 +67,58 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pietro",
     "Giuda",
     "Apocalisse",
+    "Gn",
+    "Es",
+    "Lv",
+    "Nm",
+    "Dt",
+    "Gs",
+    "Gdc",
+    "Rt",
+    "Sam",
+    "Cr",
+    "Esd",
+    "Est",
+    "Gb",
+    "Sal",
+    "Pr",
+    "Qo",
+    "Ct",
+    "Is",
+    "Ger",
+    "Lam",
+    "Ez",
+    "Dn",
+    "Os",
+    "Gl",
+    "Am",
+    "Abd",
+    "Na",
+    "Ab",
+    "Sof",
+    "Ag",
+    "Zc",
+    "Ml",
+    "Mt",
+    "Mc",
+    "Lc",
+    "Gv",
+    "At",
+    "Rm",
+    "Cor",
+    "Gal",
+    "Ef",
+    "Fil",
+    "Col",
+    "Ts",
+    "Tm",
+    "Tt",
+    "Fm",
+    "Eb",
+    "Gc",
+    "Pt",
+    "Gd",
+    "Ap",
 ];
 
 static DATA: Data = Data {
@@ -386,6 +438,15 @@ const RANGE_STARTS: &[&str] = &["da", "dal", "dallo", "dalla", "dai", "dagli", "
 impl Language for Italian {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "prima Giovanni", "seconda Corinzi", and "primo Samuele", "secondo Re".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let feminine = !(book == "Re" || starts_name(book, &["Samuele", "Cronache"]));
+        Some(format!(
+            "{} {book}",
+            self.ordinal(&number.to_string(), feminine)?
+        ))
     }
 
     fn is_regnal_name(&self, word: &str) -> bool {

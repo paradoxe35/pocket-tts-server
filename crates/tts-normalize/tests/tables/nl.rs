@@ -472,3 +472,25 @@ fn abbreviated_books_before_a_reference_in_capitals() {
         ],
     );
 }
+
+#[test]
+fn bible_references() {
+    check(
+        "nl",
+        &[
+            (
+                "1 Johannes 5:18; 6:10",
+                "eerste Johannes vijf, achttien; zes, tien",
+            ),
+            ("I Korintiërs 13:4", "eerste Korintiërs dertien, vier"),
+            ("2 Kon 2:11", "tweede Kon twee, elf"),
+            ("Joh 3,16", "Joh drie, zestien"),
+            (
+                "Rom 8:28, 31, 35",
+                "Rom acht, achtentwintig, eenendertig, vijfendertig",
+            ),
+            ("Hij kwam om 6:10.", "Hij kwam om zes uur tien."),
+            ("Het kost 3,16 euro.", "Het kost drie komma zestien euro."),
+        ],
+    );
+}

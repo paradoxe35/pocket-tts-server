@@ -223,6 +223,18 @@ pub(crate) fn strip_zeros(digits: &str) -> &str {
     if trimmed.is_empty() { "0" } else { trimmed }
 }
 
+/// Whether `word`, of two letters or more, starts one of `names`, without accents ("Rom" and
+/// "Röm" for "Römer").
+pub(crate) fn starts_name(word: &str, names: &[&str]) -> bool {
+    let start: String = crate::case::unaccented(word).collect();
+    word.chars().count() >= 2
+        && names.iter().any(|name| {
+            crate::case::unaccented(name)
+                .collect::<String>()
+                .starts_with(&start)
+        })
+}
+
 /// `text` with its last word `from` replaced by `to` ("vingt et un" → "vingt et une").
 pub(crate) fn replace_last_word(text: &str, from: &str, to: &str) -> String {
     match text.strip_suffix(from) {
@@ -517,6 +529,14 @@ pub(crate) trait Language: Sync {
     /// between its digits is then no decimal point ("Jean 3.16").
     fn is_book(&self, word: &str) -> bool {
         self.data().books.contains(&word)
+    }
+
+    /// A book numbered before its name ("1 Jean", "I Jean", "1. Kor"), 1 to 3: "premier Jean".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        Some(format!(
+            "{} {book}",
+            self.ordinal(&number.to_string(), false)?
+        ))
     }
 
     /// `word` with its first letter in capitals.

@@ -1,11 +1,13 @@
 //! German.
 
-use crate::language::{BASIC, Currency, Data, Language, abbreviations, n2words, strip_zeros};
+use crate::language::{
+    BASIC, Currency, Data, Language, abbreviations, n2words, starts_name, strip_zeros,
+};
 use n2words::FormKind;
 
 pub(crate) struct German;
 
-/// The books of the Bible, for "Johannes 3:16".
+/// The books of the Bible and their usual abbreviations, for "Johannes 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Mose",
     "Genesis",
@@ -71,6 +73,60 @@ const BIBLE_BOOKS: &[&str] = &[
     "Petrus",
     "Judas",
     "Offenbarung",
+    "Gen",
+    "Ex",
+    "Lev",
+    "Num",
+    "Dtn",
+    "Mos",
+    "Jos",
+    "Ri",
+    "Sam",
+    "Kön",
+    "Chr",
+    "Esr",
+    "Neh",
+    "Est",
+    "Hi",
+    "Ps",
+    "Spr",
+    "Pred",
+    "Koh",
+    "Hld",
+    "Jes",
+    "Jer",
+    "Klgl",
+    "Hes",
+    "Ez",
+    "Dan",
+    "Hos",
+    "Obd",
+    "Nah",
+    "Hab",
+    "Zef",
+    "Hag",
+    "Sach",
+    "Mal",
+    "Mt",
+    "Mk",
+    "Lk",
+    "Joh",
+    "Apg",
+    "Röm",
+    "Kor",
+    "Gal",
+    "Eph",
+    "Phil",
+    "Kol",
+    "Thess",
+    "Tim",
+    "Tit",
+    "Phlm",
+    "Hebr",
+    "Jak",
+    "Petr",
+    "Jud",
+    "Offb",
 ];
 
 static DATA: Data = Data {
@@ -506,6 +562,17 @@ fn drop_leading_ein(words: String) -> String {
 impl Language for German {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "erster Johannes", "zweiter Petrus", and "erste Mose", "erste Könige", "erste Chronik".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let ordinal = self.ordinal(&number.to_string(), false)?;
+        let ending = if starts_name(book, &["Mose", "Könige", "Chronik"]) {
+            ""
+        } else {
+            "r"
+        };
+        Some(format!("{ordinal}{ending} {book}"))
     }
 
     /// "hundert", "tausendzweihundert": as said, without a leading "ein".

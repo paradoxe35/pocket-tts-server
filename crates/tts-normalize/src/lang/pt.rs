@@ -2,11 +2,11 @@
 
 use crate::lang::es::{amount, is_regnal_name, regnal_gender};
 use crate::lang::it::feminine_ordinal;
-use crate::language::{BASIC, Currency, Data, Language, abbreviations, strip_zeros};
+use crate::language::{BASIC, Currency, Data, Language, abbreviations, starts_name, strip_zeros};
 
 pub(crate) struct Portuguese;
 
-/// The books of the Bible, for "João 3:16".
+/// The books of the Bible and their usual abbreviations, for "João 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Gênesis",
     "Génesis",
@@ -73,6 +73,60 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pedro",
     "Judas",
     "Apocalipse",
+    "Gn",
+    "Êx",
+    "Ex",
+    "Lv",
+    "Nm",
+    "Dt",
+    "Js",
+    "Jz",
+    "Rt",
+    "Sm",
+    "Rs",
+    "Cr",
+    "Ed",
+    "Ne",
+    "Et",
+    "Sl",
+    "Pv",
+    "Ec",
+    "Ct",
+    "Is",
+    "Jr",
+    "Lm",
+    "Ez",
+    "Dn",
+    "Jl",
+    "Am",
+    "Ob",
+    "Jn",
+    "Mq",
+    "Hc",
+    "Sf",
+    "Ag",
+    "Zc",
+    "Ml",
+    "Mt",
+    "Mc",
+    "Lc",
+    "Jo",
+    "At",
+    "Rm",
+    "Co",
+    "Gl",
+    "Ef",
+    "Fp",
+    "Cl",
+    "Ts",
+    "Tm",
+    "Tt",
+    "Fm",
+    "Hb",
+    "Tg",
+    "Pe",
+    "Jd",
+    "Ap",
 ];
 
 static DATA: Data = Data {
@@ -405,6 +459,15 @@ const FEMININE_NOUNS: &[&str] = &[
 impl Language for Portuguese {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "primeira João", "segunda Coríntios", and "primeiro Samuel", "segundo Reis".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let feminine = !starts_name(book, &["Samuel", "Reis", "Crônicas"]);
+        Some(format!(
+            "{} {book}",
+            self.ordinal(&number.to_string(), feminine)?
+        ))
     }
 
     fn is_regnal_name(&self, word: &str) -> bool {

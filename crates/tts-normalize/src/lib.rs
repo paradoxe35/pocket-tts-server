@@ -26,7 +26,7 @@ mod language;
 #[doc = include_str!("../README.md")]
 struct ReadmeExamples;
 
-use language::{AbbreviationKind, Currency, Data, Language, UNIT_SYMBOLS};
+use language::{AbbreviationKind, Currency, Data, Language, UNIT_SYMBOLS, starts_name};
 use std::borrow::Cow;
 
 /// The text with its words in capitals as normal text and its numbers, dates, times, amounts and
@@ -251,7 +251,8 @@ impl Scanner<'_> {
         }
         if c.is_alphabetic() {
             return self
-                .abbreviation(i)
+                .numbered_book(i)
+                .or_else(|| self.abbreviation(i))
                 .or_else(|| self.roman(i))
                 .or_else(|| self.slash_words(i));
         }
@@ -487,6 +488,9 @@ impl Scanner<'_> {
 
     /// A token that starts with a digit.
     fn number(&self, i: usize) -> Option<Match> {
+        if let Some(m) = self.numbered_book(i) {
+            return Some(m);
+        }
         if self.char(i + 1) == Some('/')
             && self.digit(i + 2)
             && !self.digit(i + 3)
@@ -788,20 +792,22 @@ impl Scanner<'_> {
             let previous = self.previous_word(i);
             let is_reference = previous.chars().next().is_some_and(char::is_uppercase)
                 && !self.lang.is_time_word(&previous)
-                && (self.lang.is_book(&previous) || self.verse_like(&hours, &minutes, end));
+                && (self.after_book(i) || self.verse_like(&hours, &minutes, end));
             if is_reference {
-                return self.reference(&hours, &minutes, end);
+                return self.reference(i);
             }
             return self.clock(&hours, &minutes, end, false);
         }
-        // "Jean 3.16" where a period is no decimal point.
+        // "Jean 3.16" and "Johannes 3,16", where the period or comma is no decimal point.
+        let separator = self
+            .char(j)
+            .filter(|c| *c == '.' || *c == self.data.decimal);
         if self.data.decimal != '.'
-            && self.char(j) == Some('.')
+            && separator.is_some()
             && self.digit(j + 1)
-            && self.lang.is_book(&self.previous_word(i))
+            && self.after_book(i)
         {
-            let verse = self.digits_at(j + 1);
-            return self.reference(&hours, &verse, j + 1 + verse.len());
+            return self.reference(i);
         }
         if self.data.hours_word && hours.len() <= 2 {
             let h = self.skip_space(j);
@@ -842,25 +848,169 @@ impl Scanner<'_> {
         !matches!(self.char(last), Some(':' | 'h'))
     }
 
-    fn reference(&self, chapter: &str, verse: &str, end: usize) -> Option<Match> {
-        let mut spoken = format!(
-            "{}, {}",
-            self.lang.cardinal(chapter)?,
-            self.lang.cardinal(verse)?
-        );
-        let mut end = end;
-        if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(end + 1) {
-            let last = self.digits_at(end + 1);
-            if self.data.to.is_empty() {
-                return None;
-            }
-            spoken = format!("{spoken} {} {}", self.data.to, self.lang.cardinal(&last)?);
-            end += 1 + last.len();
+    /// Whether a book, whole or abbreviated, comes before position `i`: "Jean 3:16", "Rom. 8:28".
+    fn after_book(&self, i: usize) -> bool {
+        let mut j = i;
+        while j > 0 && self.chars[j - 1].is_whitespace() {
+            j -= 1;
         }
-        if !self.is_end(end) {
+        let abbreviated = j > 0 && self.chars[j - 1] == '.';
+        let word = self.previous_word(i);
+        self.lang.is_book(&word) || (abbreviated && self.book_start(&word))
+    }
+
+    /// Whether `word` is the start of a book name, cut before a period ("Rom." for "Romains").
+    fn book_start(&self, word: &str) -> bool {
+        word.chars().next().is_some_and(char::is_uppercase) && starts_name(word, self.data.books)
+    }
+
+    /// A book numbered before its name and its chapter, 1 to 3 or I to III: "1 Jean 5:18", "1Jn
+    /// 5.18", "I Jean 5:18", "1. Kor 13,4", "3 John 4". After a Roman numeral, a verse follows the
+    /// chapter, so that "I John went" stays a sentence.
+    fn numbered_book(&self, i: usize) -> Option<Match> {
+        let roman = self.chars[i] == 'I';
+        let numeral = if roman {
+            self.chars[i..].iter().take_while(|c| **c == 'I').count()
+        } else {
+            self.digits_at(i).len()
+        };
+        let number = if roman {
+            numeral as u64
+        } else {
+            self.digits_at(i).parse().ok()?
+        };
+        let mut j = i + numeral;
+        if !(1..=3).contains(&number) || (!roman && numeral != 1) {
+            return None;
+        }
+        if self.char(j) == Some('.') {
+            j += 1;
+        }
+        if self.char(j).is_some_and(is_space) {
+            j += 1;
+        } else if roman || j > i + numeral {
+            return None;
+        }
+        let letters = self.chars[j..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        let book: String = self.chars[j..j + letters].iter().collect();
+        let after = j + letters;
+        let abbreviated = self.char(after) == Some('.');
+        let space = after + usize::from(abbreviated);
+        if letters == 0
+            || !(self.lang.is_book(&book) || (abbreviated && self.book_start(&book)))
+            || !self.char(space).is_some_and(is_space)
+            || !self.digit(space + 1)
+        {
+            return None;
+        }
+        let chapter = space + 1 + self.digits_at(space + 1).len();
+        let verse = self
+            .char(chapter)
+            .is_some_and(|c| matches!(c, ':' | '.' | ','))
+            && self.digit(chapter + 1);
+        if roman && !verse {
+            return None;
+        }
+        Match::new(after, self.lang.numbered_book(number, &book)?)
+    }
+
+    /// A chapter and verse after a book, at `i`: "3:16", "3.16" or "3,16", read "trois, seize".
+    /// It goes on with verse ranges ("3:16-18", "1:6-2:10"), lists of verses ("8:28, 31, 35", and
+    /// "8,28.31" after a comma), and more chapters after a semicolon or a comma ("5:18; 6:10",
+    /// "3:16, 4:1"). The letter of a part of a verse is not read ("3:16a" is "trois, seize").
+    fn reference(&self, i: usize) -> Option<Match> {
+        let separator = self.char(i + self.digits_at(i).len())?;
+        let list = if separator == ',' { '.' } else { ',' };
+        let (mut end, mut spoken) = self.chapter_verse(i, separator, list)?;
+        loop {
+            let mut gap = end;
+            while self.char(gap).is_some_and(is_space) {
+                gap += 1;
+            }
+            let next = self.skip_space(gap + 1);
+            if !matches!(self.char(gap), Some(c) if c == ';' || (c == ',' && list == ','))
+                || !self.digit(next)
+                || self.char(next + self.digits_at(next).len()) != Some(separator)
+            {
+                break;
+            }
+            let Some((more_end, more)) = self.chapter_verse(next, separator, list) else {
+                break;
+            };
+            let written: String = self.chars[end..next].iter().collect();
+            spoken = format!("{spoken}{written}{more}");
+            end = more_end;
+        }
+        let after = self.skip_space(end);
+        if !self.is_end(end)
+            || self.char(after) == Some('%')
+            || self.currency_after(after).is_some()
+        {
             return None;
         }
         Match::new(end, spoken)
+    }
+
+    /// One chapter with its verses, at `i`.
+    fn chapter_verse(&self, i: usize, separator: char, list: char) -> Option<(usize, String)> {
+        let chapter = self.digits_at(i);
+        let start = i + chapter.len() + 1;
+        let (mut end, verse) = self.verse(start)?;
+        let mut spoken = format!(
+            "{}, {}",
+            self.lang.cardinal(&chapter)?,
+            self.lang.cardinal(&verse)?
+        );
+        let mut last: u64 = verse.parse().ok()?;
+        loop {
+            if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(end + 1) {
+                let (to_end, to) = self.verse(end + 1)?;
+                let to_word = (!self.data.to.is_empty()).then_some(self.data.to)?;
+                if self.char(to_end) == Some(separator) && self.digit(to_end + 1) {
+                    let (verse_end, verse) = self.verse(to_end + 1)?;
+                    spoken = format!(
+                        "{spoken} {to_word} {}, {}",
+                        self.lang.cardinal(&to)?,
+                        self.lang.cardinal(&verse)?
+                    );
+                    return Some((verse_end, spoken));
+                }
+                spoken = format!("{spoken} {to_word} {}", self.lang.cardinal(&to)?);
+                last = to.parse().ok()?;
+                end = to_end;
+                continue;
+            }
+            let next = self.skip_space(end + 1);
+            if self.char(end) != Some(list) || !self.digit(next) {
+                break;
+            }
+            let Some((item_end, item)) = self.verse(next) else {
+                break;
+            };
+            let value: u64 = item.parse().ok()?;
+            if value <= last || self.char(item_end) == Some(separator) {
+                break;
+            }
+            spoken = format!("{spoken}, {}", self.lang.cardinal(&item)?);
+            last = value;
+            end = item_end;
+        }
+        Some((end, spoken))
+    }
+
+    /// A verse at `i` and where it ends, past the letter of a part of it ("16a").
+    fn verse(&self, i: usize) -> Option<(usize, String)> {
+        let verse = self.digits_at(i);
+        if verse.is_empty() {
+            return None;
+        }
+        let end = i + verse.len();
+        let part = self.char(end).is_some_and(|c| matches!(c, 'a' | 'b' | 'c'))
+            && !self.char(end + 1).is_some_and(char::is_alphanumeric);
+        Some((end + usize::from(part), verse))
     }
 
     fn clock(&self, hours: &str, minutes: &str, end: usize, hours_word: bool) -> Option<Match> {

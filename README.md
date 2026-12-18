@@ -412,8 +412,14 @@ exactly as written: tokens that do not end on a word boundary ("v1.2.3", "COVID-
 URLs), ambiguous dates (an English "03/04/2024"), times in languages without a clock reading. It
 reads one sentence at a time without parsing it, so agreement and case come from short word lists: a
 noun missing from them gets the default form ("eins" for a German "1" before an unknown word). A
-chapter and verse ("John 3:16") needs a known book name, or numbers that cannot be a time ("Baruch
-3:5", "Psalm 119:105"); a capitalized word before "9:00" otherwise reads as a time. It never adds or
+chapter and verse ("John 3:16") needs a known book name or abbreviation, or the start of one before
+a period ("Rom. 8:28"), or numbers that cannot be a time ("Baruch 3:5", "Psalm 119:105"); a
+capitalized word before "9:00" otherwise reads as a time. After a book, a reference goes on through
+verse ranges and lists, and more chapters after a semicolon ("1 John 5:18; 6:10" is "first John
+five, eighteen; six, ten"), "3,16" is a chapter and verse in the languages with a decimal comma, the
+letter of a part of a verse is not read ("3:16a"), and the number of a book ("1", "I", "1.") is read
+as the language names it ("premier Jean", "erster Korinther", "primera de Juan", "Yohana wa
+kwanza"); after a Roman numeral only when a verse follows, so that "I John went" stays a sentence. It never adds or
 removes a sentence end. Case is restored without a dictionary: a sentence in capitals loses its
 proper nouns' capitals ("PARIS" is "paris") and German nouns are lowercased with it; an acronym of
 five letters or more that reads as a word is written as one ("UNESCO" is "Unesco"), and a word of

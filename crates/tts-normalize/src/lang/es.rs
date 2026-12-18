@@ -1,13 +1,14 @@
 //! Spanish.
 
 use crate::language::{
-    BASIC, Currency, Data, Language, abbreviations, n2words, replace_last_word, strip_zeros,
+    BASIC, Currency, Data, Language, abbreviations, n2words, replace_last_word, starts_name,
+    strip_zeros,
 };
 use n2words::FormKind;
 
 pub(crate) struct Spanish;
 
-/// The books of the Bible, for "Juan 3:16".
+/// The books of the Bible and their usual abbreviations, for "Juan 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Génesis",
     "Éxodo",
@@ -66,6 +67,73 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pedro",
     "Judas",
     "Apocalipsis",
+    "Gn",
+    "Gén",
+    "Éx",
+    "Ex",
+    "Lv",
+    "Lev",
+    "Nm",
+    "Núm",
+    "Dt",
+    "Jos",
+    "Jue",
+    "Rt",
+    "Sam",
+    "Re",
+    "Cr",
+    "Esd",
+    "Neh",
+    "Est",
+    "Sal",
+    "Pr",
+    "Prov",
+    "Ec",
+    "Ecl",
+    "Cnt",
+    "Is",
+    "Jer",
+    "Lm",
+    "Lam",
+    "Ez",
+    "Dn",
+    "Jl",
+    "Abd",
+    "Jon",
+    "Miq",
+    "Nah",
+    "Hab",
+    "Sof",
+    "Hag",
+    "Zac",
+    "Mal",
+    "Mt",
+    "Mc",
+    "Lc",
+    "Jn",
+    "Hch",
+    "Ro",
+    "Rom",
+    "Co",
+    "Cor",
+    "Gá",
+    "Gál",
+    "Ef",
+    "Fil",
+    "Flp",
+    "Col",
+    "Ts",
+    "Tes",
+    "Tim",
+    "Tit",
+    "Flm",
+    "Heb",
+    "Stg",
+    "Sant",
+    "Pe",
+    "Jud",
+    "Ap",
+    "Apoc",
 ];
 
 static DATA: Data = Data {
@@ -544,6 +612,15 @@ pub(crate) fn amount(
 impl Language for Spanish {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "primera de Juan", "segunda de Corintios", and "primero de Samuel", "segundo de Reyes".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let feminine = !starts_name(book, &["Samuel", "Reyes", "Crónicas"]);
+        Some(format!(
+            "{} de {book}",
+            self.ordinal(&number.to_string(), feminine)?
+        ))
     }
 
     fn is_regnal_name(&self, word: &str) -> bool {
