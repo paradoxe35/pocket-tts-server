@@ -126,6 +126,7 @@ static DATA: Data = Data {
         ("sáb", "sábado"),
         ("dom", "domingo"),
     ],
+    short_month_words: &["mar"],
     day_of: "de",
     time_words: &[
         "a",
@@ -208,7 +209,6 @@ static DATA: Data = Data {
         ("m", ["metro", "metros"]),
         ("g", ["gramo", "gramos"]),
         ("l", ["litro", "litros"]),
-        ("L", ["litro", "litros"]),
         ("cl", ["centilitro", "centilitros"]),
         ("dl", ["decilitro", "decilitros"]),
         ("h", ["hora", "horas"]),
@@ -231,6 +231,7 @@ static DATA: Data = Data {
         "un cuarto",
         "tres cuartos",
     ],
+    duration_and: true,
     and: "y",
     plus: "más",
     equals: "igual a",

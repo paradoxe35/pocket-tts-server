@@ -626,26 +626,25 @@ fn abbreviated_months_and_weekdays() {
     unchanged("pt", &["Sex e amor.", "Mar azul.", "Ele saiu out."]);
 }
 
-/// A decimal below two takes the singular, as "1,5 milhão": the plural starts at two.
 #[test]
-fn durations_units_and_the_singular_below_two() {
+fn durations_and_more_units() {
     check(
         "pt",
         &[
             ("1 h", "uma hora"),
             ("2 h", "duas horas"),
             ("25h", "vinte e cinco horas"),
-            ("1h 20min", "uma hora vinte minutos"),
+            ("1h 20min", "uma hora e vinte minutos"),
             ("90 min", "noventa minutos"),
-            ("45 s", "quarenta e cinco segundos"),
+            ("1,5 s", "um vírgula cinco segundos"),
             ("3 seg", "três segundos"),
             ("16 GB", "dezesseis gigabytes"),
             ("33 cl", "trinta e três centilitros"),
-            ("1,80 m", "um vírgula oitenta metro"),
-            ("0,5 l", "zero vírgula cinco litro"),
+            ("1,80 m", "um vírgula oitenta metros"),
+            ("0,5 l", "zero vírgula cinco litros"),
             ("2,5 m", "dois vírgula cinco metros"),
-            ("1,5 h", "um vírgula cinco hora"),
-            ("1,5 °C", "um vírgula cinco grau Celsius"),
+            ("1,5 h", "um vírgula cinco horas"),
+            ("1,5 °C", "um vírgula cinco graus Celsius"),
             ("2,5 °C", "dois vírgula cinco graus Celsius"),
             ("1,5 milhão", "um vírgula cinco milhão"),
         ],
@@ -660,4 +659,31 @@ fn abbreviated_months_after_de() {
         &[("3 de ago. de 2020", "três de agosto de dois mil e vinte")],
     );
     unchanged("pt", &["Ela é de mar."]);
+}
+
+#[test]
+fn a_sentence_after_a_month_joiners_and_the_first_of_an_abbreviated_month() {
+    check(
+        "pt",
+        &[
+            (
+                "Fomos ao mar. 3 crianças se perderam.",
+                "Fomos ao mar. três crianças se perderam.",
+            ),
+            (
+                "Ele correu 2 h 30 min.",
+                "Ele correu duas horas e trinta minutos.",
+            ),
+            (
+                "1 h 20 min 30 s",
+                "uma hora, vinte minutos e trinta segundos",
+            ),
+            (
+                "1 de jan. de 2024",
+                "primeiro de janeiro de dois mil e vinte e quatro",
+            ),
+            ("Perdeu 2 set.", "Perdeu dois set."),
+        ],
+    );
+    keeps_sentences("pt", &["Fomos ao mar. 3 crianças se perderam."]);
 }

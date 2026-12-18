@@ -760,7 +760,7 @@ fn durations_and_more_units() {
             ("1,5 h", "eins Komma fünf Stunden"),
             ("90 min", "neunzig Minuten"),
             ("1 Min.", "eine Minute."),
-            ("45 s", "fünfundvierzig Sekunden"),
+            ("1,5 s", "eins Komma fünf Sekunden"),
             ("1 Std. 20 Min.", "eine Stunde zwanzig Minuten."),
             ("1 h 20 min", "eine Stunde zwanzig Minuten"),
             ("2 Std", "zwei Stunden"),
@@ -769,7 +769,7 @@ fn durations_and_more_units() {
             ("16 GB", "sechzehn Gigabyte"),
             ("3,2 GHz", "drei Komma zwei Gigahertz"),
             ("33 cl", "dreiunddreißig Zentiliter"),
-            ("2 L", "zwei Liter"),
+            ("2 l", "zwei Liter"),
             ("1,80 m", "eins Komma acht null Meter"),
         ],
     );
@@ -785,5 +785,25 @@ fn abbreviated_months_in_capitals() {
             "AM 25. DEZ. 2024 KAM ER.",
             "Am fünfundzwanzigsten Dezember zweitausendvierundzwanzig kam er.",
         )],
+    );
+}
+
+#[test]
+fn a_sentence_after_a_month_and_hours_as_a_time() {
+    check(
+        "de",
+        &[
+            (
+                "Ich sprach mit Jan. 3 Leute kamen.",
+                "Ich sprach mit Jan. drei Leute kamen.",
+            ),
+            ("Er hat 1 Min. gewartet.", "Er hat eine Minute gewartet."),
+            (
+                "Er hat 2 Sek. gebraucht.",
+                "Er hat zwei Sekunden gebraucht.",
+            ),
+            ("Um 12 h ist Pause", "Um zwölf h ist Pause"),
+            ("ab 9 h", "ab neun h"),
+        ],
     );
 }

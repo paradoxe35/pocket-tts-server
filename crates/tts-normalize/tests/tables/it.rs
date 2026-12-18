@@ -561,7 +561,10 @@ fn abbreviated_months_and_weekdays() {
             ("25 dic. 2024", "venticinque dicembre duemilaventiquattro"),
             ("lun. 6 gen.", "lunedì sei gennaio."),
             ("1 mag. 2024", "primo maggio duemilaventiquattro"),
-            ("sab. 14 set.", "sabato quattordici settembre."),
+            (
+                "sab. 14 set. 2024",
+                "sabato quattordici settembre duemilaventiquattro",
+            ),
         ],
     );
     unchanged("it", &["Mar Mediterraneo.", "Set di carte."]);
@@ -573,10 +576,10 @@ fn durations_and_more_units() {
         "it",
         &[
             ("2 h", "due ore"),
-            ("2 h 30 min", "due ore trenta minuti"),
+            ("2 h 30 min", "due ore e trenta minuti"),
             ("90 min", "novanta minuti"),
             ("1 min", "un minuto"),
-            ("45 s", "quarantacinque secondi"),
+            ("1,5 s", "uno virgola cinque secondi"),
             ("30 sec", "trenta secondi"),
             ("1,5 h", "uno virgola cinque ore"),
             ("16 GB", "sedici gigabyte"),
@@ -587,4 +590,27 @@ fn durations_and_more_units() {
         ],
     );
     unchanged("it", &["12h30"]);
+}
+
+#[test]
+fn a_sentence_after_a_month_and_set_as_a_word() {
+    check(
+        "it",
+        &[
+            (
+                "Andammo al mar. 3 bambini si persero.",
+                "Andammo al mar. tre bambini si persero.",
+            ),
+            ("Ha perso 2 set.", "Ha perso due set."),
+            (
+                "Hanno giocato 5 set, poi basta.",
+                "Hanno giocato cinque set, poi basta.",
+            ),
+            ("Il 2 set", "Il due set"),
+            ("Ha vinto 6-4 al 3 set", "Ha vinto 6-4 al tre set"),
+            ("mar. 5 nov.", "martedì cinque novembre."),
+            ("il 2 set. 2024", "il due settembre duemilaventiquattro"),
+        ],
+    );
+    keeps_sentences("it", &["Andammo al mar. 3 bambini si persero."]);
 }

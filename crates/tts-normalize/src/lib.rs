@@ -356,23 +356,22 @@ impl Scanner<'_> {
         None
     }
 
-    /// An abbreviated month next to a day ("Dec. 25", "25 déc. 2024", "25. Dez."), or weekday
-    /// before a date ("Mon, Jan 6", "lun. 6 janv."), read as its name. Its period goes, unless it
-    /// ends the sentence after a month.
+    /// An abbreviated weekday before a date ("Mon, Jan 6", "lun. 6 janv.", "mar. 5 nov.", where
+    /// "mar." is no month), or month next to a day ("Dec. 25", "25 déc. 2024", "25. Dez."), read
+    /// as its name. Its period goes, unless it ends the sentence after a month.
     fn short_name(&self, i: usize) -> Option<Match> {
-        let (end, name) = match self.short_month(i) {
-            Some(month) => month,
-            None => {
-                let (end, name) = self.short_word(self.data.short_weekdays, i)?;
-                let stop = end + usize::from(self.char(end) == Some('.'));
-                let gap = stop + usize::from(self.char(stop) == Some(','));
-                let next = gap + 1;
-                let date = self.char(gap).is_some_and(is_space)
-                    && (self.month_at(next)
-                        || self.day_at(next).is_some_and(|day| self.month_after(day)));
-                return if date { Match::new(stop, name) } else { None };
+        if let Some((end, name)) = self.short_word(self.data.short_weekdays, i) {
+            let stop = end + usize::from(self.char(end) == Some('.'));
+            let gap = stop + usize::from(self.char(stop) == Some(','));
+            let next = gap + 1;
+            let date = self.char(gap).is_some_and(is_space)
+                && (self.month_at(next)
+                    || self.day_at(next).is_some_and(|day| self.month_after(day)));
+            if date {
+                return Match::new(stop, name);
             }
-        };
+        }
+        let (end, name) = self.short_month(i)?;
         if self.char(end) != Some('.') {
             return Match::new(end, name);
         }
@@ -386,8 +385,19 @@ impl Scanner<'_> {
         Match::new(end + 1, format!("{name}{period}"))
     }
 
+    /// Whether position `i` starts a sentence: at the start of the text or after a sentence end,
+    /// past spaces and opening brackets or quotes.
+    fn sentence_start(&self, i: usize) -> bool {
+        let mut j = i;
+        while j > 0 && (self.chars[j - 1].is_whitespace() || OPENERS.contains(&self.chars[j - 1])) {
+            j -= 1;
+        }
+        j == 0 || matches!(self.chars[j - 1], '.' | '!' | '?' | '…' | ':')
+    }
+
     /// The name of an abbreviation of `table` written at `i`, as written or with a capital at the
-    /// start of a sentence ("Lun."), and where the abbreviation ends, before its period.
+    /// start of a sentence ("Lun.", but "Jan" inside one is a name), and where the abbreviation
+    /// ends, before its period.
     fn short_word(&self, table: &[(&str, &str)], i: usize) -> Option<(usize, String)> {
         let letters = self.chars[i..]
             .iter()
@@ -406,7 +416,10 @@ impl Scanner<'_> {
             }
             if first == word[0] {
                 Some(name.to_string())
-            } else if first.is_lowercase() && first.to_uppercase().eq([word[0]]) {
+            } else if first.is_lowercase()
+                && first.to_uppercase().eq([word[0]])
+                && self.sentence_start(i)
+            {
                 Some(self.lang.capitalize(name))
             } else {
                 None
@@ -434,20 +447,31 @@ impl Scanner<'_> {
     }
 
     /// An abbreviated month at `i` before a year ("Dec 2024") or next to a day, its name, and
-    /// where it ends before its period: with a period, after a day or before one ("25 déc.", "Dec.
-    /// 25"); without one, only when the date ends there or a year follows ("Dec 25, 2024", "25 Dec
-    /// 2024", not "Jan 6 times"). One that is also a common word needs its period or a year ("7
-    /// sept." or "7 sept 2024", not "j'en ai 7 sept").
+    /// where it ends before its period. Before a day, the date must end there or a year follow
+    /// ("Dec. 25, 2024", "Dec 25.", not "Jan. 3 of us agreed", where a sentence may start); after
+    /// a day, its period, the date ending there or a lowercase word is enough ("25 déc.", "25 Dec,
+    /// we", "on 5 Dec we met"). One that
+    /// is also a word ("mar", "set", "sept" in French) needs a year: "7 sept 2024", not "j'en ai 7
+    /// sept" or "Fuimos al mar. 3 niños".
     fn short_month(&self, i: usize) -> Option<(usize, String)> {
         let (end, name) = self.short_word(self.data.short_months, i)?;
         let word: String = self.chars[i..end].iter().collect();
         let period = self.char(end) == Some('.');
         let after = end + usize::from(period);
-        let loose = !self.common_word(&word);
-        let ends = |k: usize| period || self.year_after(k) || (loose && self.date_ends(k));
-        let day_after =
-            self.char(after).is_some_and(is_space) && self.day_at(after + 1).is_some_and(ends);
-        let day_before = self.day_before(i) && ends(after);
+        let loose = !self.common_word(&word)
+            && !self
+                .data
+                .short_month_words
+                .contains(&word.to_lowercase().as_str());
+        let day_after = self.char(after).is_some_and(is_space)
+            && self
+                .day_at(after + 1)
+                .is_some_and(|day| self.year_after(day) || (loose && self.date_ends(day)));
+        let lowercase = self.char(after).is_some_and(is_space)
+            && self.char(after + 1).is_some_and(char::is_lowercase);
+        let day_before = self.day_before(i)
+            && (self.year_after(after)
+                || (loose && (period || lowercase || self.date_ends(after))));
         (day_after || day_before || self.year_after(after)).then_some((end, name))
     }
 
@@ -786,14 +810,17 @@ impl Scanner<'_> {
                 continue;
             }
             let end = after + symbol.chars().count();
-            // "1960s", "the 90s": a decade, not seconds.
-            let decade = *symbol == "s" && after == number.end;
-            if self.unit_ends(symbol, end) && !decade {
+            // "the 1920 s", "page 5 s": "s" alone is seconds only after a decimal ("1.5 s").
+            let letter = *symbol == "s" && number.fraction.is_none();
+            // "at 11h", "um 12 h": a time.
+            let clock =
+                DURATIONS[0].contains(symbol) && self.lang.is_time_word(&self.previous_word(i));
+            if self.unit_ends(symbol, i, end) && !letter && !clock {
                 if let Some(spoken) =
                     self.lang
                         .unit(*words, &number.int, number.fraction.as_deref())
                 {
-                    return Some((end, spoken));
+                    return Some((self.past_period(end), spoken));
                 }
                 break;
             }
@@ -835,7 +862,14 @@ impl Scanner<'_> {
             return Some(self.data.first_of_month.into());
         }
         let next = self.next_word(number.end);
-        let after = self.next_word(number.end + 1 + next.chars().count());
+        let after_start = number.end + 2 + next.chars().count();
+        let short_month = (!next.is_empty() && self.char(after_start - 1).is_some_and(is_space))
+            .then(|| self.short_month(after_start))
+            .flatten();
+        let after = match short_month {
+            Some((_, month)) => month,
+            None => self.next_word(after_start - 1),
+        };
         if let Some(spoken) = self.lang.integer_before_word(int, &next, &after) {
             return Some(spoken);
         }
@@ -984,8 +1018,8 @@ impl Scanner<'_> {
     }
 
     /// A duration of two parts or more, the larger unit first: "1h 20min", "1 h 20 min", "2 Std.
-    /// 30 Min.", "1h20m30s", and "2h30" where that is a duration (`Data::hours_minutes`), but not
-    /// after a word of time ("at 2h30").
+    /// 30 Min.", "1h20m30s", joined by `Data::and` before the last where the language says so
+    /// ("duas horas e trinta minutos"). "2h30" without units is a time, or stays as written.
     fn duration(&self, i: usize) -> Option<Match> {
         let digits = self.chars[i..].iter().take_while(|c| c.is_ascii_digit());
         let unit = self.skip_space(i + digits.count());
@@ -1017,20 +1051,12 @@ impl Scanner<'_> {
                 DURATIONS[unit].iter().find_map(|symbol| {
                     let stop = after + symbol.chars().count();
                     let ends = self.digit(stop) || self.is_end(stop);
-                    (self.starts_with(after, symbol) && ends).then_some((unit, stop))
+                    // "100 m 10 s": "m" is minutes only after hours ("1h20m").
+                    let meters = *symbol == "m" && parts.is_empty();
+                    (self.starts_with(after, symbol) && ends && !meters).then_some((unit, stop))
                 })
             });
             let Some((unit, stop)) = found else {
-                let minutes = parts.len() == 1
-                    && parts[0].1 == 0
-                    && start == end
-                    && digits.len() == 2
-                    && self.data.hours_minutes
-                    && !self.lang.is_time_word(&self.previous_word(i));
-                if minutes {
-                    parts.push((digits, 1));
-                    end = start + 2;
-                }
                 break;
             };
             parts.push((digits, unit));
@@ -1045,22 +1071,42 @@ impl Scanner<'_> {
         if parts.len() < 2 || !self.is_end(end) {
             return None;
         }
-        let spoken = parts
+        let mut spoken = parts
             .iter()
             .map(|(digits, unit)| {
                 let words = self.data.unit(DURATIONS[*unit][0])?;
                 self.lang.unit(words, digits, None)
             })
-            .collect::<Option<Vec<_>>>()?
-            .join(" ");
-        Match::new(end, spoken)
+            .collect::<Option<Vec<_>>>()?;
+        let last = spoken.pop()?;
+        let spoken = if self.data.duration_and {
+            format!("{} {} {last}", spoken.join(", "), self.data.and)
+        } else {
+            format!("{} {last}", spoken.join(" "))
+        };
+        Match::new(self.past_period(end), spoken)
     }
 
-    /// Whether a unit written `symbol` ends at `end`: at the end of a word, and before punctuation
-    /// or the end when it is also a common word of the language ("12 in.", not "3 in the box").
-    fn unit_ends(&self, symbol: &str, end: usize) -> bool {
+    /// Past the period of an abbreviation that ends at `end` when no sentence ends there ("5 min.
+    /// then", "3 Std. gewartet"), else `end`.
+    fn past_period(&self, end: usize) -> usize {
+        let inside = self.char(end) == Some('.')
+            && self.char(end + 1).is_some_and(is_space)
+            && self.char(end + 2).is_some_and(char::is_lowercase);
+        end + usize::from(inside)
+    }
+
+    /// Whether a unit written `symbol` after the number at `i` ends at `end`: at the end of a
+    /// word; when it is also a common word of the language, only after another unit ("6 ft 2 in",
+    /// "5 ft. 11 in."), as "3 in the box" or "the goalie let 4 in." are no inches, or for a unit of
+    /// time not before a number (the Dutch "90 min", not "5 min 3").
+    fn unit_ends(&self, symbol: &str, i: usize, end: usize) -> bool {
+        let time = DURATIONS.iter().any(|symbols| symbols.contains(&symbol))
+            && !(self.char(end).is_some_and(is_space) && self.digit(end + 1));
         self.is_end(end)
-            && !(self.common_word(symbol) && self.char(end).is_some_and(char::is_whitespace))
+            && (!self.common_word(symbol)
+                || time
+                || self.data.unit(&self.previous_word(i)).is_some())
     }
 
     /// "12:30", "12h30", "12.30 Uhr", and a chapter and verse after a name: "Jean 3:16".

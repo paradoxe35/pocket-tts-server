@@ -1071,7 +1071,10 @@ fn abbreviated_months_and_weekdays() {
             ("since Jan 2024", "since January twenty twenty-four"),
             ("born on 6 Jan. Then", "born on sixth January. Then"),
             ("born on 6 Jan.", "born on sixth January."),
-            ("Oct. 3 or Nov. 4", "October third or November fourth"),
+            (
+                "Oct. 3, 2024 or Nov. 4",
+                "October third, twenty twenty-four or November fourth",
+            ),
         ],
     );
     check(
@@ -1108,8 +1111,8 @@ fn durations() {
     check(
         "en",
         &[
-            ("45 s", "forty-five seconds"),
-            ("1 s", "one second"),
+            ("1.5 s", "one point five seconds"),
+            ("1 min 30 s", "one minute thirty seconds"),
             ("90 min", "ninety minutes"),
             ("1 min", "one minute"),
             ("3 hrs", "three hours"),
@@ -1122,9 +1125,7 @@ fn durations() {
             ("1 h 20 min", "one hour twenty minutes"),
             ("1h20m30s", "one hour twenty minutes thirty seconds"),
             ("2 hrs 15 mins", "two hours fifteen minutes"),
-            ("1m30s", "one minute thirty seconds"),
-            ("2h30", "two hours thirty minutes"),
-            ("It took 2h30.", "It took two hours thirty minutes."),
+            ("1h30m", "one hour thirty minutes"),
         ],
     );
     check(
@@ -1137,7 +1138,19 @@ fn durations() {
         ],
     );
     // A decade, a time after "at", and minutes of one digit stay.
-    unchanged("en", &["1960s", "the 90s", "at 2h30", "2h3", "45s"]);
+    unchanged(
+        "en",
+        &[
+            "1960s",
+            "the 90s",
+            "at 2h30",
+            "2h30",
+            "Doors open 7h30.",
+            "2h3",
+            "45s",
+            "1m30s",
+        ],
+    );
 }
 
 #[test]
@@ -1147,12 +1160,8 @@ fn more_units() {
         &[
             ("6 ft", "six feet"),
             ("1 ft", "one foot"),
-            ("12 in.", "twelve inches."),
+            ("6 ft 2 in", "six feet two inches"),
             ("6 ft 2 in.", "six feet two inches."),
-            (
-                "a 15 in, 2 kg laptop",
-                "a fifteen inches, two kilograms laptop",
-            ),
             ("5 lb", "five pounds"),
             ("1 lb", "one pound"),
             ("10 lbs", "ten pounds"),
@@ -1169,7 +1178,7 @@ fn more_units() {
             ("64 KB", "sixty-four kilobytes"),
             ("3.2 GHz", "three point two gigahertz"),
             ("100 MHz", "one hundred megahertz"),
-            ("2 L", "two liters"),
+            ("2 l", "two liters"),
             ("33 cl", "thirty-three centiliters"),
             ("1.5 million", "one point five million"),
             ("1.0 m", "one point zero meters"),
@@ -1207,6 +1216,57 @@ fn abbreviated_months_and_units_in_capitals() {
             ("I HAVE 16 GB OF RAM.", "I have sixteen gigabytes of ram."),
             ("IT TOOK 90 MIN.", "It took ninety minutes."),
             ("THE BOX IS 3 IN WIDE.", "The box is three in wide."),
+        ],
+    );
+}
+
+#[test]
+fn a_sentence_after_a_month_and_units_that_are_words() {
+    check(
+        "en",
+        &[
+            (
+                "I spoke with Jan. 3 of us agreed.",
+                "I spoke with Jan. three of us agreed.",
+            ),
+            ("On 5 Dec we met.", "On fifth December we met."),
+            ("On 5 Dec. we met.", "On fifth December we met."),
+            ("put 3 in. of water", "put three in. of water"),
+            ("The goalie let 4 in.", "The goalie let four in."),
+            (
+                "They let 2 in, then scored.",
+                "They let two in, then scored.",
+            ),
+            ("He let 3 in!", "He let three in!"),
+            ("5 ft. 11 in.", "five feet. eleven inches."),
+            ("a 2,000 sq ft. house", "a two thousand square feet house"),
+            (
+                "He waited 5 min. then left.",
+                "He waited five minutes then left.",
+            ),
+            (
+                "It took 5 min. Then he left.",
+                "It took five minutes. Then he left.",
+            ),
+            ("It took 3 h.", "It took three hours."),
+            ("100 m 10 s", "one hundred meters ten s"),
+            (
+                "He ran the 100 m 9 s flat.",
+                "He ran the one hundred meters nine s flat.",
+            ),
+            ("He wore a size 10 L.", "He wore a size ten L."),
+            ("Grade 5 L", "Grade five L"),
+            ("The 2 s were silent", "The two s were silent"),
+            ("page 5 s", "page five s"),
+            ("In the 1920 s", "In the nineteen twenty s"),
+        ],
+    );
+    unchanged("en", &["at 11h", "from 9h30 to 11h"]);
+    keeps_sentences(
+        "en",
+        &[
+            "I spoke with Jan. 3 of us agreed.",
+            "It took 5 min. Then he left.",
         ],
     );
 }

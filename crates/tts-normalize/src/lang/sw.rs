@@ -137,7 +137,6 @@ static DATA: Data = Data {
         ("m", ["mita", "mita"]),
         ("g", ["gramu", "gramu"]),
         ("l", ["lita", "lita"]),
-        ("L", ["lita", "lita"]),
         ("min", ["dakika", "dakika"]),
         ("s", ["sekunde", "sekunde"]),
     ],

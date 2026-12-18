@@ -153,7 +153,6 @@ static DATA: Data = Data {
         "saturday",
         "sunday",
     ],
-    hours_minutes: true,
     ordinal_suffixes: &["st", "nd", "rd", "th"],
     counting_nouns: &[
         "chapter", "part", "volume", "vol", "act", "book", "phase", "section", "article", "title",
@@ -190,7 +189,6 @@ static DATA: Data = Data {
         ("m", ["meter", "meters"]),
         ("g", ["gram", "grams"]),
         ("l", ["liter", "liters"]),
-        ("L", ["liter", "liters"]),
         ("cl", ["centiliter", "centiliters"]),
         ("dl", ["deciliter", "deciliters"]),
         ("h", ["hour", "hours"]),

@@ -130,6 +130,7 @@ static DATA: Data = Data {
         ("sáb", "sábado"),
         ("dom", "domingo"),
     ],
+    short_month_words: &["set", "mar"],
     day_of: "de",
     first_of_month: "primeiro",
     time_words: &[
@@ -205,7 +206,6 @@ static DATA: Data = Data {
         ("m", ["metro", "metros"]),
         ("g", ["grama", "gramas"]),
         ("l", ["litro", "litros"]),
-        ("L", ["litro", "litros"]),
         ("cl", ["centilitro", "centilitros"]),
         ("dl", ["decilitro", "decilitros"]),
         ("h", ["hora", "horas"]),
@@ -228,6 +228,7 @@ static DATA: Data = Data {
         "um quarto",
         "três quartos",
     ],
+    duration_and: true,
     and: "e",
     plus: "mais",
     equals: "igual a",
@@ -568,38 +569,6 @@ impl Language for Portuguese {
             self.cardinal(&day.to_string())?
         };
         Some(format!("{day} de {name} de {}", self.year(year)?))
-    }
-
-    /// "um metro", "duas horas", and "um vírgula oitenta metro": a decimal below two takes the
-    /// singular, as "1,5 milhão" (the plural starts at two).
-    fn unit(&self, words: [&'static str; 2], int: &str, fraction: Option<&str>) -> Option<String> {
-        let [one, many] = words;
-        let below_two = matches!(strip_zeros(int), "0" | "1");
-        Some(match fraction {
-            Some(fraction) => {
-                let word = if below_two { one } else { many };
-                format!("{} {word}", self.decimal(int, fraction)?)
-            }
-            None => {
-                let word = if strip_zeros(int) == "1" { one } else { many };
-                format!("{} {word}", self.integer_before_unit(int, word)?)
-            }
-        })
-    }
-
-    /// "um grau", "dois graus", and "um vírgula cinco grau": a decimal below two takes the
-    /// singular.
-    fn degrees(&self, spoken: &str, one: bool, unit: Option<&str>) -> Option<String> {
-        let below_two = ["zero vírgula ", "um vírgula "]
-            .iter()
-            .any(|start| spoken.starts_with(start));
-        let word = DATA.degrees[usize::from(!(one || below_two))];
-        let unit = match unit {
-            Some("C") => " Celsius",
-            Some("F") => " Fahrenheit",
-            _ => "",
-        };
-        Some(format!("{spoken} {word}{unit}"))
     }
 
     /// "uma casa", "duas pessoas", and "primeiro de janeiro" in Brazil.

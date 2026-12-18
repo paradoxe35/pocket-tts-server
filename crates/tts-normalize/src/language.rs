@@ -77,6 +77,9 @@ pub(crate) struct Data {
     /// Abbreviated weekday names and the names they stand for ("Mon" for "Monday"); read only
     /// before a date ("Mon, Jan 6", "lun. 6 janv.").
     pub(crate) short_weekdays: &'static [(&'static str, &'static str)],
+    /// Abbreviated months that are also words of the language ("set" in Italian), lowercase: read
+    /// only before a year, as those of `short_words` are.
+    pub(crate) short_month_words: &'static [&'static str],
     /// Dates written day first (15/03/2024); otherwise only unambiguous dates are read.
     pub(crate) day_first: bool,
     /// A day next to a month name is an ordinal: "July 4" is "July fourth".
@@ -90,8 +93,6 @@ pub(crate) struct Data {
     pub(crate) time_words: &'static [&'static str],
     /// The "12h30" notation.
     pub(crate) hours_word: bool,
-    /// The "2h30" notation is a duration: "two hours thirty minutes".
-    pub(crate) hours_minutes: bool,
     /// The word that may follow a time and belongs to it ("12:30 Uhr").
     pub(crate) hour_word_after: &'static str,
 
@@ -161,12 +162,14 @@ pub(crate) struct Data {
     pub(crate) bare_degrees: bool,
     /// The units read after a number: the symbol as written, and its singular and plural. The
     /// hour, minute and second are "h", "min" and "s", which durations need ("1h 20min"). A symbol
-    /// that is also a common word of the language (the English "in") is a unit only before
-    /// punctuation or the end ("12 in.", but "3 in the box").
+    /// that is also a common word of the language (the English "in") is a unit only after another
+    /// unit ("6 ft 2 in", but "3 in the box").
     pub(crate) units: &'static [(&'static str, [&'static str; 2])],
     /// 1/2, 1/3, 2/3, 1/4 and 3/4.
     pub(crate) fractions: [&'static str; 5],
 
+    /// The parts of a duration are joined by `and` before the last ("duas horas e trinta minutos").
+    pub(crate) duration_and: bool,
     /// The words for "&", "+" and "=" between numbers, "#1", "~50", and "§ 53" / "§ 53-55".
     pub(crate) and: &'static str,
     pub(crate) plus: &'static str,
@@ -194,13 +197,13 @@ pub(crate) const BASIC: Data = Data {
     months_case_sensitive: false,
     short_months: &[],
     short_weekdays: &[],
+    short_month_words: &[],
     day_first: true,
     day_ordinal: false,
     day_of: "",
     first_of_month: "",
     time_words: &[],
     hours_word: false,
-    hours_minutes: false,
     hour_word_after: "",
     ordinal_suffixes: &[],
     ordinal_period_nouns: &[],
@@ -227,6 +230,7 @@ pub(crate) const BASIC: Data = Data {
     bare_degrees: false,
     units: &[],
     fractions: [""; 5],
+    duration_and: false,
     and: "",
     plus: "",
     equals: "",

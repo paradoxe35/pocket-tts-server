@@ -326,8 +326,8 @@ fn abbreviated_months_durations_and_units() {
                 "ishirini na tano Desemba elfu mbili na ishirini na nne",
             ),
             ("45 min", "dakika arobaini na tano"),
-            ("30 s", "sekunde thelathini"),
-            ("2 L", "lita mbili"),
+            ("1 min 30 s", "dakika moja sekunde thelathini"),
+            ("2 l", "lita mbili"),
         ],
     );
     unchanged("sw", &["Des", "Jan"]);

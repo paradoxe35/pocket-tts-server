@@ -557,11 +557,27 @@ fn durations_and_more_units() {
             ("2 h 30 min", "twee uur dertig minuten"),
             ("90 min", "negentig minuten"),
             ("1 min", "één minuut"),
-            ("45 s", "vijfenveertig seconden"),
+            ("1,5 s", "één komma vijf seconden"),
             ("16 GB", "zestien gigabyte"),
             ("33 cl", "drieëndertig centiliter"),
             ("1,80 m", "één komma tachtig meter"),
             ("1,5 miljoen", "één komma vijf miljoen"),
         ],
     );
+}
+
+#[test]
+fn a_sentence_after_a_month_and_a_name() {
+    check(
+        "nl",
+        &[
+            (
+                "Ik sprak met Jan. 3 mensen kwamen.",
+                "Ik sprak met Jan. drie mensen kwamen.",
+            ),
+            ("Ik zag Jan 6 jan.", "Ik zag Jan zes januari."),
+            ("5 min 3 is 2", "vijf min drie is twee"),
+        ],
+    );
+    unchanged("nl", &["Ik sprak met Jan. Hij kwam."]);
 }

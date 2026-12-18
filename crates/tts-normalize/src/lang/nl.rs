@@ -220,7 +220,6 @@ static DATA: Data = Data {
         ("m", ["meter", "meter"]),
         ("g", ["gram", "gram"]),
         ("l", ["liter", "liter"]),
-        ("L", ["liter", "liter"]),
         ("cl", ["centiliter", "centiliter"]),
         ("dl", ["deciliter", "deciliter"]),
         ("h", ["uur", "uur"]),

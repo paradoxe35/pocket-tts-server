@@ -606,10 +606,10 @@ fn durations_and_more_units() {
         &[
             ("1 h", "una hora"),
             ("21 h", "veintiuna horas"),
-            ("1 h 20 min", "una hora veinte minutos"),
+            ("1 h 20 min", "una hora y veinte minutos"),
             ("90 min", "noventa minutos"),
             ("1 min", "un minuto"),
-            ("45 s", "cuarenta y cinco segundos"),
+            ("1,5 s", "uno coma cinco segundos"),
             ("30 seg", "treinta segundos"),
             ("1,5 h", "uno coma cinco horas"),
             ("1 GB", "un gigabyte"),
@@ -620,4 +620,20 @@ fn durations_and_more_units() {
             ("1,5 millones", "uno coma cinco millones"),
         ],
     );
+}
+
+#[test]
+fn a_sentence_after_a_month_and_a_weekday_before_a_date() {
+    check(
+        "es",
+        &[
+            (
+                "Fuimos al mar. 3 niños se perdieron.",
+                "Fuimos al mar. tres niños se perdieron.",
+            ),
+            ("mar. 5 nov.", "martes cinco noviembre."),
+            ("Esperé 1 min. y salí.", "Esperé un minuto y salí."),
+        ],
+    );
+    keeps_sentences("es", &["Fuimos al mar. 3 niños se perdieron."]);
 }

@@ -1306,8 +1306,8 @@ fn durations() {
             ("1h20min", "une heure vingt minutes"),
             ("10 h 30 min", "dix heures trente minutes"),
             ("2 h 5 min 30 s", "deux heures cinq minutes trente secondes"),
-            ("45 s", "quarante-cinq secondes"),
-            ("1 s", "une seconde"),
+            ("1,5 s", "un virgule cinq seconde"),
+            ("1 min 30 s", "une minute trente secondes"),
             ("90 min", "quatre-vingt-dix minutes"),
             ("1 min", "une minute"),
             ("21 min", "vingt et une minutes"),
@@ -1342,7 +1342,7 @@ fn more_units() {
             ("100 MHz", "cent mégahertz"),
             ("33 cl", "trente-trois centilitres"),
             ("2 dl", "deux décilitres"),
-            ("1 L", "un litre"),
+            ("1 l", "un litre"),
             ("5 ml", "cinq millilitres"),
             ("3 Go!", "trois gigaoctets!"),
             ("8 GB", "huit gigaoctets"),
@@ -1380,6 +1380,23 @@ fn abbreviated_months_and_units_in_capitals() {
             (
                 "IL A 16 GO DE MÉMOIRE.",
                 "Il a seize gigaoctets de mémoire.",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn a_weekday_after_a_sentence_end() {
+    check(
+        "fr",
+        &[
+            (
+                "Il est venu. Lun. 6 janv.",
+                "Il est venu. Lundi six janvier.",
+            ),
+            (
+                "Il a attendu 5 min. puis il est parti.",
+                "Il a attendu cinq minutes puis il est parti.",
             ),
         ],
     );
