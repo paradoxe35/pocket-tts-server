@@ -835,3 +835,108 @@ fn durations_after_a_preposition() {
         ],
     );
 }
+
+#[test]
+fn amounts_mixed_numbers_signs_scores_and_ratios() {
+    check(
+        "de",
+        &[
+            ("1,2 Mio. €", "eins Komma zwei Millionen Euro"),
+            ("1 Mio. €", "eine Million Euro"),
+            ("1 Mio €", "eine Million Euro"),
+            ("2,5 Mrd. $", "zwei Komma fünf Milliarden Dollar"),
+            ("2,5 k€", "zweitausendfünfhundert Euro"),
+            ("1 Tsd. €", "tausend Euro"),
+            (
+                "Er zahlte €1,2 Mio. Dann ging er.",
+                "Er zahlte eins Komma zwei Millionen Euro. Dann ging er.",
+            ),
+            ("2 1/2", "zweieinhalb"),
+            ("1 1/2 Stunden", "eineinhalb Stunden"),
+            ("21 1/2", "einundzwanzigeinhalb"),
+            ("3 1/4", "dreieinviertel"),
+            ("3 3/4", "dreidreiviertel"),
+            ("3 × 5", "drei mal fünf"),
+            ("10 - 3 = 7", "zehn minus drei gleich sieben"),
+            ("3 < 4", "drei kleiner als vier"),
+            ("±5", "plus minus fünf"),
+            ("5x", "fünf mal"),
+            ("1x", "ein mal"),
+            ("×2", "mal zwei"),
+            ("24/7", "vierundzwanzig sieben"),
+            ("50/50", "fifty-fifty"),
+            ("gewann 3:1", "gewann drei zu eins"),
+            ("mit 3:1 gewonnen", "mit drei zu eins gewonnen"),
+            ("ein 2:0 Sieg", "ein zwei zu null Sieg"),
+            ("im Format 16:9", "im Format sechzehn zu neun"),
+            ("um 16:30", "um sechzehn Uhr dreißig"),
+            ("Joh 3:16", "Joh drei, sechzehn"),
+        ],
+    );
+    check(
+        "de",
+        &[
+            (
+                "Sie verloren 2-3 Spiele.",
+                "Sie verloren zwei bis drei Spiele.",
+            ),
+            ("Er verlor 10-15 Kilo.", "Er verlor zehn bis fünfzehn Kilo."),
+            (
+                "Stand 14:00 Uhr: alles gut.",
+                "Stand vierzehn Uhr: alles gut.",
+            ),
+            ("Stand 15:30 Uhr", "Stand fünfzehn Uhr dreißig"),
+            ("Sieg 18:00 Uhr", "Sieg achtzehn Uhr"),
+            (
+                "Es kostet €5 Mio. im Jahr.",
+                "Es kostet fünf Millionen Euro im Jahr.",
+            ),
+            (
+                "Es kostet €5 Mio. Dann.",
+                "Es kostet fünf Millionen Euro. Dann.",
+            ),
+            ("R$ 5", "R$ fünf"),
+            (
+                "Er zahlte € 5 Mrd., dann ging er.",
+                "Er zahlte fünf Milliarden Euro, dann ging er.",
+            ),
+            ("(€ 5 Mio.) dafür", "(fünf Millionen Euro) dafür"),
+            ("€ 5 Mio.; dann", "fünf Millionen Euro; dann"),
+            ("€5 Mio.: viel", "fünf Millionen Euro: viel"),
+            ("€5 Mio.!", "fünf Millionen Euro!"),
+            ("€5 Mio.", "fünf Millionen Euro."),
+            (
+                "Kiel gewann 21:19 gegen Flensburg",
+                "Kiel gewann einundzwanzig zu neunzehn gegen Flensburg",
+            ),
+            (
+                "gewann 21:19, 22:20",
+                "gewann einundzwanzig zu neunzehn, zweiundzwanzig zu zwanzig",
+            ),
+            ("Endstand 21:19", "Endstand einundzwanzig Uhr neunzehn"),
+            ("Format 12:30", "Format zwölf zu dreißig"),
+            ("Im Maßstab 1:10", "Im Maßstab eins zu zehn"),
+            (
+                "Modell im Maßstab 1:18",
+                "Modell im Maßstab eins zu achtzehn",
+            ),
+            (
+                "Mischungsverhältnis 1:50",
+                "Mischungsverhältnis eins zu fünfzig",
+            ),
+            (
+                "Er verlor 2:15 auf den Sieger.",
+                "Er verlor zwei Uhr fünfzehn auf den Sieger.",
+            ),
+            ("gewann 10:30 morgens", "gewann zehn Uhr dreißig morgens"),
+        ],
+    );
+    unchanged("de", &["16:9", "3:1", "Joh 3,16x", "4x4", "x2"]);
+    keeps_sentences(
+        "de",
+        &[
+            "Er zahlte €1,2 Mio. Dann 5x. Ende.",
+            "Es kostet €5 Mio. Dann € 5 Mio., dann.",
+        ],
+    );
+}

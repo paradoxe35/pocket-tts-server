@@ -662,3 +662,48 @@ fn durations_after_a_preposition() {
         &[("desde 1 h 20 min", "desde una hora y veinte minutos")],
     );
 }
+
+#[test]
+fn amounts_mixed_numbers_signs_scores_and_ratios() {
+    check(
+        "es",
+        &[
+            ("1,2 M€", "uno coma dos millones de euros"),
+            ("1 M€", "un millón de euros"),
+            ("2,5 k€", "dos mil quinientos euros"),
+            ("USD 100", "cien dólares"),
+            ("2 1/2", "dos y medio"),
+            ("3 1/4", "tres y un cuarto"),
+            ("3 × 5", "tres por cinco"),
+            ("2 x 3 m", "dos por tres metros"),
+            ("10 - 3 = 7", "diez menos tres igual a siete"),
+            ("3 < 4", "tres menor que cuatro"),
+            ("±5", "más menos cinco"),
+            ("5x", "cinco veces"),
+            ("1x", "una vez"),
+            ("21x", "veintiuna veces"),
+            ("×2", "por dos"),
+            ("24/7", "veinticuatro siete"),
+            ("50/50", "cincuenta-cincuenta"),
+            ("ganó 3-1", "ganó tres a uno"),
+            ("una victoria 2-0", "una victoria dos a cero"),
+            ("formato 16:9", "formato dieciséis a nueve"),
+            ("una proporción de 3:1", "una proporción de tres a uno"),
+            ("a las 16:30", "a las dieciséis y treinta"),
+            ("Juan 3:16", "Juan tres, dieciséis"),
+        ],
+    );
+    check(
+        "es",
+        &[
+            ("El resultado 15:30", "El resultado quince y treinta"),
+            (
+                "ganó 10:30 de la mañana",
+                "ganó diez y treinta de la mañana",
+            ),
+            ("R$ 5", "R$ cinco"),
+            ("$1-21", "uno a veintiún dólares"),
+        ],
+    );
+    unchanged("es", &["16:9", "3-1", "x86", "x2", "M€"]);
+}

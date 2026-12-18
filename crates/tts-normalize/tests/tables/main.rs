@@ -154,6 +154,20 @@ fn supported_languages_and_their_support() {
     assert_eq!(SupportLevel::Partial.as_str(), "partial");
 }
 
+/// The Brazilian real is read where the language has its words, and never fails elsewhere.
+#[test]
+fn every_currency_in_every_language() {
+    for &language in supported_languages() {
+        let read = normalize("R$ 5", language);
+        assert!(
+            read.starts_with("R$ ") || read == "cinco reais",
+            "[{language}] {read}"
+        );
+    }
+    check("pt", &[("R$ 5", "cinco reais")]);
+    check("en", &[("R$ 5", "R$ five")]);
+}
+
 #[test]
 fn text_without_patterns_is_borrowed() {
     unchanged("en", &["", " ", "Hello world.", "No numbers here!"]);
@@ -269,6 +283,24 @@ fn capitals_in_a_long_text_take_linear_time() {
             "[{language}] {unit:?}: {short:?} for 1,000, {long:?} for 4,000"
         );
     }
+}
+
+/// A list of scores takes time in proportion to its length.
+#[test]
+fn a_long_list_of_scores_takes_linear_time() {
+    let time = |count: usize| {
+        let input = format!("won {}", "3-1, ".repeat(count));
+        let started = std::time::Instant::now();
+        let output = tts_normalize::normalize(&input, "en");
+        assert!(output.starts_with("won three to one, three to one"));
+        started.elapsed()
+    };
+    let short = time(10_000);
+    let long = time(40_000);
+    assert!(
+        long < short * 8 + std::time::Duration::from_millis(50),
+        "{short:?} for 10,000, {long:?} for 40,000"
+    );
 }
 
 /// `cargo test -p tts-normalize --release -- --ignored --nocapture normalize_speed`

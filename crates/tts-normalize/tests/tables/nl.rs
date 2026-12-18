@@ -603,3 +603,53 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
 fn durations_after_a_preposition() {
     check("nl", &[("tot 2 h 30 min", "tot twee uur dertig minuten")]);
 }
+
+#[test]
+fn amounts_mixed_numbers_signs_scores_and_ratios() {
+    check(
+        "nl",
+        &[
+            ("€ 1,2 mln", "één komma twee miljoen euro"),
+            ("1 mln €", "één miljoen euro"),
+            ("3 mld €", "drie miljard euro"),
+            ("2 1/2", "tweeënhalf"),
+            ("1 1/2", "anderhalf"),
+            ("3 1/2", "drieënhalf"),
+            ("5 1/2", "vijfenhalf"),
+            ("4 1/4", "vier en een kwart"),
+            ("3 × 5", "drie bij vijf"),
+            ("3 x 5 = 15", "drie keer vijf is gelijk aan vijftien"),
+            ("2 x 3 m", "twee bij drie meter"),
+            ("10 - 3 = 7", "tien min drie is gelijk aan zeven"),
+            ("3 < 4", "drie kleiner dan vier"),
+            ("±5", "plus of min vijf"),
+            ("5x", "vijf keer"),
+            ("×2", "keer twee"),
+            ("24/7", "vierentwintig zeven"),
+            ("50/50", "fifty-fifty"),
+            ("won 3-1", "won drie tegen één"),
+            ("met 3-1 gewonnen", "met drie tegen één gewonnen"),
+            ("verhouding 16:9", "verhouding zestien op negen"),
+            ("om 16:30", "om zestien uur dertig"),
+            ("Johannes 3:16", "Johannes drie, zestien"),
+        ],
+    );
+    check(
+        "nl",
+        &[
+            (
+                "Ze verloren 2-3 wedstrijden.",
+                "Ze verloren twee tot drie wedstrijden.",
+            ),
+            ("Hij verloor 2-3 kilo.", "Hij verloor twee tot drie kilo."),
+            ("Stand 15:30.", "Stand vijftien uur dertig."),
+            (
+                "Het kost €1,2 mln. per jaar.",
+                "Het kost één komma twee miljoen euro per jaar.",
+            ),
+            ("R$ 5", "R$ vijf"),
+            ("€ 5 mln., zei hij", "vijf miljoen euro, zei hij"),
+        ],
+    );
+    unchanged("nl", &["16:9", "3-1", "x86", "x2", "mln"]);
+}

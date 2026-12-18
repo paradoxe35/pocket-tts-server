@@ -695,3 +695,44 @@ fn durations_after_a_preposition() {
         &[("até 2 h 30 min", "até duas horas e trinta minutos")],
     );
 }
+
+#[test]
+fn amounts_mixed_numbers_signs_scores_and_ratios() {
+    check(
+        "pt",
+        &[
+            ("R$ 1,2 mi", "um vírgula dois milhões de reais"),
+            ("R$ 1 mi", "um milhão de reais"),
+            ("R$ 3 bi", "três bilhões de reais"),
+            ("R$ 2,5k", "dois mil e quinhentos reais"),
+            ("2 1/2", "dois e meio"),
+            ("3 1/4", "três e um quarto"),
+            ("3 × 5", "três por cinco"),
+            ("3 x 5 = 15", "três vezes cinco igual a quinze"),
+            ("2 x 3 m", "dois por três metros"),
+            ("10 - 3 = 7", "dez menos três igual a sete"),
+            ("3 < 4", "três menor que quatro"),
+            ("±5", "mais ou menos cinco"),
+            ("5x", "cinco vezes"),
+            ("1x", "uma vez"),
+            ("10x de R$ 50", "dez vezes de cinquenta reais"),
+            ("×2", "vezes dois"),
+            ("24/7", "vinte e quatro por sete"),
+            ("50/50", "meio a meio"),
+            ("venceu 3-1", "venceu três a um"),
+            ("vitória 2-0", "vitória dois a zero"),
+            ("proporção 16:9", "proporção dezesseis para nove"),
+            ("às 16:30", "às dezesseis e trinta"),
+            ("João 3:16", "João três, dezesseis"),
+        ],
+    );
+    check(
+        "pt",
+        &[
+            ("R$ 5 mix", "cinco reais mix"),
+            ("O placar 15:30", "O placar quinze e trinta"),
+            ("venceu 10:30 da manhã", "venceu dez e trinta da manhã"),
+        ],
+    );
+    unchanged("pt", &["16:9", "3-1", "x86"]);
+}

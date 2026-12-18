@@ -608,7 +608,6 @@ fn false_positives() {
             "x86_64",
             "3D",
             "4K",
-            "24/7",
             "192.168.1.1",
             "moi@exemple.fr",
             "USA",
@@ -1441,4 +1440,139 @@ fn durations_after_a_preposition() {
             ("après 1 h 5 min", "après une heure cinq minutes"),
         ],
     );
+}
+
+#[test]
+fn amounts_with_a_scale_symbol_a_code_or_cents() {
+    check(
+        "fr",
+        &[
+            (
+                "Un budget de 1,2 M€.",
+                "Un budget de un virgule deux million d'euros.",
+            ),
+            ("1 M€", "un million d'euros"),
+            ("21 M€", "vingt et un millions d'euros"),
+            ("1,2 M €", "un virgule deux million d'euros"),
+            ("3 Md$", "trois milliards de dollars"),
+            ("3 Mds €", "trois milliards d'euros"),
+            ("2,5 k€", "deux mille cinq cents euros"),
+            ("1 k€", "mille euros"),
+            ("5-10 M€", "cinq à dix millions d'euros"),
+            ("EUR 100", "cent euros"),
+            ("USD 1 000", "mille dollars"),
+            ("1 000,50 $", "mille dollars cinquante"),
+            ("1.50 $", "un dollar cinquante"),
+        ],
+    );
+    check(
+        "fr",
+        &[
+            ("1,2 M", "un virgule deux M"),
+            ("20 M d'euros", "vingt M d'euros"),
+        ],
+    );
+    unchanged("fr", &["M€", "k€", "Md$", "EUR", "EUR100"]);
+    keeps_sentences("fr", &["Il a payé 1,2 M€. Puis 3 Md$. Fin."]);
+}
+
+#[test]
+fn mixed_numbers_signs_and_multipliers() {
+    check(
+        "fr",
+        &[
+            ("2 1/2", "deux et demi"),
+            ("3 1/4", "trois et un quart"),
+            ("3 3/4", "trois et trois quarts"),
+            ("2½", "deux et demi"),
+            ("Il a 3 ans 1/2.", "Il a trois ans et demi."),
+            ("1 an 1/2", "un an et demi"),
+            ("2 heures 1/2", "deux heures et demie"),
+            ("21 heures 1/2", "vingt et une heures et demie"),
+            ("3 × 5", "trois sur cinq"),
+            ("3 x 5", "trois sur cinq"),
+            ("3 x 5 = 15", "trois fois cinq égale quinze"),
+            (
+                "une pièce de 4 x 5 m",
+                "une pièce de quatre sur cinq mètres",
+            ),
+            ("10 - 3 = 7", "dix moins trois égale sept"),
+            ("3 < 4", "trois inférieur à quatre"),
+            ("3 > 2", "trois supérieur à deux"),
+            ("3 ≤ 4", "trois inférieur ou égal à quatre"),
+            ("3 ≥ 2", "trois supérieur ou égal à deux"),
+            ("3 ≠ 4", "trois différent de quatre"),
+            ("±5 %", "plus ou moins cinq pour cent"),
+            ("5x", "cinq fois"),
+            ("1x par jour", "une fois par jour"),
+            ("21x", "vingt et une fois"),
+            ("1,5x plus vite", "un virgule cinq fois plus vite"),
+            ("×2", "fois deux"),
+            ("ouvert 24/7", "ouvert vingt-quatre sur sept"),
+            ("50/50", "cinquante-cinquante"),
+        ],
+    );
+    check(
+        "fr",
+        &[
+            ("le 3 mai 1/2", "le trois mai un demi"),
+            ("Prenez 3 et 1/2.", "Prenez trois et un demi."),
+            ("Les numéros 12 et 1/2.", "Les numéros douze et un demi."),
+            ("Il a 3 kg 1/2.", "Il a trois kilogrammes et demi."),
+            ("1 kg 1/2", "un kilogramme et demi"),
+            ("2 h 1/2", "deux heures et demie"),
+            ("3 Ans 1/2", "trois Ans un demi"),
+            ("10 - 20 personnes", "dix - vingt personnes"),
+            ("12h30 - 13h", "douze heures trente - treize heures"),
+            ("Jean 3.16", "Jean trois, seize"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "Malcolm X",
+            "x86",
+            "x2",
+            "4x4",
+            ",5",
+            "a ,5",
+            "x = y",
+            "a < b",
+        ],
+    );
+    keeps_sentences("fr", &["Il a 3 ans 1/2. Puis 5x. Fin."]);
+}
+
+#[test]
+fn scores_and_ratios() {
+    check(
+        "fr",
+        &[
+            ("gagné 3-1", "gagné trois à un"),
+            ("une victoire 2-0", "une victoire deux à zéro"),
+            ("perdu 1-2", "perdu un à deux"),
+            ("format 16:9", "format seize sur neuf"),
+            ("un rapport de 3:1", "un rapport de trois sur un"),
+            ("Un rapport de 1:20", "Un rapport de un sur vingt"),
+            ("À l'échelle 1:10", "À l'échelle un sur dix"),
+            ("Il a gagné 21:19.", "Il a gagné vingt et un à dix-neuf."),
+            (
+                "Il a gagné 10:30 du matin.",
+                "Il a gagné dix heures trente du matin.",
+            ),
+            (
+                "Il a perdu 1:30 dans la montée.",
+                "Il a perdu une heure trente dans la montée.",
+            ),
+        ],
+    );
+    check(
+        "fr",
+        &[
+            ("à 16:30", "à seize heures trente"),
+            ("de 16:30", "de seize heures trente"),
+            ("Jean 3:16", "Jean trois, seize"),
+        ],
+    );
+    unchanged("fr", &["16:9", "3-1", "une cote de 2:1"]);
 }

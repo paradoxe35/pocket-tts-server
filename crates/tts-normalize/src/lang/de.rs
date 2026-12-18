@@ -322,7 +322,7 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Dan", "Sam", "Phil", "Tim"],
     one_chapter_books: &["Johannes"],
-    time_markers: &["uhr"],
+    time_markers: &["uhr", "morgens", "nachmittags", "abends"],
     roman_period: true,
     short_words: &[
         "ich", "ist", "die", "sie", "das", "der", "du", "zu", "es", "er", "in", "und", "ein",
@@ -403,6 +403,66 @@ static DATA: Data = Data {
         "ähm", "öde", "abt",
     ],
     acronyms: &["tu"],
+    scale_symbols: &[
+        ("k", ["", ""]),
+        ("K", ["", ""]),
+        ("Tsd", ["", ""]),
+        ("Mio", ["Million", "Millionen"]),
+        ("Mrd", ["Milliarde", "Milliarden"]),
+    ],
+    mixed_fractions: [
+        "einhalb",
+        "eindrittel",
+        "zweidrittel",
+        "einviertel",
+        "dreiviertel",
+    ],
+    expressions: &[("24/7", "vierundzwanzig sieben"), ("50/50", "fifty-fifty")],
+    times: "mal",
+    times_after: ["mal", "mal"],
+    comparisons: [
+        "kleiner als",
+        "größer als",
+        "kleiner oder gleich",
+        "größer oder gleich",
+        "ungleich",
+    ],
+    plus_minus: "plus minus",
+    score_words: &[
+        "gewann",
+        "gewinnt",
+        "gewinnen",
+        "gewonnen",
+        "verlor",
+        "verliert",
+        "verlieren",
+        "verloren",
+        "schlug",
+        "schlägt",
+        "besiegte",
+        "besiegt",
+        "sieg",
+        "niederlage",
+        "unentschieden",
+        "führt",
+        "führte",
+        "endstand",
+        "ergebnis",
+        "stand",
+    ],
+    score_verbs: &["gewann", "gewannen", "gewinnt"],
+    score_to: "zu",
+    ratio_words: &[
+        "verhältnis",
+        "seitenverhältnis",
+        "mischungsverhältnis",
+        "format",
+        "maßstab",
+        "proportion",
+        "quote",
+    ],
+    ratio_to: "zu",
+    of: "von",
     ..BASIC
 };
 
@@ -632,7 +692,10 @@ impl Language for German {
 
     /// "neunundneunzig Cent" for less than a euro.
     fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
-        let [one, many, minor_one, minor_many] = DATA.currencies[currency as usize];
+        let [one, many, minor_one, minor_many] = DATA.currency(currency);
+        if one.is_empty() {
+            return None;
+        }
         match cents {
             Some(c) if c.len() == 2 && strip_zeros(int) == "0" && strip_zeros(c) != "0" => {
                 let minor = if strip_zeros(c) == "1" {
@@ -654,6 +717,18 @@ impl Language for German {
                 }
             }
         }
+    }
+
+    /// "zweieinhalb", "eineinhalb", "dreieinviertel": one word.
+    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+        if noun.is_some() {
+            return None;
+        }
+        let fraction = DATA.mixed_fractions[index];
+        Some(format!(
+            "{}{fraction}",
+            self.cardinal_before_noun(whole, false)?
+        ))
     }
 
     /// "neunzehnhundertfünfundsechzig", "tausendsechsundsechzig".

@@ -169,7 +169,15 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Jon", "Jos"],
     one_chapter_books: &["Jean"],
-    time_markers: &["heures", "heure", "h"],
+    time_markers: &[
+        "heures",
+        "heure",
+        "h",
+        "du matin",
+        "de l'après-midi",
+        "de l’après-midi",
+        "du soir",
+    ],
     roman_words: &["vie", "vire"],
     elisions: &[
         "l", "d", "j", "m", "n", "s", "t", "c", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu",
@@ -258,6 +266,41 @@ static DATA: Data = Data {
         "ego", "mû",
     ],
     acronyms: &["sa", "ce"],
+    scale_symbols: &[
+        ("k", ["", ""]),
+        ("K", ["", ""]),
+        ("M", ["million", "millions"]),
+        ("Md", ["milliard", "milliards"]),
+        ("Mds", ["milliard", "milliards"]),
+        ("Mrd", ["milliard", "milliards"]),
+        ("Mrds", ["milliard", "milliards"]),
+    ],
+    mixed_fractions: ["demi", "un tiers", "deux tiers", "un quart", "trois quarts"],
+    expressions: &[
+        ("24/7", "vingt-quatre sur sept"),
+        ("50/50", "cinquante-cinquante"),
+    ],
+    times: "fois",
+    times_after: ["fois", "fois"],
+    by: "sur",
+    comparisons: [
+        "inférieur à",
+        "supérieur à",
+        "inférieur ou égal à",
+        "supérieur ou égal à",
+        "différent de",
+    ],
+    plus_minus: "plus ou moins",
+    score_words: &[
+        "gagné", "gagne", "gagnent", "perdu", "perd", "perdent", "victoire", "défaite", "battu",
+        "battue", "battus", "bat", "battent", "score", "mené", "mène", "mènent", "menait",
+        "impose", "imposé", "imposés", "emporte", "emporté", "nul",
+    ],
+    score_verbs: &["gagné", "gagne"],
+    score_to: "à",
+    ratio_words: &["ratio", "rapport", "proportion", "format", "échelle"],
+    ratio_to: "sur",
+    of: "de",
     ..BASIC
 };
 
@@ -637,6 +680,28 @@ impl Language for French {
             _ => "",
         };
         Some(format!("{spoken} {word}{unit}"))
+    }
+
+    /// "deux et demi", and with a noun between "trois ans et demi", "deux heures et demie"; not
+    /// with a word that is no noun ("3 et 1/2").
+    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+        let fraction = DATA.mixed_fractions[index];
+        let Some(noun) = noun else {
+            return Some(format!("{} et {fraction}", self.cardinal(whole)?));
+        };
+        if NOT_NAMES.contains(&noun) {
+            return None;
+        }
+        let fraction = if index == 0 && feminine_noun(noun) {
+            "demie"
+        } else {
+            fraction
+        };
+        let number = match self.integer_before_word(whole, noun, "") {
+            Some(number) => number,
+            None => self.cardinal(whole)?,
+        };
+        Some(format!("{number} {noun} et {fraction}"))
     }
 
     /// "douze heures trente", "une heure une", "vingt et une heures vingt et une".

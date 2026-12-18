@@ -332,3 +332,28 @@ fn abbreviated_months_durations_and_units() {
     );
     unchanged("sw", &["Des", "Jan"]);
 }
+
+#[test]
+fn amounts_with_a_scale_symbol_and_mixed_numbers() {
+    check(
+        "sw",
+        &[
+            ("$1.2M", "dola milioni moja nukta mbili"),
+            ("$2.5k", "dola elfu mbili mia tano"),
+            ("$3B", "dola bilioni tatu"),
+            ("2 1/2", "mbili na nusu"),
+            ("3 1/4", "tatu na robo"),
+            ("3 3/4", "tatu na robo tatu"),
+            (".5", "nukta tano"),
+            ("3 x 5", "tatu x tano"),
+            ("Ni $5-10 sasa.", "Ni dola tano hadi kumi sasa."),
+            (
+                "Ni $1.5-2M sasa.",
+                "Ni dola moja nukta tano hadi milioni mbili sasa.",
+            ),
+            ("Ni $5-10k sasa.", "Ni dola tano hadi elfu kumi sasa."),
+            ("5-10", "tano hadi kumi"),
+        ],
+    );
+    unchanged("sw", &["5x", "24/7", "16:9"]);
+}

@@ -26,7 +26,9 @@ mod language;
 #[doc = include_str!("../README.md")]
 struct ReadmeExamples;
 
-use language::{AbbreviationKind, Currency, Data, Language, starts_name};
+use language::{
+    AbbreviationKind, Currency, Data, Language, fraction_index, starts_name, strip_zeros,
+};
 use std::borrow::Cow;
 
 /// The text with its words in capitals as normal text and its numbers, dates, times, amounts and
@@ -69,7 +71,8 @@ pub fn support_level(language: &str) -> Option<SupportLevel> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SupportLevel {
     /// Numbers, decimals, percentages, ordinals, years, dates, times, amounts, units, durations,
-    /// ranges, symbols, Roman numerals, Bible references and abbreviations.
+    /// ranges, symbols, signs between numbers, scores and ratios, Roman numerals, Bible
+    /// references and abbreviations.
     Full,
     /// Some of those: numbers, decimals and percentages, and more for Swahili (amounts, units,
     /// minutes and seconds, dates, ranges, abbreviations). The rest stays as written.
@@ -211,6 +214,13 @@ impl Scanner<'_> {
             .all(|(j, c)| self.char(j) == Some(c))
     }
 
+    fn digit_count(&self, i: usize) -> usize {
+        self.chars[i.min(self.chars.len())..]
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .count()
+    }
+
     fn digits_at(&self, i: usize) -> String {
         self.chars[i.min(self.chars.len())..]
             .iter()
@@ -263,11 +273,18 @@ impl Scanner<'_> {
             return Match::new(end, spoken);
         }
         if c == 'R' && self.char(i + 1) == Some('$') {
-            return self.prefixed_amount(i + 1, Currency::Real);
+            return self.prefixed_amount(i + 2, Currency::Real);
+        }
+        // "3 x 5": a sign before a letter.
+        if c == 'x'
+            && let Some(m) = self.symbol(i)
+        {
+            return Some(m);
         }
         if c.is_alphabetic() {
             return self
                 .numbered_book(i)
+                .or_else(|| self.code_amount(i))
                 .or_else(|| self.short_name(i))
                 .or_else(|| self.abbreviation(i))
                 .or_else(|| self.roman(i))
@@ -275,6 +292,9 @@ impl Scanner<'_> {
         }
         if let Some(m) = self.symbol(i) {
             return Some(m);
+        }
+        if c == '.' && self.data.decimal == '.' && self.digit(i + 1) {
+            return self.bare_decimal(i);
         }
         if (c == '-' || c == '−') && self.digit(i + 1) && !self.data.minus.is_empty() {
             let (end, spoken) = self.quantity(i + 1)?;
@@ -285,7 +305,7 @@ impl Scanner<'_> {
             return Match::new(end, format!("{} {spoken}", self.data.plus));
         }
         if let Some(currency) = currency_symbol(c) {
-            return self.prefixed_amount(i, currency);
+            return self.prefixed_amount(i + 1, currency);
         }
         if c.is_ascii_digit() {
             return self.number(i);
@@ -632,7 +652,7 @@ impl Scanner<'_> {
         Match::new(end, token.replace('/', " "))
     }
 
-    /// "§ 53", "A & B", "2 + 2 = 4", "#1", "~50", "½".
+    /// "§ 53", "A & B", "2 + 2 = 4", "3 × 5", "10 - 3 = 7", "3 < 4", "×2", "#1", "~50", "±5", "½".
     fn symbol(&self, i: usize) -> Option<Match> {
         let c = self.chars[i];
         let spaced = |j: usize| self.char(j).is_some_and(char::is_whitespace);
@@ -666,7 +686,9 @@ impl Scanner<'_> {
                 Match::new(end, format!("{name} {spoken}"))
             }
             '&' if spaced(i + 1) => Match::new(i + 1, word(data.and)?.to_string()),
-            '+' | '=' if spaced(i + 1) => {
+            '+' | '=' | '×' | 'x' | '*' | '-' | '−' | '<' | '>' | '≤' | '≥' | '≠'
+                if spaced(i + 1) =>
+            {
                 let before = i.checked_sub(2).and_then(|j| self.char(j));
                 let after = self.char(i + 2);
                 let numbers = spaced(i.checked_sub(1)?)
@@ -675,10 +697,35 @@ impl Scanner<'_> {
                 if !numbers {
                     return None;
                 }
-                let spoken = if c == '+' { data.plus } else { data.equals };
+                let spoken = match c {
+                    '+' => data.plus,
+                    '=' => data.equals,
+                    '×' | 'x' if !data.by.is_empty() && !self.arithmetic(i) => data.by,
+                    '×' | 'x' | '*' => data.times,
+                    '−' => data.minus,
+                    '-' if self.arithmetic(i) => data.minus,
+                    '<' => data.comparisons[0],
+                    '>' => data.comparisons[1],
+                    '≤' => data.comparisons[2],
+                    '≥' => data.comparisons[3],
+                    '≠' => data.comparisons[4],
+                    _ => "",
+                };
                 Match::new(i + 1, word(spoken)?.to_string())
             }
-            '#' | '~' | '≈' => {
+            // "×2", but not "x2", which may be a name or a variable.
+            '×' if self.digit(i + 1) => {
+                let number = self.parse_number(i + 1)?;
+                if !self.is_end(number.end) {
+                    return None;
+                }
+                Some(Match {
+                    end: i + 1,
+                    spoken: format!("{} ", word(data.times)?),
+                    forced: true,
+                })
+            }
+            '#' | '~' | '≈' | '±' => {
                 let next = if c == '#' {
                     i + 1
                 } else {
@@ -687,10 +734,10 @@ impl Scanner<'_> {
                 if !self.digit(next) {
                     return None;
                 }
-                let spoken = if c == '#' {
-                    data.number_word
-                } else {
-                    data.about
+                let spoken = match c {
+                    '#' => data.number_word,
+                    '±' => data.plus_minus,
+                    _ => data.about,
                 };
                 Some(Match {
                     end: next,
@@ -710,9 +757,47 @@ impl Scanner<'_> {
         }
     }
 
+    /// Whether the numbers around the sign at `i` are next to another sign of arithmetic, so that
+    /// a hyphen is a minus ("10 - 3 = 7", "2 + 5 - 3") and not a range, a score or a list ("10 -
+    /// 20", "4 - 4 - 2"), and an "x" is "times" and not "by" ("3 x 5 = 15", "1920 x 1080").
+    fn arithmetic(&self, i: usize) -> bool {
+        const SIGNS: [char; 5] = ['+', '=', '×', '*', '−'];
+        let in_number = |j: usize| {
+            self.digit(j) || (matches!(self.char(j), Some('.' | ',')) && self.digit(j + 1))
+        };
+        let mut start = i - 1;
+        while start > 0 && in_number(start - 1) {
+            start -= 1;
+        }
+        let before = start >= 3
+            && self.chars[start - 1] == ' '
+            && SIGNS.contains(&self.chars[start - 2])
+            && self.chars[start - 3] == ' ';
+        let mut end = i + 2;
+        while in_number(end) {
+            end += 1;
+        }
+        let after = self.char(end) == Some(' ')
+            && self.char(end + 1).is_some_and(|c| SIGNS.contains(&c))
+            && self.char(end + 2) == Some(' ');
+        before || after
+    }
+
     /// A token that starts with a digit.
     fn number(&self, i: usize) -> Option<Match> {
         if let Some(m) = self.numbered_book(i) {
+            return Some(m);
+        }
+        for (written, spoken) in self.data.expressions {
+            let end = i + written.chars().count();
+            if self.starts_with(i, written) && self.is_end(end) {
+                return Match::new(end, spoken.to_string());
+            }
+        }
+        if let Some(m) = self.mixed_number(i) {
+            return Some(m);
+        }
+        if let Some(m) = self.score_or_ratio(i) {
             return Some(m);
         }
         if self.char(i + 1) == Some('/')
@@ -741,16 +826,240 @@ impl Scanner<'_> {
         if let Some(m) = self.ordinal(i) {
             return Some(m);
         }
+        if let Some(m) = self.times_after(i) {
+            return Some(m);
+        }
         let (end, spoken) = self.quantity(i)?;
+        Match::new(end, spoken)
+    }
+
+    /// A whole number and a fraction: "2 1/2", "2½", and in French "3 ans 1/2".
+    fn mixed_number(&self, i: usize) -> Option<Match> {
+        let digits = self.digit_count(i);
+        if digits > 3 || self.chars[i] == '0' {
+            return None;
+        }
+        let mut j = i + digits;
+        let mut noun = None;
+        if self.char(j).is_some_and(is_space) {
+            let letters = self.chars[j + 1..]
+                .iter()
+                .take_while(|c| c.is_alphabetic())
+                .count();
+            let after = j + 1 + letters;
+            let unit = || {
+                let word: String = self.chars[j + 1..after].iter().collect();
+                self.data.unit(&word).is_some()
+            };
+            if letters >= 1
+                && self.char(after).is_some_and(is_space)
+                && ((letters >= 2 && self.chars[j + 1].is_lowercase()) || unit())
+            {
+                noun = Some(j + 1..after);
+                j = after;
+            }
+            j += 1;
+        }
+        let (index, end) = match self.char(j)? {
+            '½' => (0, j + 1),
+            '¼' => (3, j + 1),
+            '¾' => (4, j + 1),
+            n if j > i + digits
+                && self.char(j + 1) == Some('/')
+                && self.digit(j + 2)
+                && !self.digit(j + 3) =>
+            {
+                let (n, d) = (n.to_digit(10)?, self.chars[j + 2].to_digit(10)?);
+                (fraction_index(n, d)?, j + 3)
+            }
+            _ => return None,
+        };
+        if !self.is_end(end) {
+            return None;
+        }
+        let noun = noun.map(|word| self.chars[word].iter().collect::<String>());
+        if noun
+            .as_ref()
+            .is_some_and(|word| self.lang.month(word).is_some())
+        {
+            return None;
+        }
+        let whole = self.digits_at(i);
+        // "3 kg 1/2": the unit's word, "trois kilogrammes et demi".
+        let noun = noun.map(|word| match self.data.unit(&word) {
+            Some([one, many]) => if strip_zeros(&whole) == "1" {
+                one
+            } else {
+                many
+            }
+            .to_string(),
+            None => word,
+        });
+        Match::new(end, self.lang.mixed_number(&whole, index, noun.as_deref())?)
+    }
+
+    /// Two numbers of up to three digits joined by a hyphen or a colon at `i` ("3-1", "3 - 1",
+    /// "16:9"), whether it is a colon, and where they end; not before a unit, a currency or a
+    /// percentage ("lost 10-15 pounds").
+    fn number_pair(&self, i: usize) -> Option<(String, String, bool, usize)> {
+        let digits = self.digit_count(i);
+        let j = i + digits;
+        let spaced = self.char(j).is_some_and(is_space);
+        let sign = j + usize::from(spaced);
+        let colon = self.char(sign) == Some(':');
+        if digits == 0
+            || digits > 3
+            || !(colon || self.char(sign).is_some_and(|c| HYPHENS.contains(&c)))
+            || (spaced && (colon || !self.char(sign + 1).is_some_and(is_space)))
+        {
+            return None;
+        }
+        let start = sign + 1 + usize::from(spaced);
+        let second = self.digits_at(start);
+        let end = start + second.len();
+        if second.is_empty() || second.len() > 3 || !self.is_end(end) || self.measure_after(end) {
+            return None;
+        }
+        Some((self.digits_at(i), second, colon, end))
+    }
+
+    /// A score next to a word of `Data::score_words` ("won 3-1", "a 3-1 win", "gewann 3:1"), with
+    /// the scores after it in a list ("won 6-4, 6-3"), or a ratio next to one of
+    /// `Data::ratio_words` ("aspect ratio 16:9", "2:1 odds", "a ratio of 3:1"). A score with a
+    /// hyphen is none before another word ("verloren 2-3 Spiele"), nor one with a colon that is a
+    /// time ("Stand 15:30") unless a verb of `Data::score_verbs` comes before it and its numbers
+    /// have two digits ("gewann 21:19", not "won 1:30"); neither is after a book ("Mark 3:1 win")
+    /// or a word of time ("at 16:30 ratio"), or before a time marker ("Score 3:30 pm", "gagné
+    /// 10:30 du matin").
+    fn score_or_ratio(&self, i: usize) -> Option<Match> {
+        let (first, second, colon, end) = self.number_pair(i)?;
+        let previous = self.previous_word(i).to_lowercase();
+        let of = colon && self.ratio_of(i);
+        if (self.lang.is_time_word(&previous) && !of)
+            || self.book_before(i).is_some()
+            || self.time_marker(end)
+        {
+            return None;
+        }
+        let data = self.data;
+        let next = self.next_word(end).to_lowercase();
+        let verb = data.score_verbs.contains(&previous.as_str());
+        let clock = |first: &str, second: &str| {
+            colon
+                && first.parse::<u64>().is_ok_and(|h| h <= 23)
+                && second.len() == 2
+                && second.parse::<u64>().is_ok_and(|m| m <= 59)
+        };
+        // "gewann 21:19", but "won 1:30" or "won 10:05" may be a time.
+        let score = |first: &str, second: &str, next: &str| {
+            let after_verb = verb && first.len() == 2 && !second.starts_with('0');
+            (after_verb || !clock(first, second))
+                && (colon || next.is_empty() || data.score_words.contains(&next))
+        };
+        let near =
+            |words: &[&str]| words.contains(&previous.as_str()) || words.contains(&next.as_str());
+        let is_score = (verb || near(data.score_words)) && score(&first, &second, &next);
+        let to = if is_score {
+            data.score_to
+        } else if of || (colon && near(data.ratio_words)) {
+            data.ratio_to
+        } else {
+            return None;
+        };
+        if to.is_empty() {
+            return None;
+        }
+        let read = |a: &str, b: &str| -> Option<String> {
+            Some(format!(
+                "{} {to} {}",
+                self.lang.cardinal(a)?,
+                self.lang.cardinal(b)?
+            ))
+        };
+        let mut spoken = read(&first, &second)?;
+        let mut end = end;
+        while is_score && self.char(end) == Some(',') && self.char(end + 1) == Some(' ') {
+            let Some((a, b, more_colon, more_end)) = self.number_pair(end + 2) else {
+                break;
+            };
+            let next = self.next_word(more_end).to_lowercase();
+            if more_colon != colon || !score(&a, &b, &next) || self.time_marker(more_end) {
+                break;
+            }
+            spoken.push_str(", ");
+            spoken.push_str(&read(&a, &b)?);
+            end = more_end;
+        }
+        Match::new(end, spoken)
+    }
+
+    /// Whether `Data::of` and a word of `Data::ratio_words` come before position `i` ("a ratio
+    /// of 3:1").
+    fn ratio_of(&self, i: usize) -> bool {
+        let of = self.previous_word(i);
+        if self.data.of.is_empty() || of.to_lowercase() != self.data.of {
+            return false;
+        }
+        let mut j = i;
+        while j > 0 && self.chars[j - 1].is_whitespace() {
+            j -= 1;
+        }
+        let before = self.previous_word(j - of.chars().count()).to_lowercase();
+        self.data.ratio_words.contains(&before.as_str())
+    }
+
+    /// A number before "x" or "×": "5x", "1.5x faster"; not after a currency whose amount it
+    /// cannot be ("R$ 10x") or a book ("Joh 3,16x").
+    fn times_after(&self, i: usize) -> Option<Match> {
+        let mut j = i + self.digit_count(i);
+        if self.char(j) == Some(self.data.decimal) && self.digit(j + 1) {
+            j += 1 + self.digit_count(j + 1);
+        }
+        if !matches!(self.char(j), Some('x' | '×')) {
+            return None;
+        }
+        let number = self.parse_number(i)?;
+        if !matches!(self.char(number.end), Some('x' | '×')) || !self.is_end(number.end + 1) {
+            return None;
+        }
+        let before = self.chars[..i].iter().rev().find(|c| !c.is_whitespace());
+        if before.is_some_and(|&c| currency_symbol(c).is_some()) || self.book_before(i).is_some() {
+            return None;
+        }
+        let words = self.data.times_after;
+        if words[0].is_empty() {
+            return None;
+        }
+        let spoken = self
+            .lang
+            .unit(words, &number.int, number.fraction.as_deref())?;
+        Match::new(number.end + 1, spoken)
+    }
+
+    /// A decimal without its leading zero: ".5" is "point five", ".5 km", ".5%"; not before a word
+    /// other than a unit, which may name it (".22 caliber", ".500 average").
+    fn bare_decimal(&self, i: usize) -> Option<Match> {
+        let (end, spoken) = self.quantity(i)?;
+        if !self.next_word(end).is_empty() {
+            return None;
+        }
+        let zero = format!("{} {} ", self.lang.cardinal("0")?, self.data.point);
+        let spoken = match spoken.strip_prefix(&zero) {
+            Some(rest) => format!("{} {rest}", self.data.point),
+            None => spoken,
+        };
         Match::new(end, spoken)
     }
 
     fn parse_number(&self, i: usize) -> Option<Number> {
         let mut int = self.digits_at(i);
-        if int.is_empty() {
-            return None;
-        }
         let mut j = i + int.len();
+        if int.is_empty() {
+            if self.char(i) != Some(self.data.decimal) || !self.digit(i + 1) {
+                return None;
+            }
+            int.push('0');
+        }
         let mut grouped = false;
         if int.len() <= 3 && !int.starts_with('0') {
             while let Some(separator) = self.char(j) {
@@ -798,12 +1107,22 @@ impl Scanner<'_> {
             }
             return Some((number.end, self.read(&number)?));
         }
-        if let Some((currency, end)) = self.currency_after(after)
+        // "1 Mio. €": the period of a symbol before a currency ends no sentence.
+        if let Some((words, symbol_end)) = self.scale_symbol(number.end)
+            && let period = usize::from(self.char(symbol_end) == Some('.'))
+            && let Some((currency, end)) = self.currency_after(self.skip_space(symbol_end + period))
+            && self.is_end(end)
+        {
+            return Some((end, self.scaled_amount(&number, words, currency)?));
+        }
+        let amount = self.with_cents(&number);
+        let amount = amount.as_ref().unwrap_or(&number);
+        if let Some((currency, end)) = self.currency_after(self.skip_space(amount.end))
             && self.is_end(end)
         {
             let spoken = self
                 .lang
-                .amount(currency, &number.int, number.fraction.as_deref())?;
+                .amount(currency, &amount.int, amount.fraction.as_deref())?;
             return Some((end, spoken));
         }
         for (symbol, words) in self.data.units {
@@ -914,31 +1233,163 @@ impl Scanner<'_> {
         None
     }
 
-    /// "$45.99", "€ 45", "$1.5 million".
-    fn prefixed_amount(&self, i: usize, currency: Currency) -> Option<Match> {
-        let start = self.skip_space(i + 1);
+    /// "USD 100": a currency code before an amount.
+    fn code_amount(&self, i: usize) -> Option<Match> {
+        if !self.chars[i].is_uppercase() || !self.char(i + 3).is_some_and(is_space) {
+            return None;
+        }
+        let (currency, end) = self.currency_after(i)?;
+        if end != i + 3 || !self.char(end).is_some_and(is_space) {
+            return None;
+        }
+        self.prefixed_amount(end, currency)
+    }
+
+    /// The amount after a currency that ends at `symbol_end`: "$45.99", "€ 45", "$1.5 million",
+    /// "$1.2M", "$5-10", "$5-$10".
+    fn prefixed_amount(&self, symbol_end: usize, currency: Currency) -> Option<Match> {
+        let start = self.skip_space(symbol_end);
         if !self.digit(start) {
             return None;
         }
-        let number = self.parse_number(start)?;
+        let first = self.parse_number(start)?;
+        let hyphen = first.end;
+        let again = usize::from(
+            self.char(hyphen + 1)
+                .and_then(currency_symbol)
+                .is_some_and(|c| c == currency),
+        );
+        let (first, number) = if self.char(hyphen).is_some_and(|c| HYPHENS.contains(&c))
+            && self.digit(hyphen + 1 + again)
+            && !self.data.to.is_empty()
         {
-            let scale = self.next_word(number.end);
-            if self.data.scales.contains(&scale.as_str()) {
-                let end = number.end + 1 + scale.chars().count();
-                if self.is_end(end) {
-                    let plural = self.data.currency(currency)[1];
-                    let spoken = self.lang.amount_scale(&self.read(&number)?, &scale, plural);
-                    return Match::new(end, spoken);
-                }
-            }
-        }
-        if !self.is_end(number.end) {
+            let number = self.parse_number(hyphen + 1 + again)?;
+            (Some(first), number)
+        } else {
+            (None, first)
+        };
+        let number = self.with_cents(&number).unwrap_or(number);
+        let scale = self.next_word(number.end);
+        let plural = self.data.currency(currency)[1];
+        let (end, spoken) = if self.data.scales.contains(&scale.as_str())
+            && self.is_end(number.end + 1 + scale.chars().count())
+            && !plural.is_empty()
+        {
+            let spoken = self.lang.amount_scale(&self.read(&number)?, &scale, plural);
+            (number.end + 1 + scale.chars().count(), spoken)
+        } else if let Some((words, end)) = self.scale_symbol(number.end)
+            && self.is_end(end)
+        {
+            // "€5 Mio. im Jahr", "€5 Mio., dann": the period of the symbol ends no sentence
+            // before a lowercase word or punctuation.
+            let inside = self.char(end) == Some('.')
+                && match self.char(end + 1) {
+                    Some(',' | ';' | ':' | ')' | '!' | '?') => true,
+                    Some(c) if is_space(c) => self.char(end + 2).is_some_and(char::is_lowercase),
+                    _ => false,
+                };
+            (
+                end + usize::from(inside),
+                self.scaled_amount(&number, words, currency)?,
+            )
+        } else {
+            let spoken = self
+                .lang
+                .amount(currency, &number.int, number.fraction.as_deref())?;
+            (number.end, spoken)
+        };
+        if !self.is_end(end) {
             return None;
         }
-        let spoken = self
+        let Some(first) = first else {
+            return Match::new(end, spoken);
+        };
+        let mut symbol = symbol_end;
+        while symbol > 0 && !self.chars[symbol - 1].is_whitespace() {
+            symbol -= 1;
+        }
+        let previous = self.previous_word(symbol);
+        let start = self.read(&first)?;
+        // "$5-10": the currency once, where the language puts it ("dola tano hadi kumi").
+        let spoken = if end == number.end && number.fraction.is_none() {
+            let feminine = self.lang.feminine_currency(currency);
+            let last = self.lang.cardinal_before_noun(&number.int, feminine)?;
+            let range = self.lang.range_words(&start, &last, &previous);
+            self.lang.amount_main(&range, plural)
+        } else {
+            self.lang.range_words(&start, &spoken, &previous)
+        };
+        Match::new(end, spoken)
+    }
+
+    /// The number with two digits after the separator that is not the language's decimal one as
+    /// its cents, next to a currency: "1,99 €" in English, "1.50 $" in French.
+    fn with_cents(&self, number: &Number) -> Option<Number> {
+        let separator = if self.data.decimal == '.' { ',' } else { '.' };
+        if number.fraction.is_some()
+            || number.grouped
+            || self.char(number.end) != Some(separator)
+            || self.digit_count(number.end + 1) != 2
+        {
+            return None;
+        }
+        Some(Number {
+            int: number.int.clone(),
+            fraction: Some(self.digits_at(number.end + 1)),
+            grouped: false,
+            end: number.end + 3,
+        })
+    }
+
+    /// The symbol of `Data::scale_symbols` after the number that ends at `end` ("M", " bn"), its
+    /// words and where it ends.
+    fn scale_symbol(&self, end: usize) -> Option<([&'static str; 2], usize)> {
+        let at = |j: usize| {
+            self.data
+                .scale_symbols
+                .iter()
+                .filter(|(symbol, _)| {
+                    self.starts_with(j, symbol)
+                        && !self
+                            .char(j + symbol.chars().count())
+                            .is_some_and(char::is_alphanumeric)
+                })
+                .max_by_key(|(symbol, _)| symbol.len())
+        };
+        if let Some((symbol, words)) = at(end) {
+            return Some((*words, end + symbol.chars().count()));
+        }
+        let (symbol, words) =
+            at(self.skip_space(end)).filter(|_| self.char(end).is_some_and(is_space))?;
+        let start = end + 1;
+        // "$5 M. Dupont": a letter alone after a space may be an initial.
+        let long = symbol.chars().count() > 1;
+        (long || self.currency_after(self.skip_space(start + 1)).is_some())
+            .then(|| (*words, start + symbol.chars().count()))
+    }
+
+    /// An amount with a scale written as a symbol: "one point two million dollars", "un virgule
+    /// deux million d'euros", and "two thousand five hundred euros" for a thousand ("€2.5k"), whose
+    /// words are empty.
+    fn scaled_amount(
+        &self,
+        number: &Number,
+        words: [&'static str; 2],
+        currency: Currency,
+    ) -> Option<String> {
+        if words[0].is_empty() {
+            let fraction = number.fraction.as_deref().unwrap_or("");
+            if fraction.len() > 3 {
+                return None;
+            }
+            let int = format!("{}{fraction:0<3}", number.int);
+            return self.lang.amount(currency, &int, None);
+        }
+        let scaled = self
             .lang
-            .amount(currency, &number.int, number.fraction.as_deref())?;
-        Match::new(number.end, spoken)
+            .unit(words, &number.int, number.fraction.as_deref())?;
+        let plural = self.data.currency(currency)[1];
+        (!plural.is_empty()).then(|| self.lang.amount_main(&scaled, plural))
     }
 
     /// "1st", "2e", "1.º", and the German "25. Juli", "19. Jahrhundert".

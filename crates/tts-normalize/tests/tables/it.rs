@@ -631,3 +631,48 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
         ],
     );
 }
+
+#[test]
+fn amounts_mixed_numbers_signs_scores_and_ratios() {
+    check(
+        "it",
+        &[
+            ("1,2 mln €", "uno virgola due milioni di euro"),
+            ("1 mln €", "un milione di euro"),
+            ("3 mld €", "tre miliardi di euro"),
+            ("1,2 M€", "uno virgola due milioni di euro"),
+            ("2,5 k€", "duemilacinquecento euro"),
+            ("2 1/2", "due e mezzo"),
+            ("3 1/4", "tre e un quarto"),
+            ("3 × 5", "tre per cinque"),
+            ("10 - 3 = 7", "dieci meno tre uguale a sette"),
+            ("3 < 4", "tre minore di quattro"),
+            ("±5", "più o meno cinque"),
+            ("5x", "cinque volte"),
+            ("1x", "una volta"),
+            ("×2", "per due"),
+            ("24/7", "ventiquattro su sette"),
+            ("50/50", "cinquanta e cinquanta"),
+            ("ha vinto 3-1", "ha vinto tre a uno"),
+            ("formato 16:9", "formato sedici a nove"),
+            ("alle 16:30", "alle sedici e trenta"),
+            ("Giovanni 3:16", "Giovanni tre, sedici"),
+        ],
+    );
+    check(
+        "it",
+        &[
+            (
+                "Hanno perso 2-3 partite.",
+                "Hanno perso da due a tre partite.",
+            ),
+            ("Ha perso 2-3 chili.", "Ha perso da due a tre chili."),
+            ("€ 5 mln., disse", "cinque milioni di euro, disse"),
+            (
+                "ha vinto 10:30 di mattina",
+                "ha vinto dieci e trenta di mattina",
+            ),
+        ],
+    );
+    unchanged("it", &["16:9", "3-1", "x86", "x2", "mln", "R$ 5x"]);
+}

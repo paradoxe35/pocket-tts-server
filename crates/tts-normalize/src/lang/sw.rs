@@ -146,6 +146,14 @@ static DATA: Data = Data {
     books: BIBLE_BOOKS,
     one_chapter_books: &["Yohana"],
     scales: &["elfu", "milioni", "bilioni"],
+    scale_symbols: &[
+        ("k", ["", ""]),
+        ("K", ["", ""]),
+        ("M", ["milioni", "milioni"]),
+        ("B", ["bilioni", "bilioni"]),
+        ("bn", ["bilioni", "bilioni"]),
+    ],
+    mixed_fractions: ["nusu", "theluthi", "theluthi mbili", "robo", "robo tatu"],
     ..BASIC
 };
 
@@ -231,6 +239,21 @@ impl Language for Swahili {
             "{book} {}",
             self.ordinal(&number.to_string(), false)?
         ))
+    }
+
+    /// "tano hadi kumi", and the currency of an amount first: "dola tano hadi milioni mbili".
+    fn range_words(&self, start: &str, end: &str, _: &str) -> String {
+        let currency = DATA
+            .currencies
+            .iter()
+            .map(|c| c[1])
+            .chain([DATA.real[1]])
+            .filter(|c| !c.is_empty())
+            .find(|c| end.starts_with(&format!("{c} ")));
+        match currency {
+            Some(c) => format!("{c} {start} hadi {}", &end[c.len() + 1..]),
+            None => format!("{start} hadi {end}"),
+        }
     }
 
     /// The currency, the scale, then the number: "dola milioni moja nukta tano".
