@@ -862,7 +862,7 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("±5", "plus minus fünf"),
             ("5x", "fünf mal"),
             ("1x", "ein mal"),
-            ("x2", "mal zwei"),
+            ("×2", "mal zwei"),
             ("24/7", "vierundzwanzig sieben"),
             ("50/50", "fifty-fifty"),
             ("gewann 3:1", "gewann drei zu eins"),
@@ -873,6 +873,31 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("Joh 3:16", "Joh drei, sechzehn"),
         ],
     );
-    unchanged("de", &["16:9", "3:1", "Joh 3,16x", "4x4"]);
+    check(
+        "de",
+        &[
+            (
+                "Sie verloren 2-3 Spiele.",
+                "Sie verloren zwei bis drei Spiele.",
+            ),
+            ("Er verlor 10-15 Kilo.", "Er verlor zehn bis fünfzehn Kilo."),
+            (
+                "Stand 14:00 Uhr: alles gut.",
+                "Stand vierzehn Uhr: alles gut.",
+            ),
+            ("Stand 15:30 Uhr", "Stand fünfzehn Uhr dreißig"),
+            ("Sieg 18:00 Uhr", "Sieg achtzehn Uhr"),
+            (
+                "Es kostet €5 Mio. im Jahr.",
+                "Es kostet fünf Millionen Euro im Jahr.",
+            ),
+            (
+                "Es kostet €5 Mio. Dann.",
+                "Es kostet fünf Millionen Euro. Dann.",
+            ),
+            ("R$ 5", "R$ fünf"),
+        ],
+    );
+    unchanged("de", &["16:9", "3:1", "Joh 3,16x", "4x4", "x2"]);
     keeps_sentences("de", &["Er zahlte €1,2 Mio. Dann 5x. Ende."]);
 }

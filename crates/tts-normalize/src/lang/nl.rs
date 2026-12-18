@@ -469,7 +469,10 @@ impl Language for Dutch {
 
     /// "negenennegentig cent" for less than a euro.
     fn amount(&self, currency: Currency, int: &str, cents: Option<&str>) -> Option<String> {
-        let [one, many, minor_one, minor_many] = DATA.currencies[currency as usize];
+        let [one, many, minor_one, minor_many] = DATA.currency(currency);
+        if one.is_empty() {
+            return None;
+        }
         match cents {
             Some(c) if c.len() == 2 && strip_zeros(int) == "0" && strip_zeros(c) != "0" => {
                 let minor = if strip_zeros(c) == "1" {

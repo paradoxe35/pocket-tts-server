@@ -154,6 +154,20 @@ fn supported_languages_and_their_support() {
     assert_eq!(SupportLevel::Partial.as_str(), "partial");
 }
 
+/// The Brazilian real is read where the language has its words, and never fails elsewhere.
+#[test]
+fn every_currency_in_every_language() {
+    for &language in supported_languages() {
+        let read = normalize("R$ 5", language);
+        assert!(
+            read.starts_with("R$ ") || read == "cinco reais",
+            "[{language}] {read}"
+        );
+    }
+    check("pt", &[("R$ 5", "cinco reais")]);
+    check("en", &[("R$ 5", "R$ five")]);
+}
+
 #[test]
 fn text_without_patterns_is_borrowed() {
     unchanged("en", &["", " ", "Hello world.", "No numbers here!"]);

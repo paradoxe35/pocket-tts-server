@@ -682,7 +682,7 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("5x", "cinco veces"),
             ("1x", "una vez"),
             ("21x", "veintiuna veces"),
-            ("x2", "por dos"),
+            ("×2", "por dos"),
             ("24/7", "veinticuatro siete"),
             ("50/50", "cincuenta-cincuenta"),
             ("ganó 3-1", "ganó tres a uno"),
@@ -693,5 +693,13 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("Juan 3:16", "Juan tres, dieciséis"),
         ],
     );
-    unchanged("es", &["16:9", "3-1", "x86", "M€"]);
+    check(
+        "es",
+        &[
+            ("El resultado 15:30", "El resultado quince y treinta"),
+            ("R$ 5", "R$ cinco"),
+            ("$1-21", "uno a veintiún dólares"),
+        ],
+    );
+    unchanged("es", &["16:9", "3-1", "x86", "x2", "M€"]);
 }

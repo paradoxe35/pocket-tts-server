@@ -346,6 +346,7 @@ fn amounts_with_a_scale_symbol_and_mixed_numbers() {
             ("3 3/4", "tatu na robo tatu"),
             (".5", "nukta tano"),
             ("3 x 5", "tatu x tano"),
+            ("Ni $5-10 sasa.", "Ni dola tano hadi kumi sasa."),
         ],
     );
     unchanged("sw", &["5x", "24/7", "16:9"]);

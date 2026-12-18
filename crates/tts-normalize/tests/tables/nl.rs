@@ -617,13 +617,14 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("3 1/2", "drieënhalf"),
             ("5 1/2", "vijfenhalf"),
             ("4 1/4", "vier en een kwart"),
-            ("3 × 5", "drie keer vijf"),
+            ("3 × 5", "drie bij vijf"),
+            ("3 x 5 = 15", "drie keer vijf is gelijk aan vijftien"),
             ("2 x 3 m", "twee bij drie meter"),
             ("10 - 3 = 7", "tien min drie is gelijk aan zeven"),
             ("3 < 4", "drie kleiner dan vier"),
             ("±5", "plus of min vijf"),
             ("5x", "vijf keer"),
-            ("x2", "keer twee"),
+            ("×2", "keer twee"),
             ("24/7", "vierentwintig zeven"),
             ("50/50", "fifty-fifty"),
             ("won 3-1", "won drie tegen één"),
@@ -633,5 +634,21 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("Johannes 3:16", "Johannes drie, zestien"),
         ],
     );
-    unchanged("nl", &["16:9", "3-1", "x86", "mln"]);
+    check(
+        "nl",
+        &[
+            (
+                "Ze verloren 2-3 wedstrijden.",
+                "Ze verloren twee tot drie wedstrijden.",
+            ),
+            ("Hij verloor 2-3 kilo.", "Hij verloor twee tot drie kilo."),
+            ("Stand 15:30.", "Stand vijftien uur dertig."),
+            (
+                "Het kost €1,2 mln. per jaar.",
+                "Het kost één komma twee miljoen euro per jaar.",
+            ),
+            ("R$ 5", "R$ vijf"),
+        ],
+    );
+    unchanged("nl", &["16:9", "3-1", "x86", "x2", "mln"]);
 }

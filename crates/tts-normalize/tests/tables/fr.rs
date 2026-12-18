@@ -1489,8 +1489,9 @@ fn mixed_numbers_signs_and_multipliers() {
             ("1 an 1/2", "un an et demi"),
             ("2 heures 1/2", "deux heures et demie"),
             ("21 heures 1/2", "vingt et une heures et demie"),
-            ("3 × 5", "trois fois cinq"),
-            ("3 x 5", "trois fois cinq"),
+            ("3 × 5", "trois sur cinq"),
+            ("3 x 5", "trois sur cinq"),
+            ("3 x 5 = 15", "trois fois cinq égale quinze"),
             (
                 "une pièce de 4 x 5 m",
                 "une pièce de quatre sur cinq mètres",
@@ -1506,7 +1507,7 @@ fn mixed_numbers_signs_and_multipliers() {
             ("1x par jour", "une fois par jour"),
             ("21x", "vingt et une fois"),
             ("1,5x plus vite", "un virgule cinq fois plus vite"),
-            ("x2", "fois deux"),
+            ("×2", "fois deux"),
             ("ouvert 24/7", "ouvert vingt-quatre sur sept"),
             ("50/50", "cinquante-cinquante"),
         ],
@@ -1515,6 +1516,11 @@ fn mixed_numbers_signs_and_multipliers() {
         "fr",
         &[
             ("le 3 mai 1/2", "le trois mai un demi"),
+            ("Prenez 3 et 1/2.", "Prenez trois et un demi."),
+            ("Les numéros 12 et 1/2.", "Les numéros douze et un demi."),
+            ("Il a 3 kg 1/2.", "Il a trois kilogrammes et demi."),
+            ("1 kg 1/2", "un kilogramme et demi"),
+            ("2 h 1/2", "deux heures et demie"),
             ("3 Ans 1/2", "trois Ans un demi"),
             ("10 - 20 personnes", "dix - vingt personnes"),
             ("12h30 - 13h", "douze heures trente - treize heures"),
@@ -1523,7 +1529,16 @@ fn mixed_numbers_signs_and_multipliers() {
     );
     unchanged(
         "fr",
-        &["Malcolm X", "x86", "4x4", ",5", "a ,5", "x = y", "a < b"],
+        &[
+            "Malcolm X",
+            "x86",
+            "x2",
+            "4x4",
+            ",5",
+            "a ,5",
+            "x = y",
+            "a < b",
+        ],
     );
     keeps_sentences("fr", &["Il a 3 ans 1/2. Puis 5x. Fin."]);
 }

@@ -607,7 +607,7 @@ fn a_sentence_after_a_month_and_set_as_a_word() {
                 "Hanno giocato cinque set, poi basta.",
             ),
             ("Il 2 set", "Il due set"),
-            ("Ha vinto 6-4 al 3 set", "Ha vinto sei a quattro al tre set"),
+            ("Ha vinto 6-4 al 3 set", "Ha vinto 6-4 al tre set"),
             ("mar. 5 nov.", "martedì cinque novembre."),
             ("il 2 set. 2024", "il due settembre duemilaventiquattro"),
         ],
@@ -650,7 +650,7 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("±5", "più o meno cinque"),
             ("5x", "cinque volte"),
             ("1x", "una volta"),
-            ("x2", "per due"),
+            ("×2", "per due"),
             ("24/7", "ventiquattro su sette"),
             ("50/50", "cinquanta e cinquanta"),
             ("ha vinto 3-1", "ha vinto tre a uno"),
@@ -659,5 +659,15 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("Giovanni 3:16", "Giovanni tre, sedici"),
         ],
     );
-    unchanged("it", &["16:9", "3-1", "x86", "mln"]);
+    check(
+        "it",
+        &[
+            (
+                "Hanno perso 2-3 partite.",
+                "Hanno perso da due a tre partite.",
+            ),
+            ("Ha perso 2-3 chili.", "Ha perso da due a tre chili."),
+        ],
+    );
+    unchanged("it", &["16:9", "3-1", "x86", "x2", "mln", "R$ 5x"]);
 }

@@ -1416,10 +1416,14 @@ fn signs_between_numbers_and_multipliers() {
     check(
         "en",
         &[
-            ("3 × 5", "three times five"),
-            ("3 x 5", "three times five"),
+            ("3 × 5", "three by five"),
+            ("3 x 5", "three by five"),
+            ("1920 x 1080", "nineteen twenty by one thousand eighty"),
+            ("a 3 x 3 grid", "a three by three grid"),
+            ("3 x 5 = 15", "three times five equals fifteen"),
+            ("2 + 3 × 4", "two plus three times four"),
             ("5 * 3", "five times three"),
-            ("page 5 x 3", "page five times three"),
+            ("page 5 x 3", "page five by three"),
             ("a 2 x 3 m rug", "a two by three meters rug"),
             ("2 x 3 x 4 cm", "two by three by four centimeters"),
             ("10 - 3 = 7", "ten minus three equals seven"),
@@ -1437,10 +1441,8 @@ fn signs_between_numbers_and_multipliers() {
             ("1x a day", "one time a day"),
             ("1.5x faster", "one point five times faster"),
             ("10×.", "ten times."),
-            ("x2", "times two"),
             ("×2", "times two"),
-            ("x10 zoom", "times ten zoom"),
-            ("x1.5 speed", "times one point five speed"),
+            ("×1.5 speed", "times one point five speed"),
         ],
     );
     check(
@@ -1450,6 +1452,14 @@ fn signs_between_numbers_and_multipliers() {
             ("10 - 20 people", "ten - twenty people"),
             ("It was 3 - 2.", "It was three - two."),
             ("9:00 - 17:00", "nine o'clock - seventeen hundred"),
+            ("A 4 - 4 - 2 formation.", "A four - four - two formation."),
+            ("Count 1 - 2 - 3 go.", "Count one - two - three go."),
+            ("Pages 10 - 20 - 30.", "Pages ten - twenty - thirty."),
+            (
+                "Call 555 - 123 - 4567.",
+                "Call five hundred fifty-five - one hundred twenty-three - four thousand five \
+                 hundred sixty-seven.",
+            ),
             ("Malcolm X 3 times", "Malcolm X three times"),
             ("x = 5", "x = five"),
             ("x < 5", "x < five"),
@@ -1461,6 +1471,9 @@ fn signs_between_numbers_and_multipliers() {
             "x86",
             "x64",
             "x16",
+            "x2",
+            "x10",
+            "x1.5",
             "X2",
             "4x4",
             "2x2",
@@ -1473,9 +1486,12 @@ fn signs_between_numbers_and_multipliers() {
             "well-known",
             "e-mail",
             "a - b",
+            "Let x1 and x2 be the roots.",
+            "Use the x3 model.",
+            "The Nikon x7 camera.",
         ],
     );
-    keeps_sentences("en", &["It is 5x. Then x2. Then 3 × 5. Done."]);
+    keeps_sentences("en", &["It is 5x. Then ×2. Then 3 × 5. Done."]);
 }
 
 #[test]
@@ -1487,9 +1503,9 @@ fn fixed_expressions_and_decimals_without_a_zero() {
             ("open 24/7.", "open twenty-four seven."),
             ("a 50/50 chance", "a fifty-fifty chance"),
             (".5", "point five"),
-            ("a .5 rate", "a point five rate"),
+            (".5.", "point five."),
+            (".5 km", "point five kilometers"),
             (".5%", "point five percent"),
-            (".22 caliber", "point two two caliber"),
             ("(.75)", "(point seven five)"),
             ("0.5", "zero point five"),
         ],
@@ -1497,7 +1513,17 @@ fn fixed_expressions_and_decimals_without_a_zero() {
     unchanged(
         "en",
         &[
-            "24/7/365", "$50/50", ".NET", "end...5", "file.5", ".5.1", "...", "a.5",
+            "24/7/365",
+            "$50/50",
+            ".NET",
+            "end...5",
+            "file.5",
+            ".5.1",
+            "...",
+            "a.5",
+            ".22 caliber",
+            "a .500 average",
+            "a .5 rate",
         ],
     );
     keeps_sentences("en", &["It is open 24/7. Then .5 more. Done."]);
@@ -1509,7 +1535,11 @@ fn scores_and_ratios() {
         "en",
         &[
             ("won 3-1", "won three to one"),
-            ("They won 3-1 at home.", "They won three to one at home."),
+            ("He won 6-4, 6-3.", "He won six to four, six to three."),
+            (
+                "He won 6-4, 6-3, 7-5 today.",
+                "He won six to four, six to three, 7-5 today.",
+            ),
             ("a 3-1 win", "a three to one win"),
             ("a 2–0 victory", "a two to zero victory"),
             ("scored 2-2", "scored two to two"),
@@ -1529,11 +1559,18 @@ fn scores_and_ratios() {
         "en",
         &[
             ("won the game 3-1", "won the game 3-1"),
+            ("They won 3-1 at home.", "They won 3-1 at home."),
+            ("Score 3:30 pm today", "Score three thirty pm today"),
+            ("Lead 9:30 a.m.", "Lead nine thirty a.m."),
             ("at 16:30 ratio", "at sixteen thirty ratio"),
             ("Mark 3:1 win", "Mark three, one win"),
             ("John 3:16", "John three, sixteen"),
             ("at 12:30", "at twelve thirty"),
             ("10-20 people", "ten to twenty people"),
+            (
+                "In 2020 1/3 of adults smoked.",
+                "In twenty twenty one third of adults smoked.",
+            ),
         ],
     );
     unchanged(

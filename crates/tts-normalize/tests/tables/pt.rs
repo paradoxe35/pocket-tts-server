@@ -707,7 +707,8 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("R$ 2,5k", "dois mil e quinhentos reais"),
             ("2 1/2", "dois e meio"),
             ("3 1/4", "três e um quarto"),
-            ("3 × 5", "três vezes cinco"),
+            ("3 × 5", "três por cinco"),
+            ("3 x 5 = 15", "três vezes cinco igual a quinze"),
             ("2 x 3 m", "dois por três metros"),
             ("10 - 3 = 7", "dez menos três igual a sete"),
             ("3 < 4", "três menor que quatro"),
@@ -715,7 +716,7 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("5x", "cinco vezes"),
             ("1x", "uma vez"),
             ("10x de R$ 50", "dez vezes de cinquenta reais"),
-            ("x2", "vezes dois"),
+            ("×2", "vezes dois"),
             ("24/7", "vinte e quatro por sete"),
             ("50/50", "meio a meio"),
             ("venceu 3-1", "venceu três a um"),
@@ -725,6 +726,12 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("João 3:16", "João três, dezesseis"),
         ],
     );
-    check("pt", &[("R$ 5 mix", "cinco reais mix")]);
+    check(
+        "pt",
+        &[
+            ("R$ 5 mix", "cinco reais mix"),
+            ("O placar 15:30", "O placar quinze e trinta"),
+        ],
+    );
     unchanged("pt", &["16:9", "3-1", "x86"]);
 }
