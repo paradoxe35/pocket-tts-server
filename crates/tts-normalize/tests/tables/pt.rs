@@ -572,8 +572,8 @@ fn bible_references() {
             ),
             ("I Coríntios 13:4", "primeira Coríntios treze, quatro"),
             ("2 Reis 2:11", "segundo Reis dois, onze"),
-            ("Jo 3,16", "Jo três, dezesseis"),
-            ("João 3,16", "João três, dezesseis"),
+            ("Jo 3,16-18", "Jo três, dezesseis a dezoito"),
+            ("1 Jo 3,16", "primeira Jo três, dezesseis"),
             (
                 "Rm 8:28, 31, 35",
                 "Rm oito, vinte e oito, trinta e um, trinta e cinco",
@@ -581,6 +581,20 @@ fn bible_references() {
             ("Chegou às 6:10.", "Chegou às seis e dez."),
             ("Custa 3,16 euros.", "Custa três vírgula dezesseis euros."),
             ("Os 3,5 milhões", "Os três vírgula cinco milhões"),
+        ],
+    );
+}
+
+#[test]
+fn numbers_by_a_book_name() {
+    check(
+        "pt",
+        &[
+            ("João 7,5", "João sete vírgula cinco"),
+            ("Jo 3,16", "Jo três vírgula dezesseis"),
+            ("1 Sm 3:4", "primeiro Sm três, quatro"),
+            ("1 Rs 2:11", "primeiro Rs dois, onze"),
+            ("2 Rs 2:11", "segundo Rs dois, onze"),
         ],
     );
 }

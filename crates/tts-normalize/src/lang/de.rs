@@ -7,7 +7,7 @@ use n2words::FormKind;
 
 pub(crate) struct German;
 
-/// The books of the Bible and their usual abbreviations, for "Johannes 3:16".
+/// The books of the Bible, for "Johannes 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Mose",
     "Genesis",
@@ -73,60 +73,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Petrus",
     "Judas",
     "Offenbarung",
-    "Gen",
-    "Ex",
-    "Lev",
-    "Num",
-    "Dtn",
-    "Mos",
-    "Jos",
-    "Ri",
-    "Sam",
-    "Kön",
-    "Chr",
-    "Esr",
-    "Neh",
-    "Est",
-    "Hi",
-    "Ps",
-    "Spr",
-    "Pred",
-    "Koh",
-    "Hld",
-    "Jes",
-    "Jer",
-    "Klgl",
-    "Hes",
-    "Ez",
-    "Dan",
-    "Hos",
-    "Obd",
-    "Nah",
-    "Hab",
-    "Zef",
-    "Hag",
-    "Sach",
-    "Mal",
-    "Mt",
-    "Mk",
-    "Lk",
-    "Joh",
-    "Apg",
-    "Röm",
-    "Kor",
-    "Gal",
-    "Eph",
-    "Phil",
-    "Kol",
-    "Thess",
-    "Tim",
-    "Tit",
-    "Phlm",
-    "Hebr",
-    "Jak",
-    "Petr",
-    "Jud",
-    "Offb",
+];
+
+/// Their usual abbreviations, for "Joh 3,16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gen", "Ex", "Lev", "Num", "Dtn", "Mos", "Jos", "Ri", "Sam", "Kön", "Chr", "Esr", "Neh", "Est",
+    "Hi", "Ps", "Spr", "Pred", "Koh", "Hld", "Jes", "Jer", "Klgl", "Hes", "Ez", "Hos", "Obd",
+    "Nah", "Hab", "Zef", "Hag", "Sach", "Mt", "Mk", "Lk", "Joh", "Apg", "Röm", "Kor", "Gal", "Eph",
+    "Phil", "Kol", "Thess", "Tim", "Tit", "Phlm", "Hebr", "Jak", "Petr", "Jud", "Offb",
 ];
 
 static DATA: Data = Data {
@@ -324,6 +278,7 @@ static DATA: Data = Data {
     about: "etwa",
     section: ["Paragraf", "Paragrafen"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
     roman_period: true,
     short_words: &[
         "ich", "ist", "die", "sie", "das", "der", "du", "zu", "es", "er", "in", "und", "ein",

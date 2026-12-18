@@ -4,7 +4,7 @@ use crate::language::{BASIC, Data, Language, abbreviations, strip_zeros};
 
 pub(crate) struct English;
 
-/// The books of the Bible and their usual abbreviations, for "John 3:16".
+/// The books of the Bible, for "John 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Genesis",
     "Exodus",
@@ -66,53 +66,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Jude",
     "Revelation",
     "Revelations",
-    "Gen",
-    "Exod",
-    "Lev",
-    "Num",
-    "Deut",
-    "Josh",
-    "Judg",
-    "Sam",
-    "Kgs",
-    "Chr",
-    "Neh",
-    "Esth",
-    "Ps",
-    "Prov",
-    "Eccl",
-    "Isa",
-    "Jer",
-    "Lam",
-    "Ezek",
-    "Dan",
-    "Hos",
-    "Obad",
-    "Mic",
-    "Nah",
-    "Hab",
-    "Zeph",
-    "Hag",
-    "Zech",
-    "Mal",
-    "Matt",
-    "Mt",
-    "Mk",
-    "Lk",
-    "Jn",
-    "Rom",
-    "Cor",
-    "Gal",
-    "Eph",
-    "Phil",
-    "Col",
-    "Thess",
-    "Tim",
-    "Phlm",
-    "Heb",
-    "Jas",
-    "Pet",
-    "Rev",
+];
+
+/// Their usual abbreviations, for "Jn 3:16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gen", "Ex", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Kgs", "Chr", "Neh", "Esth", "Ps",
+    "Prov", "Eccl", "Isa", "Jer", "Lam", "Ezek", "Hos", "Obad", "Mic", "Nah", "Hab", "Zeph", "Hag",
+    "Zech", "Mal", "Matt", "Mt", "Mk", "Lk", "Jn", "Rom", "Cor", "Gal", "Eph", "Col", "Thess",
+    "Phlm", "Heb", "Jas", "Pet", "Rev",
 ];
 
 static DATA: Data = Data {
@@ -217,6 +178,7 @@ static DATA: Data = Data {
     about: "about",
     section: ["section", "sections"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
     capitalized: &["i"],
     capitals_after_number: &["am", "pm"],
     short_words: &[

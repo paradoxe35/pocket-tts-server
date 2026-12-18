@@ -654,3 +654,45 @@ fn bible_references() {
     );
     unchanged("de", &["Joh 3,16x"]);
 }
+
+#[test]
+fn numbers_and_times_by_a_book_name() {
+    check(
+        "de",
+        &[
+            (
+                "Ich war zum 1. Mal 3 Tage dort.",
+                "Ich war zum ersten Mal drei Tage dort.",
+            ),
+            ("Beim 3. Mal 7 Tore", "Beim dritten Mal sieben Tore"),
+            (
+                "Das 2. Mal 3,5 Liter.",
+                "Das zweite Mal drei Komma fünf Liter.",
+            ),
+            (
+                "Lies Röm 8,28. 30 Leute kamen.",
+                "Lies Röm acht, achtundzwanzig. dreißig Leute kamen.",
+            ),
+            (
+                "Noten: Markus 2,3 und Lukas 1,7.",
+                "Noten: Markus zwei Komma drei und Lukas eins Komma sieben.",
+            ),
+            (
+                "Lukas 1,85 m groß.",
+                "Lukas eins Komma acht fünf Meter groß.",
+            ),
+            ("Johannes 3,16", "Johannes drei Komma eins sechs"),
+            ("Hi 3,5", "Hi drei Komma fünf"),
+            ("Ri 3,5", "Ri drei Komma fünf"),
+            ("Gen 3,5", "Gen drei Komma fünf"),
+            ("Dan 3,5", "Dan drei Komma fünf"),
+            ("Röm. 3,5 Prozent", "Röm. drei Komma fünf Prozent"),
+            (
+                "Er erhob Klage. 3,5 Millionen Euro fehlen.",
+                "Er erhob Klage. drei Komma fünf Millionen Euro fehlen.",
+            ),
+            ("MAL 3:10 HEUTE.", "Mal drei Uhr zehn heute."),
+            ("1 Gen 3 Tage", "ein Gen drei Tage"),
+        ],
+    );
+}

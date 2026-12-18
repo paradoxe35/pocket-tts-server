@@ -100,6 +100,8 @@ pub(crate) struct Data {
     pub(crate) roman_period: bool,
     /// Books whose chapter and verse follow them ("Jean 3:16", "Jean 3.16"), as written.
     pub(crate) books: &'static [&'static str],
+    /// Their usual abbreviations ("Jn", "Röm"), as written.
+    pub(crate) book_abbreviations: &'static [&'static str],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
     pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
@@ -183,6 +185,7 @@ pub(crate) const BASIC: Data = Data {
     roman_suffixes: &[],
     roman_period: false,
     books: &[],
+    book_abbreviations: &[],
     counting_nouns: &[],
     century: "",
     roman_words: &[],
@@ -523,12 +526,6 @@ pub(crate) trait Language: Sync {
             return None;
         }
         self.regnal(value)
-    }
-
-    /// Whether `word` names a book whose chapter and verse follow it ("Jean 3:16"); a period
-    /// between its digits is then no decimal point ("Jean 3.16").
-    fn is_book(&self, word: &str) -> bool {
-        self.data().books.contains(&word)
     }
 
     /// A book numbered before its name ("1 Jean", "I Jean", "1. Kor"), 1 to 3: "premier Jean".

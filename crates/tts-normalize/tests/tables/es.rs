@@ -537,3 +537,17 @@ fn bible_references() {
         ],
     );
 }
+
+#[test]
+fn numbers_by_a_book_name() {
+    check(
+        "es",
+        &[
+            (
+                "Juan sacó un 7,5 y Pedro 8,5.",
+                "Juan sacó un siete coma cinco y Pedro ocho coma cinco.",
+            ),
+            ("1. Juan 3:16", "uno. Juan tres, dieciséis"),
+        ],
+    );
+}

@@ -494,3 +494,14 @@ fn bible_references() {
         ],
     );
 }
+
+#[test]
+fn numbers_by_a_book_name() {
+    check(
+        "nl",
+        &[
+            ("Johannes 3,5 punten", "Johannes drie komma vijf punten"),
+            ("Hand 3,5", "Hand drie komma vijf"),
+        ],
+    );
+}

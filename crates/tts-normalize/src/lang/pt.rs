@@ -6,7 +6,7 @@ use crate::language::{BASIC, Currency, Data, Language, abbreviations, starts_nam
 
 pub(crate) struct Portuguese;
 
-/// The books of the Bible and their usual abbreviations, for "João 3:16".
+/// The books of the Bible, for "João 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Gênesis",
     "Génesis",
@@ -73,60 +73,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pedro",
     "Judas",
     "Apocalipse",
-    "Gn",
-    "Êx",
-    "Ex",
-    "Lv",
-    "Nm",
-    "Dt",
-    "Js",
-    "Jz",
-    "Rt",
-    "Sm",
-    "Rs",
-    "Cr",
-    "Ed",
-    "Ne",
-    "Et",
-    "Sl",
-    "Pv",
-    "Ec",
-    "Ct",
-    "Is",
-    "Jr",
-    "Lm",
-    "Ez",
-    "Dn",
-    "Jl",
-    "Am",
-    "Ob",
-    "Jn",
-    "Mq",
-    "Hc",
-    "Sf",
-    "Ag",
-    "Zc",
-    "Ml",
-    "Mt",
-    "Mc",
-    "Lc",
-    "Jo",
-    "At",
-    "Rm",
-    "Co",
-    "Gl",
-    "Ef",
-    "Fp",
-    "Cl",
-    "Ts",
-    "Tm",
-    "Tt",
-    "Fm",
-    "Hb",
-    "Tg",
-    "Pe",
-    "Jd",
-    "Ap",
+];
+
+/// Their usual abbreviations, for "Jo 3:16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gn", "Êx", "Ex", "Lv", "Nm", "Dt", "Js", "Jz", "Rt", "Sm", "Rs", "Cr", "Ed", "Ne", "Et", "Sl",
+    "Pv", "Ec", "Ct", "Is", "Jr", "Lm", "Ez", "Dn", "Jl", "Am", "Ob", "Jn", "Mq", "Hc", "Sf", "Ag",
+    "Zc", "Ml", "Mt", "Mc", "Lc", "Jo", "At", "Rm", "Co", "Gl", "Ef", "Fp", "Cl", "Ts", "Tm", "Tt",
+    "Fm", "Hb", "Tg", "Pe", "Jd", "Ap",
 ];
 
 static DATA: Data = Data {
@@ -242,6 +196,7 @@ static DATA: Data = Data {
     about: "cerca de",
     section: ["parágrafo", "parágrafos"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
     roman_words: &["vi"],
     short_words: &[
         "de", "que", "não", "eu", "você", "um", "para", "se", "uma", "em", "ele", "com", "do",
@@ -463,7 +418,10 @@ impl Language for Portuguese {
 
     /// "primeira João", "segunda Coríntios", and "primeiro Samuel", "segundo Reis".
     fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
-        let feminine = !starts_name(book, &["Samuel", "Reis", "Crônicas"]);
+        let feminine = !starts_name(
+            book,
+            &["Samuel", "Reis", "Crônicas", "Crónicas", "Sm", "Rs", "Cr"],
+        );
         Some(format!(
             "{} {book}",
             self.ordinal(&number.to_string(), feminine)?

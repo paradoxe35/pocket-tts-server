@@ -7,7 +7,7 @@ use crate::language::{
 
 pub(crate) struct Italian;
 
-/// The books of the Bible and their usual abbreviations, for "Giovanni 3:16".
+/// The books of the Bible, for "Giovanni 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Genesi",
     "Esodo",
@@ -67,58 +67,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pietro",
     "Giuda",
     "Apocalisse",
-    "Gn",
-    "Es",
-    "Lv",
-    "Nm",
-    "Dt",
-    "Gs",
-    "Gdc",
-    "Rt",
-    "Sam",
-    "Cr",
-    "Esd",
-    "Est",
-    "Gb",
-    "Sal",
-    "Pr",
-    "Qo",
-    "Ct",
-    "Is",
-    "Ger",
-    "Lam",
-    "Ez",
-    "Dn",
-    "Os",
-    "Gl",
-    "Am",
-    "Abd",
-    "Na",
-    "Ab",
-    "Sof",
-    "Ag",
-    "Zc",
-    "Ml",
-    "Mt",
-    "Mc",
-    "Lc",
-    "Gv",
-    "At",
-    "Rm",
-    "Cor",
-    "Gal",
-    "Ef",
-    "Fil",
-    "Col",
-    "Ts",
-    "Tm",
-    "Tt",
-    "Fm",
-    "Eb",
-    "Gc",
-    "Pt",
-    "Gd",
-    "Ap",
+];
+
+/// Their usual abbreviations, for "Gv 3:16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gn", "Es", "Lv", "Nm", "Dt", "Gs", "Gdc", "Rt", "Sam", "Cr", "Esd", "Est", "Gb", "Sal", "Pr",
+    "Qo", "Ct", "Is", "Ger", "Lam", "Ez", "Dn", "Os", "Gl", "Am", "Abd", "Na", "Ab", "Sof", "Ag",
+    "Zc", "Ml", "Mt", "Mc", "Lc", "Gv", "At", "Rm", "Cor", "Gal", "Ef", "Fil", "Col", "Ts", "Tm",
+    "Tt", "Fm", "Eb", "Gc", "Pt", "Gd", "Ap",
 ];
 
 static DATA: Data = Data {
@@ -225,6 +181,7 @@ static DATA: Data = Data {
     about: "circa",
     section: ["paragrafo", "paragrafi"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
     roman_words: &["vi"],
     elisions: &[
         "l", "d", "c", "m", "t", "s", "v", "n", "un", "dell", "dall", "nell", "sull", "all",

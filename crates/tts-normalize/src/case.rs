@@ -157,7 +157,7 @@ fn lower(text: &str) -> String {
     text.replace('İ', "I").to_lowercase()
 }
 
-fn is_vowel(c: char) -> bool {
+pub(crate) fn is_vowel(c: char) -> bool {
     c.to_lowercase().any(|l| VOWELS.contains(l))
 }
 
@@ -855,7 +855,12 @@ impl Restorer<'_> {
         }
         let before_reference = self.before_reference(k);
         if before_reference.is_some() {
-            let book = self.data.books.iter().find(|book| lower(book) == folded);
+            let book = self
+                .data
+                .books
+                .iter()
+                .chain(self.data.book_abbreviations)
+                .find(|book| lower(book) == folded);
             if let Some(book) = book {
                 return Action::Word(book);
             }
@@ -1075,6 +1080,7 @@ impl Restorer<'_> {
                 .data
                 .books
                 .iter()
+                .chain(self.data.book_abbreviations)
                 .any(|book| unaccented(book).collect::<String>().starts_with(&word))
         {
             return false;

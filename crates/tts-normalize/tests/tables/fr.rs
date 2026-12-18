@@ -384,7 +384,7 @@ fn ranges_and_references() {
             ("Jean 3.16.", "Jean trois, seize."),
             ("Ésaïe 53.5", "Ésaïe cinquante-trois, cinq"),
             ("Ps 23.1", "Ps vingt-trois, un"),
-            ("1 Jean 1.9", "premier Jean un, neuf"),
+            ("1 Jean 1.9", "première Jean un, neuf"),
             ("Jean 3.16a", "Jean trois, seize"),
         ],
     );
@@ -1136,15 +1136,18 @@ fn bible_references() {
     check(
         "fr",
         &[
-            ("I Jean 5:18", "premier Jean cinq, dix-huit"),
+            ("I Jean 5:18", "première Jean cinq, dix-huit"),
             ("II Pierre 1:20", "deuxième Pierre un, vingt"),
             ("III Jean 1:4", "troisième Jean un, quatre"),
-            ("1 Jean 5:18; 6:10", "premier Jean cinq, dix-huit; six, dix"),
+            (
+                "1 Jean 5:18; 6:10",
+                "première Jean cinq, dix-huit; six, dix",
+            ),
             (
                 "Lisez 1 Jean 5:18 ; 6:10 ce soir.",
-                "Lisez premier Jean cinq, dix-huit ; six, dix ce soir.",
+                "Lisez première Jean cinq, dix-huit ; six, dix ce soir.",
             ),
-            ("1Jn 5.18", "premier Jn cinq, dix-huit"),
+            ("1Jn 5.18", "première Jn cinq, dix-huit"),
             ("2 Co 5:17", "deuxième Co cinq, dix-sept"),
             ("1re Pierre 2:9", "première Pierre deux, neuf"),
             ("Jn 3:16-18; 4:1", "Jn trois, seize à dix-huit; quatre, un"),
@@ -1152,7 +1155,8 @@ fn bible_references() {
                 "Rom. 8:28, 31, 35",
                 "Rom. huit, vingt-huit, trente et un, trente-cinq",
             ),
-            ("Jean 3,16", "Jean trois, seize"),
+            ("Jean 3,16-18", "Jean trois, seize à dix-huit"),
+            ("Jean 3,16", "Jean trois virgule seize"),
             ("Jean 3:16a", "Jean trois, seize"),
             ("Jean 3:16b-18", "Jean trois, seize à dix-huit"),
             ("Genèse 1:6-7:10", "Genèse un, six à sept, dix"),
@@ -1171,4 +1175,57 @@ fn bible_references() {
         ],
     );
     unchanged("fr", &["I. Introduction", "Jean 3:16x", "1:6-7:10"]);
+}
+
+#[test]
+fn numbers_and_times_by_a_book_name() {
+    check(
+        "fr",
+        &[
+            (
+                "Lisez Jean 3,16. 18 personnes sont venues.",
+                "Lisez Jean trois virgule seize. dix-huit personnes sont venues.",
+            ),
+            (
+                "Notes : Jean 12,5 et Marc 14,5.",
+                "Notes : Jean douze virgule cinq et Marc quatorze virgule cinq.",
+            ),
+            ("Es 3,14", "Es trois virgule quatorze"),
+            ("Lisez Ex. 3,14", "Lisez Ex. trois virgule quatorze"),
+            (
+                "Il vit dans l'Est. 3,5 millions d'habitants.",
+                "Il vit dans l'Est. trois virgule cinq millions d'habitants.",
+            ),
+            ("1. Jean 3:16", "un. Jean trois, seize"),
+            (
+                "II. Romains 8:28 : la suite",
+                "II. Romains huit, vingt-huit : la suite",
+            ),
+            (
+                "Jean 3:16, 99999999999999999999999",
+                "Jean trois, seize, neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf neuf",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn numbered_books_agree_with_the_book() {
+    check(
+        "fr",
+        &[
+            ("2 Pierre 1:20", "deuxième Pierre un, vingt"),
+            ("1 Corinthiens 13:4", "première Corinthiens treize, quatre"),
+            (
+                "1 Thessaloniciens 4:16",
+                "première Thessaloniciens quatre, seize",
+            ),
+            ("2 Timothée 3:16", "deuxième Timothée trois, seize"),
+            ("1 Samuel 3:4", "premier Samuel trois, quatre"),
+            ("2 Rois 2:11", "deuxième Rois deux, onze"),
+            ("1 Chroniques 1:1", "premier Chroniques un, un"),
+            ("1 Sm 3:4", "premier Sm trois, quatre"),
+            ("1er Jean 5:18", "premier Jean cinq, dix-huit"),
+        ],
+    );
 }

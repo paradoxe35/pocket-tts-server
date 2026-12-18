@@ -524,3 +524,8 @@ fn bible_references() {
         ],
     );
 }
+
+#[test]
+fn numbers_by_a_book_name() {
+    check("it", &[("Marco 3,5", "Marco tre virgola cinque")]);
+}

@@ -927,7 +927,7 @@ fn bible_references() {
                 "John three, sixteen to eighteen; four, one",
             ),
             ("1 Jn 5:18", "first Jn five, eighteen"),
-            ("3 John 4", "third John four"),
+            ("3 John 4", "three John four"),
             ("1 Cor 13:4-7", "first Cor thirteen, four to seven"),
             (
                 "Rom. 8:28, 31, 35",
@@ -949,4 +949,50 @@ fn bible_references() {
         ],
     );
     unchanged("en", &["I John went home.", "John 3,16"]);
+}
+
+#[test]
+fn numbers_and_times_by_a_book_name() {
+    check(
+        "en",
+        &[
+            (
+                "Schedule: Dan 9:30, Sam 10:15, Phil 11:45.",
+                "Schedule: Dan nine thirty, Sam ten fifteen, Phil eleven forty-five.",
+            ),
+            ("Ask Phil 6:30 tomorrow.", "Ask Phil six thirty tomorrow."),
+            (
+                "Tim 8:15 and Pat 9:00.",
+                "Tim eight fifteen and Pat nine o'clock.",
+            ),
+            ("DAN 6:10 TONIGHT.", "Dan six ten tonight."),
+            (
+                "1. John 3:16 shows love.",
+                "one. John three, sixteen shows love.",
+            ),
+            (
+                "I. John 3:16: God so loved.",
+                "I. John three, sixteen: God so loved.",
+            ),
+            (
+                "Points: 1. Romans 8:28 2. John 3:16",
+                "Points: one. Romans eight, twenty-eight two. John three, sixteen",
+            ),
+            (
+                "John 3:16, 99999999999999999999999",
+                "John three, sixteen, nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine",
+            ),
+            (
+                "There were 3 Kings 2 days ago.",
+                "There were three Kings two days ago.",
+            ),
+            (
+                "Read Gen 1:1-2:3; Ex 3:14",
+                "Read Gen one, one to two, three; Ex three, fourteen",
+            ),
+            ("Dan. 9:27", "Dan. nine, twenty-seven"),
+            ("Phil. 4:13", "Phil. four, thirteen"),
+            ("1 Tim 3:16", "first Tim three, sixteen"),
+        ],
+    );
 }
