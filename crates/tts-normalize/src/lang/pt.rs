@@ -355,11 +355,15 @@ static DATA: Data = Data {
     ],
     score_verbs: &["venceu", "ganhou", "vence"],
     score_to: "a",
-    ratio_words: &["proporção", "razão", "formato", "escala"],
+    ratio_words: &["adubo", "npk", "proporção", "razão", "formato", "escala"],
     ratio_to: "para",
     of: "de",
     quarters: &["T"],
     quarter: ["trimestre", "de"],
+    duration_words: &[
+        "em", "após", "durante", "durou", "dura", "tempo", "recorde", "correu",
+    ],
+    indefinite_articles: &["um", "uma"],
     ..BASIC
 };
 

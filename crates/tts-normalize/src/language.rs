@@ -223,6 +223,14 @@ pub(crate) struct Data {
     pub(crate) quarter: [&'static str; 2],
     /// The endings of a decade after its number ("1960s", "60er"), longest first.
     pub(crate) decade_suffixes: &'static [&'static str],
+    /// The words before a decade of two digits ("the 90s", "in her 30s"), lowercase; those of
+    /// them joined to it by a hyphen are read before it ("mid-60s").
+    pub(crate) decade_words: &'static [&'static str],
+    /// Words before or after a time with seconds that make it a duration ("ran it in 1:30:45",
+    /// "1:02:33 long"), lowercase.
+    pub(crate) duration_words: &'static [&'static str],
+    /// The indefinite articles, lowercase: a quarter after one is a name ("un T3 2024").
+    pub(crate) indefinite_articles: &'static [&'static str],
 }
 
 /// A language that only reads numbers: start from this and fill what is known.
@@ -302,6 +310,9 @@ pub(crate) const BASIC: Data = Data {
     quarters: &[],
     quarter: ["", ""],
     decade_suffixes: &[],
+    decade_words: &[],
+    duration_words: &[],
+    indefinite_articles: &[],
 };
 
 impl Data {
@@ -737,15 +748,10 @@ pub(crate) trait Language: Sync {
     }
 
     /// A decade or a number with one of `Data::decade_suffixes` ("1960s", "60er"), after the word
-    /// `previous`, and after an apostrophe ("'60s") when `apostrophe`. `None` leaves it.
-    fn decade(
-        &self,
-        digits: &str,
-        suffix: &str,
-        previous: &str,
-        apostrophe: bool,
-    ) -> Option<String> {
-        let _ = (digits, suffix, previous, apostrophe);
+    /// `previous`; `sure` when an apostrophe ("'60s") or another decade ("the 50s and 60s") makes
+    /// it one. `None` leaves it.
+    fn decade(&self, digits: &str, suffix: &str, previous: &str, sure: bool) -> Option<String> {
+        let _ = (digits, suffix, previous, sure);
         None
     }
 }

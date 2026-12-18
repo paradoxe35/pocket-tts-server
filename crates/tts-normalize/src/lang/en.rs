@@ -4,9 +4,10 @@ use crate::language::{BASIC, Data, Language, abbreviations, strip_zeros};
 
 pub(crate) struct English;
 
-/// The words before a decade of two digits ("the 90s", "in her 30s", "the late 60s").
-const DECADE_WORDS: &[&str] = &[
-    "the", "their", "his", "her", "my", "your", "our", "its", "early", "mid", "late",
+/// The words before a quarter that leave out its "the" ("in the Q3 2024 report").
+const DETERMINERS: &[&str] = &[
+    "the", "a", "an", "this", "that", "each", "every", "its", "their", "our", "his", "her", "my",
+    "your", "last", "next",
 ];
 
 /// The books of the Bible, for "John 3:16".
@@ -422,6 +423,9 @@ static DATA: Data = Data {
     score_verbs: &["won", "wins", "win"],
     score_to: "to",
     ratio_words: &[
+        "npk",
+        "fertilizer",
+        "fertiliser",
         "ratio",
         "ratios",
         "aspect",
@@ -437,6 +441,14 @@ static DATA: Data = Data {
     quarters: &["Q"],
     quarter: ["quarter", "of"],
     decade_suffixes: &["'s", "’s", "s"],
+    decade_words: &[
+        "the", "their", "his", "her", "my", "your", "our", "its", "early", "mid", "late",
+    ],
+    duration_words: &[
+        "in", "took", "takes", "take", "ran", "run", "runs", "finished", "finish", "for", "after",
+        "lasted", "lasts", "time", "times", "long", "record",
+    ],
+    indefinite_articles: &["a", "an"],
     ..BASIC
 };
 
@@ -511,17 +523,20 @@ impl Language for English {
     }
 
     /// "nineteen sixties", "the nineties", "'60s": a decade from 1100 to 2090, or of two digits
-    /// after an apostrophe or one of `DECADE_WORDS` ("in their 20s"), so that "45s" or "wait 30s"
-    /// stay as written.
-    fn decade(&self, digits: &str, _: &str, previous: &str, apostrophe: bool) -> Option<String> {
+    /// when sure or after one of `Data::decade_words` ("in their 20s"), so that "45s" or "wait
+    /// 30s" stay as written.
+    fn decade(&self, digits: &str, _: &str, previous: &str, sure: bool) -> Option<String> {
         let n: u64 = digits.parse().ok()?;
         if !n.is_multiple_of(10) {
             return None;
         }
         let spoken = match digits.len() {
-            4 if !apostrophe && (1100..=2090).contains(&n) => self.year(digits)?,
+            4 if (1100..=2090).contains(&n) => self.year(digits)?,
             2 if (10..=90).contains(&n)
-                && (apostrophe || DECADE_WORDS.contains(&previous.to_lowercase().as_str())) =>
+                && (sure
+                    || DATA
+                        .decade_words
+                        .contains(&previous.to_lowercase().as_str())) =>
             {
                 self.cardinal(digits)?
             }
@@ -531,6 +546,21 @@ impl Language for English {
             Some(head) => format!("{head}ies"),
             None => format!("{spoken}s"),
         })
+    }
+
+    /// "the third quarter of twenty twenty-four", without "the" after a determiner ("this Q3
+    /// 2024").
+    fn quarter(&self, number: u64, year: &str, previous: &str) -> Option<String> {
+        let quarter = format!(
+            "{} quarter of {}",
+            self.ordinal(&number.to_string(), false)?,
+            self.year(year)?
+        );
+        if DETERMINERS.contains(&previous.to_lowercase().as_str()) {
+            Some(quarter)
+        } else {
+            Some(format!("the {quarter}"))
+        }
     }
 
     /// "Henry the eighth". "I" alone is never a number in English.

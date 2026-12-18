@@ -1009,3 +1009,26 @@ fn months_with_years_quarters_and_decades() {
     );
     unchanged("de", &["60erJahre", "Q3", "05er", "12345er", "2010-11"]);
 }
+
+#[test]
+fn quarters_names_clock_times_and_ratios_in_context() {
+    check(
+        "de",
+        &[
+            (
+                "Am 25.12.2024 13:30:45",
+                "Am fünfundzwanzigsten Dezember zweitausendvierundzwanzig dreizehn Uhr dreißig und fünfundvierzig Sekunden",
+            ),
+            (
+                "Der Audi Q3 2024 kommt.",
+                "Der Audi Q3 zweitausendvierundzwanzig kommt.",
+            ),
+            (
+                "ein Q3 2024 Modell",
+                "ein Q3 zweitausendvierundzwanzig Modell",
+            ),
+            ("die 60er und 70er", "die sechziger und siebziger"),
+        ],
+    );
+    unchanged("de", &["Dünger 10:10:10", "NPK 20:20:20"]);
+}

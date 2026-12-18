@@ -774,3 +774,9 @@ fn months_with_years_quarters_and_decades() {
     );
     unchanged("es", &["2010-11"]);
 }
+
+#[test]
+fn ratios_of_three_numbers() {
+    unchanged("es", &["fertilizante 10:10:10"]);
+    check("es", &[("un T3 2024", "un T3 dos mil veinticuatro")]);
+}

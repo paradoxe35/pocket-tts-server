@@ -455,6 +455,8 @@ static DATA: Data = Data {
     score_verbs: &["gewann", "gewannen", "gewinnt"],
     score_to: "zu",
     ratio_words: &[
+        "dünger",
+        "npk",
         "verhältnis",
         "seitenverhältnis",
         "mischungsverhältnis",
@@ -468,6 +470,10 @@ static DATA: Data = Data {
     quarters: &["Q"],
     quarter: ["Quartal", ""],
     decade_suffixes: &["ern", "er"],
+    duration_words: &[
+        "in", "nach", "dauer", "zeit", "lief", "dauerte", "dauert", "rekord", "für", "binnen",
+    ],
+    indefinite_articles: &["ein", "eine", "einen", "einem", "einer", "eines"],
     ..BASIC
 };
 
@@ -767,8 +773,8 @@ impl Language for German {
     }
 
     /// "sechziger" for "60er", "neunzehnhundertsechzigern" for "1960ern", "Fünfer" for "5er".
-    fn decade(&self, digits: &str, suffix: &str, _: &str, apostrophe: bool) -> Option<String> {
-        if apostrophe || digits.is_empty() || digits.len() > 4 || digits.starts_with('0') {
+    fn decade(&self, digits: &str, suffix: &str, _: &str, _: bool) -> Option<String> {
+        if digits.is_empty() || digits.len() > 4 || digits.starts_with('0') {
             return None;
         }
         let number = if digits.len() == 4 {

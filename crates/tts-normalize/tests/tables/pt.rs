@@ -769,3 +769,9 @@ fn months_with_years_quarters_and_decades() {
     );
     unchanged("pt", &["13/2024", "2010-11"]);
 }
+
+#[test]
+fn ratios_of_three_numbers() {
+    unchanged("pt", &["adubo 10:10:10"]);
+    check("pt", &[("um T3 2024", "um T3 dois mil e vinte e quatro")]);
+}

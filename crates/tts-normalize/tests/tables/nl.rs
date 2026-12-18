@@ -680,10 +680,22 @@ fn months_with_years_quarters_and_decades() {
         &[
             ("In 12/2024.", "In december tweeduizend vierentwintig."),
             ("Q2 2024", "tweede kwartaal van tweeduizend vierentwintig"),
-            ("K2 2024", "tweede kwartaal van tweeduizend vierentwintig"),
+            ("K2 2024", "K2 tweeduizend vierentwintig"),
             ("De jaren 60.", "De jaren zestig."),
             ("Van 9-17 uur.", "Van negen tot zeventien uur."),
         ],
     );
     unchanged("nl", &["13/2024"]);
+}
+
+#[test]
+fn quarters_as_names() {
+    check(
+        "nl",
+        &[
+            ("De K3 2024 show.", "De K3 tweeduizend vierentwintig show."),
+            ("K3 2024 tour.", "K3 tweeduizend vierentwintig tour."),
+        ],
+    );
+    unchanged("nl", &["kunstmest 10:10:10"]);
 }

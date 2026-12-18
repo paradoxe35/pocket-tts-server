@@ -1653,3 +1653,25 @@ fn months_with_years_quarters_and_decades() {
         ],
     );
 }
+
+#[test]
+fn quarters_names_clock_times_and_ratios_in_context() {
+    check(
+        "fr",
+        &[
+            (
+                "Un T3 2024 à louer.",
+                "Un T3 deux mille vingt-quatre à louer.",
+            ),
+            (
+                "Le 25/12/2024 13:30:45",
+                "Le vingt-cinq décembre deux mille vingt-quatre treize heures trente et quarante-cinq secondes",
+            ),
+            (
+                "durée 1:30:45",
+                "durée une heure trente minutes quarante-cinq secondes",
+            ),
+        ],
+    );
+    unchanged("fr", &["engrais 10:10:10", "NPK 15:15:15"]);
+}

@@ -710,3 +710,9 @@ fn months_with_years_quarters_and_decades() {
     );
     unchanged("it", &["13/2024", "2010-11"]);
 }
+
+#[test]
+fn ratios_of_three_numbers() {
+    unchanged("it", &["concime 10:10:10"]);
+    check("it", &[("un T3 2024", "un T3 duemilaventiquattro")]);
+}
