@@ -896,8 +896,33 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
                 "Es kostet fünf Millionen Euro. Dann.",
             ),
             ("R$ 5", "R$ fünf"),
+            (
+                "Er zahlte € 5 Mrd., dann ging er.",
+                "Er zahlte fünf Milliarden Euro, dann ging er.",
+            ),
+            ("(€ 5 Mio.) dafür", "(fünf Millionen Euro) dafür"),
+            ("€ 5 Mio.; dann", "fünf Millionen Euro; dann"),
+            ("€5 Mio.: viel", "fünf Millionen Euro: viel"),
+            ("€5 Mio.!", "fünf Millionen Euro!"),
+            ("€5 Mio.", "fünf Millionen Euro."),
+            (
+                "Kiel gewann 21:19 gegen Flensburg",
+                "Kiel gewann einundzwanzig zu neunzehn gegen Flensburg",
+            ),
+            (
+                "gewann 21:19, 22:20",
+                "gewann einundzwanzig zu neunzehn, zweiundzwanzig zu zwanzig",
+            ),
+            ("Endstand 21:19", "Endstand einundzwanzig Uhr neunzehn"),
+            ("Format 12:30", "Format zwölf Uhr dreißig"),
         ],
     );
     unchanged("de", &["16:9", "3:1", "Joh 3,16x", "4x4", "x2"]);
-    keeps_sentences("de", &["Er zahlte €1,2 Mio. Dann 5x. Ende."]);
+    keeps_sentences(
+        "de",
+        &[
+            "Er zahlte €1,2 Mio. Dann 5x. Ende.",
+            "Es kostet €5 Mio. Dann € 5 Mio., dann.",
+        ],
+    );
 }

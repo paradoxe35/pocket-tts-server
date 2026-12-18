@@ -450,6 +450,10 @@ static DATA: Data = Data {
         "ergebnis",
         "stand",
     ],
+    score_verbs: &[
+        "gewann", "gewannen", "gewinnt", "verlor", "verloren", "verliert", "siegte", "siegten",
+        "schlug", "schlugen", "besiegte",
+    ],
     score_to: "zu",
     ratio_words: &[
         "verhältnis",

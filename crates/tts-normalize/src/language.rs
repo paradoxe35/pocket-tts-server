@@ -200,6 +200,9 @@ pub(crate) struct Data {
     /// Words before or after a score that make "3-1" one ("won 3-1", "a 3-1 win"), lowercase, and
     /// the word between its numbers.
     pub(crate) score_words: &'static [&'static str],
+    /// The verbs of winning and losing after which a score with a colon is one even when it reads
+    /// as a time ("gewann 21:19"), lowercase.
+    pub(crate) score_verbs: &'static [&'static str],
     pub(crate) score_to: &'static str,
     /// Words before or after a ratio that make "16:9" one ("aspect ratio 16:9", "2:1 odds"), also
     /// before `of` ("a ratio of 3:1"), lowercase, and the word between its numbers.
@@ -276,6 +279,7 @@ pub(crate) const BASIC: Data = Data {
     comparisons: [""; 5],
     plus_minus: "",
     score_words: &[],
+    score_verbs: &[],
     score_to: "",
     ratio_words: &[],
     ratio_to: "",

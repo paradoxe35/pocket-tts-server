@@ -387,6 +387,17 @@ static DATA: Data = Data {
         "eindstand",
         "uitslag",
     ],
+    score_verbs: &[
+        "won",
+        "wonnen",
+        "wint",
+        "verloor",
+        "verloren",
+        "verliest",
+        "versloeg",
+        "versloegen",
+        "verslaat",
+    ],
     score_to: "tegen",
     ratio_words: &[
         "verhouding",

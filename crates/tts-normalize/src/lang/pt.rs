@@ -353,6 +353,9 @@ static DATA: Data = Data {
         "venceu", "vence", "vencem", "ganhou", "ganha", "ganham", "perdeu", "perde", "perdem",
         "vitória", "derrota", "empate", "empatou", "placar", "goleou", "goleada",
     ],
+    score_verbs: &[
+        "venceu", "vence", "ganhou", "ganha", "perdeu", "perde", "empatou", "goleou",
+    ],
     score_to: "a",
     ratio_words: &["proporção", "razão", "formato", "escala"],
     ratio_to: "para",

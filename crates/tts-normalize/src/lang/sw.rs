@@ -241,6 +241,21 @@ impl Language for Swahili {
         ))
     }
 
+    /// "tano hadi kumi", and the currency of an amount first: "dola tano hadi milioni mbili".
+    fn range_words(&self, start: &str, end: &str, _: &str) -> String {
+        let currency = DATA
+            .currencies
+            .iter()
+            .map(|c| c[1])
+            .chain([DATA.real[1]])
+            .filter(|c| !c.is_empty())
+            .find(|c| end.starts_with(&format!("{c} ")));
+        match currency {
+            Some(c) => format!("{c} {start} hadi {}", &end[c.len() + 1..]),
+            None => format!("{start} hadi {end}"),
+        }
+    }
+
     /// The currency, the scale, then the number: "dola milioni moja nukta tano".
     fn amount_scale(&self, number: &str, scale: &str, plural: &str) -> String {
         format!("{plural} {scale} {number}")

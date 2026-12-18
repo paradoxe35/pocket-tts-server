@@ -331,6 +331,9 @@ static DATA: Data = Data {
         "risultato",
         "punteggio",
     ],
+    score_verbs: &[
+        "vinto", "vince", "vinse", "perso", "perde", "perse", "battuto", "batte",
+    ],
     score_to: "a",
     ratio_words: &["rapporto", "proporzione", "formato", "scala"],
     ratio_to: "a",

@@ -648,6 +648,7 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
                 "Het kost één komma twee miljoen euro per jaar.",
             ),
             ("R$ 5", "R$ vijf"),
+            ("€ 5 mln., zei hij", "vijf miljoen euro, zei hij"),
         ],
     );
     unchanged("nl", &["16:9", "3-1", "x86", "x2", "mln"]);

@@ -288,6 +288,9 @@ static DATA: Data = Data {
         "battue", "battus", "bat", "battent", "score", "mené", "mène", "mènent", "menait",
         "impose", "imposé", "imposés", "emporte", "emporté", "nul",
     ],
+    score_verbs: &[
+        "gagné", "gagne", "battu", "battue", "battus", "bat", "perdu", "perd",
+    ],
     score_to: "à",
     ratio_words: &["ratio", "rapport", "proportion", "format", "échelle"],
     ratio_to: "sur",

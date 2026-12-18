@@ -927,8 +927,9 @@ impl Scanner<'_> {
     /// the scores after it in a list ("won 6-4, 6-3"), or a ratio next to one of
     /// `Data::ratio_words` ("aspect ratio 16:9", "2:1 odds", "a ratio of 3:1"). A score with a
     /// hyphen is none before another word ("verloren 2-3 Spiele"), nor one with a colon that is a
-    /// time ("Stand 15:30"); neither is after a book ("Mark 3:1 win") or a word of time ("at
-    /// 16:30 ratio"), or before a time marker ("Score 3:30 pm").
+    /// time ("Stand 15:30") unless a verb of `Data::score_verbs` comes before it ("gewann 21:19"),
+    /// nor a ratio that is a time ("Format 12:30"); neither is after a book ("Mark 3:1 win") or a
+    /// word of time ("at 16:30 ratio"), or before a time marker ("Score 3:30 pm").
     fn score_or_ratio(&self, i: usize) -> Option<Match> {
         let (first, second, colon, end) = self.number_pair(i)?;
         let previous = self.previous_word(i).to_lowercase();
@@ -941,19 +942,23 @@ impl Scanner<'_> {
         }
         let data = self.data;
         let next = self.next_word(end).to_lowercase();
-        let score = |first: &str, second: &str, next: &str| {
-            let clock = colon
+        let verb = data.score_verbs.contains(&previous.as_str());
+        let clock = |first: &str, second: &str| {
+            colon
                 && first.parse::<u64>().is_ok_and(|h| h <= 23)
                 && second.len() == 2
-                && second.parse::<u64>().is_ok_and(|m| m <= 59);
-            !clock && (colon || next.is_empty() || data.score_words.contains(&next))
+                && second.parse::<u64>().is_ok_and(|m| m <= 59)
+        };
+        let score = |first: &str, second: &str, next: &str| {
+            (verb || !clock(first, second))
+                && (colon || next.is_empty() || data.score_words.contains(&next))
         };
         let near =
             |words: &[&str]| words.contains(&previous.as_str()) || words.contains(&next.as_str());
-        let is_score = near(data.score_words) && score(&first, &second, &next);
+        let is_score = (verb || near(data.score_words)) && score(&first, &second, &next);
         let to = if is_score {
             data.score_to
-        } else if of || (colon && near(data.ratio_words)) {
+        } else if !clock(&first, &second) && (of || (colon && near(data.ratio_words))) {
             data.ratio_to
         } else {
             return None;
@@ -978,7 +983,8 @@ impl Scanner<'_> {
             if more_colon != colon || !score(&a, &b, &next) || self.time_marker(more_end) {
                 break;
             }
-            spoken = format!("{spoken}, {}", read(&a, &b)?);
+            spoken.push_str(", ");
+            spoken.push_str(&read(&a, &b)?);
             end = more_end;
         }
         Match::new(end, spoken)
@@ -1271,10 +1277,14 @@ impl Scanner<'_> {
         } else if let Some((words, end)) = self.scale_symbol(number.end)
             && self.is_end(end)
         {
-            // "€5 Mio. im Jahr": the period of the symbol before a lowercase word ends no sentence.
+            // "€5 Mio. im Jahr", "€5 Mio., dann": the period of the symbol ends no sentence
+            // before a lowercase word or punctuation.
             let inside = self.char(end) == Some('.')
-                && self.char(end + 1).is_some_and(is_space)
-                && self.char(end + 2).is_some_and(char::is_lowercase);
+                && match self.char(end + 1) {
+                    Some(',' | ';' | ':' | ')' | '!' | '?') => true,
+                    Some(c) if is_space(c) => self.char(end + 2).is_some_and(char::is_lowercase),
+                    _ => false,
+                };
             (
                 end + usize::from(inside),
                 self.scaled_amount(&number, words, currency)?,

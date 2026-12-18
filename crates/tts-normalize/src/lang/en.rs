@@ -414,6 +414,10 @@ static DATA: Data = Data {
         "leading", "trail", "trails", "trailed", "trailing", "score", "scored", "drew", "draw",
         "tie", "tied",
     ],
+    score_verbs: &[
+        "won", "win", "wins", "beat", "beats", "lost", "lose", "loses", "defeated", "drew", "led",
+        "leads",
+    ],
     score_to: "to",
     ratio_words: &[
         "ratio",
