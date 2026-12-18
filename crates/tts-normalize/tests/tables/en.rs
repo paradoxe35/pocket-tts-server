@@ -1032,6 +1032,11 @@ fn first_name_books_before_a_time_marker() {
             ("Phil 6:30 pm", "Phil six thirty pm"),
             ("Phil 6:30 p.m. today", "Phil six thirty p.m. today"),
             ("Phil 6:30 o'clock", "Phil six thirty o'clock"),
+            ("Phil 6:30 o’clock", "Phil six thirty o’clock"),
+            ("Phil 6:30 p.m", "Phil six thirty p.m"),
+            ("Phil 6:30 p.m today", "Phil six thirty p.m today"),
+            ("Phil 6:30 P.M", "Phil six thirty P.M"),
+            ("Phil 6:30 A.M.", "Phil six thirty A.M."),
             ("Dan 9:00", "Dan nine o'clock"),
             (
                 "I invited 2 John 3 times.",
