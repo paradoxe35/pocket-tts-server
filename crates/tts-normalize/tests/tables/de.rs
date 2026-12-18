@@ -713,3 +713,15 @@ fn first_names_by_a_number() {
     );
     unchanged("de", &["Note Lukas 1,7-2,3 im Schnitt."]);
 }
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check(
+        "de",
+        &[
+            ("Phil 6:30 Uhr", "Phil sechs Uhr dreißig"),
+            ("Phil 4,13", "Phil vier Komma eins drei"),
+            ("Tim 2,3", "Tim zwei Komma drei"),
+        ],
+    );
+}

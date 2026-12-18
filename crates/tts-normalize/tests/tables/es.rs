@@ -566,3 +566,14 @@ fn first_names_by_a_number() {
         ],
     );
 }
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check(
+        "es",
+        &[
+            ("Jos 7,5", "Jos siete coma cinco"),
+            ("Jos 6:30 horas", "Jos seis y treinta horas"),
+        ],
+    );
+}

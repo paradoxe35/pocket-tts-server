@@ -541,3 +541,14 @@ fn first_names_by_a_number() {
     );
     unchanged("it", &["Sal 23,1-6"]);
 }
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check(
+        "it",
+        &[
+            ("Sal 22:18", "Sal ventidue, diciotto"),
+            ("Sal 6:30 ore", "Sal sei e trenta ore"),
+        ],
+    );
+}

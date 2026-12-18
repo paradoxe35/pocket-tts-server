@@ -603,3 +603,8 @@ fn numbers_by_a_book_name() {
 fn one_chapter_books() {
     check("pt", &[("2 João 12", "segunda João doze")]);
 }
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check("pt", &[("Jo 3:16", "Jo três, dezesseis")]);
+}

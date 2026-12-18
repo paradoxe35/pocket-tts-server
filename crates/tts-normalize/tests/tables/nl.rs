@@ -519,3 +519,14 @@ fn first_names_by_a_number() {
         ],
     );
 }
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check(
+        "nl",
+        &[
+            ("Luc 2:11", "Luc twee, elf"),
+            ("Luc 6:30 uur", "Luc zes uur dertig"),
+        ],
+    );
+}

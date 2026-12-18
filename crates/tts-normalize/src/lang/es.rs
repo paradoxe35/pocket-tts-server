@@ -201,6 +201,7 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Jos", "Sam", "Tim"],
     one_chapter_books: &["Juan"],
+    time_markers: &["horas", "hora", "hrs", "h", "a.m.", "p.m."],
     roman_words: &["vi"],
     short_words: &[
         "de", "la", "que", "el", "no", "en", "es", "un", "se", "los", "me", "una", "por", "lo",

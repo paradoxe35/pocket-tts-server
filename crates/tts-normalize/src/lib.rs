@@ -124,8 +124,9 @@ enum Book {
     Abbreviation { distinct: bool },
     /// The start of its name before a period ("Rom.", "Klage.").
     Start,
-    /// An abbreviation that is also a first name, without a period ("Tim", "Jos"): a book only
-    /// after a number.
+    /// An abbreviation that is also a first name, without a period ("Tim", "Jos"): a book after a
+    /// number or before a chapter and verse that is no time ("Phil 4:13", not "Phil 6:30 pm"),
+    /// never before a decimal ("Tim 2,3").
     FirstName,
 }
 
@@ -807,10 +808,10 @@ impl Scanner<'_> {
             let previous = self.previous_word(i);
             let is_reference = previous.chars().next().is_some_and(char::is_uppercase)
                 && !self.lang.is_time_word(&previous)
-                && (self
-                    .book_before(i)
-                    .is_some_and(|book| book != Book::FirstName)
-                    || self.verse_like(&hours, &minutes, end));
+                && (match self.book_before(i) {
+                    Some(Book::FirstName) => minutes != "00" && !self.time_marker(end),
+                    book => book.is_some(),
+                } || self.verse_like(&hours, &minutes, end));
             if is_reference {
                 return self.reference(i, true, false);
             }
@@ -955,19 +956,50 @@ impl Scanner<'_> {
         {
             return None;
         }
-        let reference = self.reference(space + 1, true, false).or_else(|| {
-            let verse = self.digits_at(space + 1);
-            let end = space + 1 + verse.len();
-            let alone = number >= 2
-                && self.data.one_chapter_books.contains(&book.as_str())
-                && self.is_end(end)
-                && !self.measure_after(end);
-            Match::new(end, self.lang.cardinal(&verse)?).filter(|_| alone)
-        })?;
+        let reference = match self.reference(space + 1, true, false) {
+            Some(reference) => reference,
+            None if number >= 2 && self.data.one_chapter_books.contains(&book.as_str()) => {
+                self.lone_verse(space + 1)?
+            }
+            None => return None,
+        };
         let mut spoken = self.lang.numbered_book(number, &book)?;
         spoken.extend(&self.chars[after..space + 1]);
         spoken.push_str(&reference.spoken);
         Match::new(reference.end, spoken)
+    }
+
+    /// A verse alone after a book of one chapter: "4" in "3 John 4", "5-8" in "3 John 5-8"; at the
+    /// end of the text or before punctuation, not before a word ("2 John 3 times").
+    fn lone_verse(&self, i: usize) -> Option<Match> {
+        let (mut end, verse) = self.verse(i)?;
+        let mut spoken = self.lang.cardinal(&verse)?;
+        if self.char(end).is_some_and(|c| HYPHENS.contains(&c))
+            && self.digit(end + 1)
+            && !self.data.to.is_empty()
+        {
+            let (to_end, to) = self.verse(end + 1)?;
+            spoken = format!("{spoken} {} {}", self.data.to, self.lang.cardinal(&to)?);
+            end = to_end;
+        }
+        if !self.is_end(end) || self.char(end).is_some_and(char::is_whitespace) {
+            return None;
+        }
+        Match::new(end, spoken)
+    }
+
+    /// Whether a word of `Data::time_markers` follows the time that ends at `end` ("6:30 pm").
+    fn time_marker(&self, end: usize) -> bool {
+        let after = self.skip_space(end);
+        self.data.time_markers.iter().any(|marker| {
+            let len = marker.chars().count();
+            after + len <= self.chars.len()
+                && self.chars[after..after + len]
+                    .iter()
+                    .flat_map(|c| c.to_lowercase())
+                    .eq(marker.chars())
+                && (marker.ends_with('.') || self.is_end(after + len))
+        })
     }
 
     /// A chapter and verse after a book, at `i`: "3:16", "3.16" or "3,16", read "trois, seize".

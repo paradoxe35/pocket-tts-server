@@ -181,6 +181,7 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Dan", "Sam", "Phil", "Tim", "Josh", "Matt"],
     one_chapter_books: &["John"],
+    time_markers: &["a.m.", "p.m.", "am", "pm", "o'clock"],
     capitalized: &["i"],
     capitals_after_number: &["am", "pm"],
     short_words: &[

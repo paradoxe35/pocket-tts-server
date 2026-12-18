@@ -958,14 +958,14 @@ fn numbers_and_times_by_a_book_name() {
         &[
             (
                 "Schedule: Dan 9:30, Sam 10:15, Phil 11:45.",
-                "Schedule: Dan nine thirty, Sam ten fifteen, Phil eleven forty-five.",
+                "Schedule: Dan nine, thirty, Sam ten, fifteen, Phil eleven, forty-five.",
             ),
-            ("Ask Phil 6:30 tomorrow.", "Ask Phil six thirty tomorrow."),
+            ("Ask Phil 6:30 tomorrow.", "Ask Phil six, thirty tomorrow."),
             (
                 "Tim 8:15 and Pat 9:00.",
-                "Tim eight fifteen and Pat nine o'clock.",
+                "Tim eight, fifteen and Pat nine o'clock.",
             ),
-            ("DAN 6:10 TONIGHT.", "Dan six ten tonight."),
+            ("DAN 6:10 TONIGHT.", "Dan six, ten tonight."),
             (
                 "1. John 3:16 shows love.",
                 "one. John three, sixteen shows love.",
@@ -1012,11 +1012,37 @@ fn numbered_books_need_a_book() {
             ),
             ("Week 2 Th 9:30 lab.", "Week two Th nine thirty lab."),
             ("I Am 6:10 ready.", "I Am six ten ready."),
-            ("Matt 5:10", "Matt five ten"),
+            ("Matt 5:10", "Matt five, ten"),
             ("Matt. 5:10", "Matt. five, ten"),
             ("2 John 12", "second John twelve"),
             ("III John 4", "third John four"),
             ("1 John 4 times", "one John four times"),
+        ],
+    );
+}
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check(
+        "en",
+        &[
+            ("Phil 4:13", "Phil four, thirteen"),
+            ("Matt 6:33", "Matt six, thirty-three"),
+            ("Josh 24:15", "Josh twenty-four, fifteen"),
+            ("Phil 6:30 pm", "Phil six thirty pm"),
+            ("Phil 6:30 p.m. today", "Phil six thirty p.m. today"),
+            ("Phil 6:30 o'clock", "Phil six thirty o'clock"),
+            ("Dan 9:00", "Dan nine o'clock"),
+            (
+                "I invited 2 John 3 times.",
+                "I invited two John three times.",
+            ),
+            ("2 John 3 people", "two John three people"),
+            ("Read 3 John 4.", "Read third John four."),
+            (
+                "3 John 5-8; then pray.",
+                "third John five to eight; then pray.",
+            ),
         ],
     );
 }

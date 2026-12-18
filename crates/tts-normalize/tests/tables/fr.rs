@@ -1245,3 +1245,8 @@ fn numbered_books_need_a_book() {
     );
     unchanged("fr", &["Jean 3,16-18", "Romains 8,28-30"]);
 }
+
+#[test]
+fn one_chapter_books_before_a_word() {
+    check("fr", &[("Il a 2 Jean 3 fois", "Il a deux Jean trois fois")]);
+}

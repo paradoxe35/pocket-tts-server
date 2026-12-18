@@ -102,9 +102,12 @@ pub(crate) struct Data {
     pub(crate) books: &'static [&'static str],
     /// Their usual abbreviations ("Jn", "Röm"), as written.
     pub(crate) book_abbreviations: &'static [&'static str],
-    /// Those that are also first names ("Tim", "Jos"): a book only with a period or a number
-    /// before it, since "Tim 8:15" is a time and "Tim 2,3" a decimal.
+    /// Those that are also first names ("Tim", "Jos"): before "2,3" a decimal, and before "6:30" a
+    /// time when a time marker follows or the minutes are "00".
     pub(crate) book_first_names: &'static [&'static str],
+    /// Words after "6:30" that make it a time after a first name that is also a book ("Phil 6:30
+    /// pm"), lowercase.
+    pub(crate) time_markers: &'static [&'static str],
     /// The book whose second and third books have one chapter, after which a verse comes alone
     /// ("3 John 4").
     pub(crate) one_chapter_books: &'static [&'static str],
@@ -194,6 +197,7 @@ pub(crate) const BASIC: Data = Data {
     book_abbreviations: &[],
     book_first_names: &[],
     one_chapter_books: &[],
+    time_markers: &[],
     counting_nouns: &[],
     century: "",
     roman_words: &[],
