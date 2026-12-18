@@ -440,7 +440,8 @@ after hours ("1h20m", not "100 m 10 s"), and "h" after a word of time stays a ti
 h"). "s" alone is seconds only after a decimal or in a duration ("1.5 s", "1 min 30 s", not "the
 1920 s"), "L" is no liter (only "l"), and a unit symbol that is also a word is a unit only after
 another unit ("6 ft 2 in", not "3 in the box" or "the goalie let 4 in."), or for a unit of time not
-before a number (Dutch "90 min", not "5 min 3"); the period of a unit before a lowercase word goes
+before a number (Dutch "90 min", not "5 min 3"); the period of a unit written as an
+abbreviation ("min.", "ft.", not "km") before a lowercase word goes
 ("5 min. then left"). The units are each language's ("Go" in French, "GB" in every language). After
 a decimal the unit is plural, but singular below two in French, as the Académie française and the
 OQLF have it ("1,80 m" is "un virgule quatre-vingts mètre"); a word after the number such as

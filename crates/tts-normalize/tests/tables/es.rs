@@ -637,3 +637,20 @@ fn a_sentence_after_a_month_and_a_weekday_before_a_date() {
     );
     keeps_sentences("es", &["Fuimos al mar. 3 niños se perdieron."]);
 }
+
+#[test]
+fn a_sentence_after_a_day_and_month_or_a_unit() {
+    check(
+        "es",
+        &[
+            (
+                "Llegó el 5 dic. 3 personas esperaban.",
+                "Llegó el cinco dic. tres personas esperaban.",
+            ),
+            (
+                "Corrió 5 km. después descansó.",
+                "Corrió cinco kilómetros. después descansó.",
+            ),
+        ],
+    );
+}

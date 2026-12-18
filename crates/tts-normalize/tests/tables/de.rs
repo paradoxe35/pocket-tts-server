@@ -807,3 +807,17 @@ fn a_sentence_after_a_month_and_hours_as_a_time() {
         ],
     );
 }
+
+#[test]
+fn a_sentence_after_a_day_and_month_and_a_time_in_hours_and_minutes() {
+    check(
+        "de",
+        &[
+            (
+                "Er kam am 3. Jan. 5 Leute warteten.",
+                "Er kam am drei. Jan. fünf Leute warteten.",
+            ),
+            ("Um 14 h 30 min", "Um vierzehn h dreißig Minuten"),
+        ],
+    );
+}

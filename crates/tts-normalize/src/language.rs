@@ -165,6 +165,9 @@ pub(crate) struct Data {
     /// that is also a common word of the language (the English "in") is a unit only after another
     /// unit ("6 ft 2 in", but "3 in the box").
     pub(crate) units: &'static [(&'static str, [&'static str; 2])],
+    /// The symbols of `units` written as abbreviations, with a period that does not end a sentence
+    /// before a lowercase word ("5 min. then", "3 ft. long"); other symbols take none ("km").
+    pub(crate) abbreviated_units: &'static [&'static str],
     /// 1/2, 1/3, 2/3, 1/4 and 3/4.
     pub(crate) fractions: [&'static str; 5],
 
@@ -229,6 +232,7 @@ pub(crate) const BASIC: Data = Data {
     degrees: ["", ""],
     bare_degrees: false,
     units: &[],
+    abbreviated_units: &[],
     fractions: [""; 5],
     duration_and: false,
     and: "",

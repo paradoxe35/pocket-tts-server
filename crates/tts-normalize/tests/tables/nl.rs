@@ -581,3 +581,20 @@ fn a_sentence_after_a_month_and_a_name() {
     );
     unchanged("nl", &["Ik sprak met Jan. Hij kwam."]);
 }
+
+#[test]
+fn a_sentence_after_a_day_and_month_or_a_unit() {
+    check(
+        "nl",
+        &[
+            (
+                "Hij kwam op 5 dec. 3 mensen wachtten.",
+                "Hij kwam op vijf dec. drie mensen wachtten.",
+            ),
+            (
+                "Hij liep 5 km. daarna rustte hij.",
+                "Hij liep vijf kilometer. daarna rustte hij.",
+            ),
+        ],
+    );
+}

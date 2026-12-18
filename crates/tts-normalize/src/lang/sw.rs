@@ -140,6 +140,7 @@ static DATA: Data = Data {
         ("min", ["dakika", "dakika"]),
         ("s", ["sekunde", "sekunde"]),
     ],
+    abbreviated_units: &["min"],
     and: "na",
     number_word: "namba",
     books: BIBLE_BOOKS,

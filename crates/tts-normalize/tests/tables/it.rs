@@ -614,3 +614,20 @@ fn a_sentence_after_a_month_and_set_as_a_word() {
     );
     keeps_sentences("it", &["Andammo al mar. 3 bambini si persero."]);
 }
+
+#[test]
+fn a_sentence_after_a_day_and_month_or_a_unit() {
+    check(
+        "it",
+        &[
+            (
+                "È arrivato il 5 dic. 3 persone aspettavano.",
+                "È arrivato il cinque dic. tre persone aspettavano.",
+            ),
+            (
+                "Ha corso 5 km. poi si è fermato.",
+                "Ha corso cinque chilometri. poi si è fermato.",
+            ),
+        ],
+    );
+}

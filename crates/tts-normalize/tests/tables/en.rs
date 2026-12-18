@@ -1270,3 +1270,45 @@ fn a_sentence_after_a_month_and_units_that_are_words() {
         ],
     );
 }
+
+#[test]
+fn a_sentence_after_a_day_and_month_or_a_unit() {
+    check(
+        "en",
+        &[
+            (
+                "He left on 5 Dec. 3 people stayed.",
+                "He left on five Dec. three people stayed.",
+            ),
+            (
+                "He left on 5 Dec. 2 days later he came back.",
+                "He left on five Dec. two days later he came back.",
+            ),
+            (
+                "He left on 5 Dec. 2024 was cold.",
+                "He left on fifth December twenty twenty-four was cold.",
+            ),
+            (
+                "He ran 3 km. i was tired.",
+                "He ran three kilometers. i was tired.",
+            ),
+            (
+                "It weighs 3 kg. www.example.com",
+                "It weighs three kilograms. www.example.com",
+            ),
+            (
+                "Speed: 60 mph. after that",
+                "Speed: sixty miles per hour. after that",
+            ),
+            ("It is 3 ft. long", "It is three feet long"),
+            ("at 2 h 30 min", "at two h thirty minutes"),
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &[
+            "He left on 5 Dec. 3 people stayed.",
+            "He ran 3 km. i was tired.",
+        ],
+    );
+}

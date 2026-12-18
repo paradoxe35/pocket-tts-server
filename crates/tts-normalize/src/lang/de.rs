@@ -304,6 +304,7 @@ static DATA: Data = Data {
         ("MHz", ["Megahertz", "Megahertz"]),
         ("GHz", ["Gigahertz", "Gigahertz"]),
     ],
+    abbreviated_units: &["min", "Min", "Std", "Sek"],
     fractions: [
         "ein halb",
         "ein Drittel",

@@ -1401,3 +1401,26 @@ fn a_weekday_after_a_sentence_end() {
         ],
     );
 }
+
+#[test]
+fn a_sentence_after_a_day_and_month_or_a_unit() {
+    check(
+        "fr",
+        &[
+            (
+                "Il est parti le 25 déc. 3 personnes sont restées.",
+                "Il est parti le vingt-cinq déc. trois personnes sont restées.",
+            ),
+            (
+                "Le 25 déc. il est revenu.",
+                "Le vingt-cinq décembre il est revenu.",
+            ),
+            (
+                "Il a couru 3 km. il est fatigué.",
+                "Il a couru trois kilomètres. il est fatigué.",
+            ),
+            ("Il pèse 3 kg. ça va.", "Il pèse trois kilogrammes. ça va."),
+        ],
+    );
+    keeps_sentences("fr", &["Il est parti le 25 déc. 3 personnes sont restées."]);
+}
