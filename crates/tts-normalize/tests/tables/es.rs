@@ -707,3 +707,70 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
     );
     unchanged("es", &["16:9", "3-1", "x86", "x2", "M€"]);
 }
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "es",
+        &[
+            (
+                "A la 1:30:45.",
+                "A la una, treinta minutos y cuarenta y cinco segundos.",
+            ),
+            ("a las 13:00:45", "a las trece, cuarenta y cinco segundos"),
+            (
+                "Corrió en 2:05:30.",
+                "Corrió en dos horas, cinco minutos y treinta segundos.",
+            ),
+        ],
+    );
+    unchanged("es", &["a las 25:00:00", "12:61:00"]);
+}
+
+#[test]
+fn ranges_of_times_and_hours() {
+    check(
+        "es",
+        &[
+            ("De 9 a 17 h.", "De nueve a diecisiete horas."),
+            ("Abierto 9-17 h.", "Abierto nueve a diecisiete horas."),
+            ("de 9h a 17h", "de nueve horas a diecisiete horas"),
+            ("a las 17:00 h", "a las diecisiete horas"),
+            ("a las 17 h", "a las diecisiete horas"),
+            ("12h30", "doce horas y treinta"),
+            ("tardó 3 h en llegar", "tardó tres horas en llegar"),
+            ("1 h", "una hora"),
+            ("tardó 30 h", "tardó treinta horas"),
+        ],
+    );
+    unchanged("es", &["25:00h"]);
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    check(
+        "es",
+        &[
+            ("T5 2024", "T5 dos mil veinticuatro"),
+            ("1T 2024", "1T dos mil veinticuatro"),
+            ("17:00 h30", "diecisiete h30"),
+        ],
+    );
+    check(
+        "es",
+        &[
+            (
+                "En 12/2024 fuimos.",
+                "En diciembre de dos mil veinticuatro fuimos.",
+            ),
+            (
+                "El T3 2024.",
+                "El tercer trimestre de dos mil veinticuatro.",
+            ),
+            ("T1 2024", "primer trimestre de dos mil veinticuatro"),
+            ("T2 2024", "segundo trimestre de dos mil veinticuatro"),
+            ("Los años 60.", "Los años sesenta."),
+        ],
+    );
+    unchanged("es", &["2010-11"]);
+}

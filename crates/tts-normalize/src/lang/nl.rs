@@ -398,6 +398,8 @@ static DATA: Data = Data {
     ],
     ratio_to: "op",
     of: "van",
+    quarters: &["Q", "K"],
+    quarter: ["kwartaal", "van"],
     ..BASIC
 };
 

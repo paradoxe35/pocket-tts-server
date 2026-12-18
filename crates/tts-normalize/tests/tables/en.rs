@@ -85,10 +85,7 @@ fn times() {
             ("by 10:45.", "by ten forty-five."),
         ],
     );
-    unchanged(
-        "en",
-        &["at 25:00", "at 12:60", "at 3:1", "12:30:45", "10:30am"],
-    );
+    unchanged("en", &["at 25:00", "at 12:60", "at 3:1", "12:30:4", "13pm"]);
 }
 
 #[test]
@@ -286,7 +283,7 @@ fn false_positives() {
             "x86",
             "0x1F",
             "H2O",
-            "1960s",
+            "1000s",
             "COVID-19",
             "https://example.com/2024/03/15",
             "www.example.com/page2",
@@ -1137,12 +1134,12 @@ fn durations() {
             ("20min 1h", "twenty minutes one hour"),
         ],
     );
-    // A decade, a time after "at", and minutes of one digit stay.
+    // Seconds that may be a decade, a time after "at", and minutes of one digit stay.
     unchanged(
         "en",
         &[
-            "1960s",
-            "the 90s",
+            "wait 30s",
+            "the 1965s",
             "at 2h30",
             "2h30",
             "Doors open 7h30.",
@@ -1613,4 +1610,165 @@ fn scores_and_ratios() {
         ],
     );
     keeps_sentences("en", &["They won 3-1. The odds were 2:1 odds. Done."]);
+}
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "en",
+        &[
+            ("at 1:30:45", "at one thirty and forty-five seconds"),
+            ("at 13:30:00", "at thirteen thirty"),
+            ("at 6:00:05", "at six o'clock and five seconds"),
+            (
+                "He ran it in 1:30:45.",
+                "He ran it in one hour thirty minutes forty-five seconds.",
+            ),
+            (
+                "The video is 1:02:33 long.",
+                "The video is one hour two minutes thirty-three seconds long.",
+            ),
+            ("It took 0:00:05.", "It took five seconds."),
+            ("It took 2:00:00.", "It took two hours."),
+            ("12:30:45", "twelve hours thirty minutes forty-five seconds"),
+            ("They won 21:19", "They won twenty-one to nineteen"),
+            ("aspect ratio 16:9", "aspect ratio sixteen to nine"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "at 25:00:00",
+            "12:61:00",
+            "12:30:61",
+            "12:30:456",
+            "1:30:45:10",
+            "John 1:30:45",
+            "ratio 1:10:20",
+            "a ratio of 1:30:45",
+        ],
+    );
+    keeps_sentences("en", &["He ran it in 1:30:45. Then he rested."]);
+}
+
+#[test]
+fn ranges_of_times_and_halves_of_the_day() {
+    check(
+        "en",
+        &[
+            ("Open 9am-5pm.", "Open nine am to five pm."),
+            ("$5-10", "five to ten dollars"),
+            (
+                "Open 9 a.m.-5 p.m. daily.",
+                "Open nine a.m. to five p.m. daily.",
+            ),
+            ("10:30 a.m.–1 p.m.", "ten thirty a.m. to one p.m."),
+            ("from noon-2 p.m.", "from noon to two p.m."),
+            ("midnight-6am", "midnight to six am"),
+            ("9:30am-noon", "nine thirty am to noon"),
+            ("at 10:30-11:30pm", "at ten thirty to eleven thirty pm"),
+            ("from 11:00-noon", "from eleven o'clock to noon"),
+            ("9:00-5:00 pm", "nine o'clock to five pm"),
+            ("At 10:30pm.", "At ten thirty pm."),
+            ("At 9am.", "At nine am."),
+            ("at 9:00am", "at nine am"),
+            ("At 10:30PM.", "At ten thirty PM."),
+            ("At 2 PM.", "At two PM."),
+            ("Phil 6:30pm", "Phil six thirty pm"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "13pm",
+            "0am",
+            "9am-5",
+            "at 9-5pm",
+            "noon-3",
+            "afternoon-2pm",
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &["We open at 9 a.m. Then we rest.", "Open 9am-5 p.m. Come."],
+    );
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    // Not a quarter, or no year after it: the year alone is read.
+    check(
+        "en",
+        &[
+            ("Q5 2024", "Q5 twenty twenty-four"),
+            ("9 amazing", "nine amazing"),
+        ],
+    );
+    check(
+        "en",
+        &[
+            (
+                "In 12/2024 we met.",
+                "In December twenty twenty-four we met.",
+            ),
+            ("01/2024", "January twenty twenty-four"),
+            ("12/1999", "December nineteen ninety-nine"),
+            (
+                "On 2024/12/25 we met.",
+                "On December twenty-fifth, twenty twenty-four we met.",
+            ),
+            (
+                "In Q3 2024 sales rose.",
+                "In third quarter of twenty twenty-four sales rose.",
+            ),
+            ("Q1 1999.", "first quarter of nineteen ninety-nine."),
+            ("in the 1960s", "in the nineteen sixties"),
+            ("the 1960's", "the nineteen sixties"),
+            ("the 1900s", "the nineteen hundreds"),
+            ("the 2000s", "the two thousands"),
+            ("the 2010s", "the twenty tens"),
+            ("the 90s", "the nineties"),
+            ("in her 30s", "in her thirties"),
+            ("the late 60s", "the late sixties"),
+            ("in the '60s", "in the sixties"),
+            ("in the ’80s", "in the eighties"),
+            ("1960s-era", "nineteen sixties era"),
+            (
+                "From 1965-66 he worked.",
+                "From nineteen sixty-five to sixty-six he worked.",
+            ),
+            (
+                "the 2024–25 season",
+                "the twenty twenty-four to twenty-five season",
+            ),
+            ("1999-00", "nineteen ninety-nine to two thousand"),
+            ("1965-1966", "nineteen sixty-five to nineteen sixty-six"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "1/2024",
+            "13/2024",
+            "12/3000",
+            "12/2024/1",
+            "On 12/25 we met.",
+            "In 2024/13/01.",
+            "Q3",
+            "1000s of people",
+            "It took 45s.",
+            "wait 30s",
+            "30s",
+            "'99",
+            "the 00s",
+            "2024-12",
+            "2010-11",
+            "2008-09",
+            "1965-64",
+            "1965-660",
+            "0965-66",
+            "Version 1.2.3",
+        ],
+    );
+    keeps_sentences("en", &["It was 12/2024. Then Q3 2024. The 90s. Fine."]);
 }

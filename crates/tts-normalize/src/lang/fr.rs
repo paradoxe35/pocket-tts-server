@@ -301,6 +301,9 @@ static DATA: Data = Data {
     ratio_words: &["ratio", "rapport", "proportion", "format", "échelle"],
     ratio_to: "sur",
     of: "de",
+    time_names: &["midi", "minuit"],
+    quarters: &["T"],
+    quarter: ["trimestre", ""],
     ..BASIC
 };
 

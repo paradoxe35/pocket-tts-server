@@ -288,7 +288,12 @@ impl Scanner<'_> {
                 .or_else(|| self.short_name(i))
                 .or_else(|| self.abbreviation(i))
                 .or_else(|| self.roman(i))
-                .or_else(|| self.slash_words(i));
+                .or_else(|| self.slash_words(i))
+                .or_else(|| self.quarter_year(i))
+                .or_else(|| self.time_name_range(i));
+        }
+        if matches!(c, '\'' | '’') && self.digit(i + 1) {
+            return self.decade(i);
         }
         if let Some(m) = self.symbol(i) {
             return Some(m);
@@ -809,6 +814,14 @@ impl Scanner<'_> {
             return Match::new(i + 3, self.lang.fraction(n, d)?.to_string());
         }
         if let Some(m) = self.date(i) {
+            return Some(m);
+        }
+        if let Some(m) = self
+            .month_year(i)
+            .or_else(|| self.year_range(i))
+            .or_else(|| self.decade(i))
+            .or_else(|| self.day_half_range(i))
+        {
             return Some(m);
         }
         if let Some(m) = self.duration(i) {
@@ -1423,7 +1436,7 @@ impl Scanner<'_> {
         Match::new(end, self.lang.ordinal_with_suffix(&digits, suffix)?)
     }
 
-    /// "15/03/2024", "15.03.2024", "2024-03-15".
+    /// "15/03/2024", "15.03.2024", "2024-03-15", "2024/03/15".
     fn date(&self, i: usize) -> Option<Match> {
         let first = self.digits_at(i);
         let separator = self.char(i + first.len())?;
@@ -1441,7 +1454,7 @@ impl Scanner<'_> {
         if !self.is_end(end) {
             return None;
         }
-        let iso = first.len() == 4 && separator == '-';
+        let iso = first.len() == 4 && matches!(separator, '-' | '/');
         let (year, a, b) = if iso {
             if second.len() != 2 || third.len() != 2 {
                 return None;
@@ -1526,6 +1539,12 @@ impl Scanner<'_> {
         if parts.len() < 2 || !self.is_end(end) {
             return None;
         }
+        let spoken = self.duration_words(&parts)?;
+        Match::new(self.past_period(last_symbol, end), spoken)
+    }
+
+    /// The parts of a duration, each with the index of its unit in `DURATIONS`, read.
+    fn duration_words(&self, parts: &[(String, usize)]) -> Option<String> {
         let mut spoken = parts
             .iter()
             .map(|(digits, unit)| {
@@ -1534,12 +1553,273 @@ impl Scanner<'_> {
             })
             .collect::<Option<Vec<_>>>()?;
         let last = spoken.pop()?;
-        let spoken = if self.data.duration_and {
+        Some(if spoken.is_empty() {
+            last
+        } else if self.data.duration_and {
             format!("{} {} {last}", spoken.join(", "), self.data.and)
         } else {
             format!("{} {last}", spoken.join(" "))
+        })
+    }
+
+    /// "1:30:45", hours, minutes and seconds, with the colon after the minutes at `colon`: a time
+    /// after a word of time or before `Data::hour_word_after` ("at 13:30:45", "um 13:30:45 Uhr"),
+    /// otherwise a duration whose parts at zero are not read ("ran it in 2:05:00"); after a word
+    /// of `Data::ratio_words` it is a ratio of three numbers and stays ("ratio 1:10:20").
+    fn seconds_time(&self, i: usize, hours: &str, minutes: &str, colon: usize) -> Option<Match> {
+        let previous = self.previous_word(i).to_lowercase();
+        if self.data.ratio_words.contains(&previous.as_str()) || self.ratio_of(i) {
+            return None;
+        }
+        let seconds = self.digits_at(colon + 1);
+        let mut end = colon + 1 + seconds.len();
+        let (h, m, s): (u64, u64, u64) = (
+            hours.parse().ok()?,
+            minutes.parse().ok()?,
+            seconds.parse().ok()?,
+        );
+        if minutes.len() != 2 || seconds.len() != 2 || m > 59 || s > 59 {
+            return None;
+        }
+        let hour_word = self.data.hour_word_after;
+        let hour_word_after = !hour_word.is_empty() && self.next_word(end) == hour_word;
+        let clock = hour_word_after || self.lang.is_time_word(&previous);
+        if clock && hour_word_after {
+            end += 1 + hour_word.chars().count();
+        }
+        if !self.is_end(end) || (clock && h > 24) {
+            return None;
+        }
+        let spoken = if clock {
+            match s {
+                0 => self.lang.time(h, m, false)?,
+                s => self.lang.time_seconds(h, m, s)?,
+            }
+        } else {
+            let parts: Vec<(String, usize)> = [hours, minutes, &seconds]
+                .into_iter()
+                .enumerate()
+                .filter(|(_, digits)| strip_zeros(digits) != "0")
+                .map(|(unit, digits)| (digits.to_string(), unit))
+                .collect();
+            self.duration_words(&parts)?
         };
-        Match::new(self.past_period(last_symbol, end), spoken)
+        Match::new(end, spoken)
+    }
+
+    /// A month and a year: "12/2024", the month in two digits.
+    fn month_year(&self, i: usize) -> Option<Match> {
+        if self.char(i + 2) != Some('/') {
+            return None;
+        }
+        let month = self.digits_at(i);
+        let year = self.digits_at(i + 3);
+        let end = i + 7;
+        let m: u64 = month.parse().ok()?;
+        let y: u64 = year.parse().ok()?;
+        if month.len() != 2
+            || year.len() != 4
+            || !(1..=12).contains(&m)
+            || !(1000..=2099).contains(&y)
+            || !self.is_end(end)
+        {
+            return None;
+        }
+        Match::new(end, self.lang.month_year(m, &year)?)
+    }
+
+    /// A range of years whose last is written with two digits that are no month ("1965-66",
+    /// "2024–25", "1999-00"), as "2010-11" may be a year and a month.
+    fn year_range(&self, i: usize) -> Option<Match> {
+        if !self.char(i + 4).is_some_and(|c| HYPHENS.contains(&c)) {
+            return None;
+        }
+        let first = self.digits_at(i);
+        let hyphen = i + first.len();
+        let last = self.digits_at(hyphen + 1);
+        let end = hyphen + 1 + last.len();
+        if first.len() != 4 || last.len() != 2 || !self.is_end(end) || self.data.to.is_empty() {
+            return None;
+        }
+        let start: u64 = first.parse().ok()?;
+        let short: u64 = last.parse().ok()?;
+        if (1..=12).contains(&short) {
+            return None;
+        }
+        let mut year = start / 100 * 100 + short;
+        if year <= start {
+            year += 100;
+            if year - start > 10 {
+                return None;
+            }
+        }
+        if !(1000..=2099).contains(&start) || year > 2099 {
+            return None;
+        }
+        let spoken = self.lang.range_words(
+            &self.lang.year(&first)?,
+            &self.lang.short_year(&year.to_string(), &last)?,
+            &self.previous_word(i),
+        );
+        Match::new(end, spoken)
+    }
+
+    /// A decade or a number with one of `Data::decade_suffixes`: "1960s", "the 90s", "'60s",
+    /// "60er", and "1960er-Jahre", whose word after the hyphen is read as written.
+    fn decade(&self, i: usize) -> Option<Match> {
+        if self.data.decade_suffixes.is_empty() {
+            return None;
+        }
+        let apostrophe = matches!(self.chars[i], '\'' | '’');
+        let start = i + usize::from(apostrophe);
+        let digits = self.digits_at(start);
+        let after = start + digits.len();
+        let suffix = self
+            .data
+            .decade_suffixes
+            .iter()
+            .find(|s| self.starts_with(after, s))?;
+        let mut end = after + suffix.chars().count();
+        let mut spoken = self
+            .lang
+            .decade(&digits, suffix, &self.previous_word(i), apostrophe)?;
+        if self.char(end) == Some('-') {
+            let word: String = self.chars[end + 1..]
+                .iter()
+                .take_while(|c| c.is_alphabetic())
+                .collect();
+            if !word.is_empty() && self.is_end(end + 1 + word.chars().count()) {
+                spoken = format!("{spoken} {word}");
+                end += 1 + word.chars().count();
+            }
+        }
+        if !self.is_end(end) {
+            return None;
+        }
+        Match::new(end, spoken)
+    }
+
+    /// A quarter of a year: "Q3 2024", "T3 2024".
+    fn quarter_year(&self, i: usize) -> Option<Match> {
+        let letter = self.data.quarters.iter().find(|q| self.starts_with(i, q))?;
+        let digit = i + letter.chars().count();
+        let number = self.char(digit)?.to_digit(10)?;
+        if !(1..=4).contains(&number) || !self.year_after(digit + 1) {
+            return None;
+        }
+        let year = self.digits_at(digit + 2);
+        let spoken = self
+            .lang
+            .quarter(number.into(), &year, &self.previous_word(i))?;
+        Match::new(digit + 6, spoken)
+    }
+
+    /// An hour of 1 to 12 at `i`, with its minutes or not, and one of `Data::day_halves` glued to
+    /// it or after a space ("9am", "10:30pm", "9 a.m."), before the end of a word or a hyphen:
+    /// where it ends, its reading with that word as written ("ten thirty pm"), and whether that
+    /// word is glued.
+    fn day_half_time(&self, i: usize) -> Option<(usize, String, bool)> {
+        if self.data.day_halves.is_empty() {
+            return None;
+        }
+        let hours = self.digits_at(i);
+        let h: u64 = hours.parse().ok()?;
+        if hours.len() > 2 || !(1..=12).contains(&h) {
+            return None;
+        }
+        let mut j = i + hours.len();
+        let mut m = 0;
+        if self.char(j) == Some(':') {
+            let minutes = self.digits_at(j + 1);
+            m = minutes.parse().ok()?;
+            if minutes.len() != 2 || m > 59 {
+                return None;
+            }
+            j += 3;
+        }
+        let glued = !self.char(j).is_some_and(is_space);
+        let k = self.skip_space(j);
+        let half = self.data.day_halves.iter().find_map(|half| {
+            let len = half.chars().count();
+            let end = k + len;
+            let matches = end <= self.chars.len()
+                && self.chars[k..end]
+                    .iter()
+                    .flat_map(|c| c.to_lowercase())
+                    .eq(half.chars());
+            let ends = self.is_end(end) || self.char(end).is_some_and(|c| HYPHENS.contains(&c));
+            (matches && ends && !self.char(end).is_some_and(char::is_alphanumeric)).then_some(end)
+        })?;
+        let time = match m {
+            0 => self.lang.cardinal(&hours)?,
+            m => self.lang.time(h, m, false)?,
+        };
+        let written: String = self.chars[k..half].iter().collect();
+        Some((half, format!("{time} {written}"), glued))
+    }
+
+    /// A time of the end of a range after its hyphen, at `j`: "5pm", "5 p.m.", "17:00", "17h",
+    /// or one of `Data::time_names`.
+    fn range_end_time(&self, j: usize) -> Option<(usize, String)> {
+        if let Some((end, spoken, _)) = self.day_half_time(j) {
+            return Some((end, spoken));
+        }
+        if self.digit(j) {
+            return self.time_or_reference(j).map(|m| (m.end, m.spoken));
+        }
+        self.time_name(j)
+    }
+
+    /// One of `Data::time_names` at `j`, as written.
+    fn time_name(&self, j: usize) -> Option<(usize, String)> {
+        let letters = self.chars[j..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        let word = &self.chars[j..j + letters];
+        let found = self
+            .data
+            .time_names
+            .iter()
+            .any(|name| word.iter().flat_map(|c| c.to_lowercase()).eq(name.chars()));
+        let end = j + letters;
+        (found && (self.is_end(end) || self.char(end).is_some_and(|c| HYPHENS.contains(&c))))
+            .then(|| (end, word.iter().collect()))
+    }
+
+    /// A time with the half of the day glued to it ("10:30pm"), or a range of times with it
+    /// ("9am-5pm", "9 a.m.-5 p.m.", "9am-noon").
+    fn day_half_range(&self, i: usize) -> Option<Match> {
+        let (end, spoken, glued) = self.day_half_time(i)?;
+        if self.char(end).is_some_and(|c| HYPHENS.contains(&c))
+            && let Some((to_end, to)) = self.range_end_time(end + 1)
+            && self.is_end(to_end)
+        {
+            return Match::new(to_end, format!("{spoken} {} {to}", self.data.to));
+        }
+        if glued && self.is_end(end) {
+            return Match::new(end, spoken);
+        }
+        None
+    }
+
+    /// A range of times from one of `Data::time_names`: "noon-2 p.m.", "midi-14h".
+    fn time_name_range(&self, i: usize) -> Option<Match> {
+        let letters = self.chars[i..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        if self.data.time_names.is_empty()
+            || !self.char(i + letters).is_some_and(|c| HYPHENS.contains(&c))
+        {
+            return None;
+        }
+        let (end, name) = self.time_name(i)?;
+        let (to_end, to) = self.range_end_time(end + 1)?;
+        if !self.is_end(to_end) {
+            return None;
+        }
+        Match::new(to_end, format!("{name} {} {to}", self.data.to))
     }
 
     /// Past the period of the unit `symbol` that ends at `end` when it is one of
@@ -1585,6 +1865,9 @@ impl Scanner<'_> {
                 } || self.verse_like(&hours, &minutes, end));
             if is_reference {
                 return self.reference(i, true, false);
+            }
+            if self.char(end) == Some(':') {
+                return self.seconds_time(i, &hours, &minutes, end);
             }
             return self.clock(&hours, &minutes, end, false);
         }
@@ -1943,19 +2226,23 @@ impl Scanner<'_> {
         if h > 24 || minutes.len() != 2 || m > 59 {
             return None;
         }
-        let mut spoken = self.lang.time(h, m, hours_word)?;
-        let mut end = end;
+        // "17:00 h", where "h" is the word of the hour ("a las 17:00 h").
+        let h_after = self.data.hours_word
+            && !hours_word
+            && self.next_word(end) == "h"
+            && self.is_end(end + 2);
+        let mut spoken = self.lang.time(h, m, hours_word || h_after)?;
+        let mut end = end + if h_after { 2 } else { 0 };
         let hour_word = self.data.hour_word_after;
         if !hour_word.is_empty() && self.next_word(end) == hour_word {
             end += 1 + hour_word.chars().count();
         }
-        // "9:00-17:00", "9h-17h"
+        // "9:00-17:00", "9h-17h", "10:30-11:30pm", "11:00-noon"
         if self.char(end).is_some_and(|c| HYPHENS.contains(&c))
-            && self.digit(end + 1)
-            && let Some(next) = self.time_or_reference(end + 1)
+            && let Some((next_end, next)) = self.range_end_time(end + 1)
         {
-            spoken = format!("{spoken} {} {}", self.data.to, next.spoken);
-            end = next.end;
+            spoken = format!("{spoken} {} {next}", self.data.to);
+            end = next_end;
         }
         if !self.is_end(end) {
             return None;

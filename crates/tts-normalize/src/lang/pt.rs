@@ -358,6 +358,8 @@ static DATA: Data = Data {
     ratio_words: &["proporção", "razão", "formato", "escala"],
     ratio_to: "para",
     of: "de",
+    quarters: &["T"],
+    quarter: ["trimestre", "de"],
     ..BASIC
 };
 
@@ -608,6 +610,14 @@ impl Language for Portuguese {
             self.cardinal(&day.to_string())?
         };
         Some(format!("{day} de {name} de {}", self.year(year)?))
+    }
+
+    fn month_year(&self, month: u64, year: &str) -> Option<String> {
+        Some(format!(
+            "{} de {}",
+            self.month_name(month)?,
+            self.year(year)?
+        ))
     }
 
     /// "uma casa", "duas pessoas", and "primeiro de janeiro" in Brazil.

@@ -1576,3 +1576,80 @@ fn scores_and_ratios() {
     );
     unchanged("fr", &["16:9", "3-1", "une cote de 2:1"]);
 }
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "fr",
+        &[
+            (
+                "À 1:30:45 nous partons.",
+                "À une heure trente et quarante-cinq secondes nous partons.",
+            ),
+            ("à 13:30:00", "à treize heures trente"),
+            (
+                "Il a couru en 2:05:30.",
+                "Il a couru en deux heures cinq minutes trente secondes.",
+            ),
+        ],
+    );
+    unchanged("fr", &["à 25:00:00", "12:61:00", "12:30:4"]);
+}
+
+#[test]
+fn ranges_of_times() {
+    check(
+        "fr",
+        &[
+            ("Ouvert 9h-17h.", "Ouvert neuf heures à dix-sept heures."),
+            ("de 9h à 17h", "de neuf heures à dix-sept heures"),
+            ("midi-14h", "midi à quatorze heures"),
+            ("minuit-6h", "minuit à six heures"),
+            ("à 17:00 h", "à dix-sept heures"),
+        ],
+    );
+    unchanged("fr", &["midi-3", "9am-5pm"]);
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    check(
+        "fr",
+        &[
+            ("T5 2024", "T5 deux mille vingt-quatre"),
+            ("Q3 2024", "Q3 deux mille vingt-quatre"),
+        ],
+    );
+    check(
+        "fr",
+        &[
+            (
+                "En 12/2024 nous partons.",
+                "En décembre deux mille vingt-quatre nous partons.",
+            ),
+            (
+                "Le 2024/12/25.",
+                "Le vingt-cinq décembre deux mille vingt-quatre.",
+            ),
+            (
+                "Au T3 2024, les ventes.",
+                "Au troisième trimestre deux mille vingt-quatre, les ventes.",
+            ),
+            ("T1 2024", "premier trimestre deux mille vingt-quatre"),
+            ("Les années 60.", "Les années soixante."),
+            (
+                "De 1965-66 il travailla.",
+                "De mille neuf cent soixante-cinq à mille neuf cent soixante-six il travailla.",
+            ),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "Le 25/12 nous partons.",
+            "un T3 dans Paris",
+            "1960s",
+            "2010-11",
+        ],
+    );
+}

@@ -1,10 +1,10 @@
 # tts-normalize
 
-Text normalization for text-to-speech: numbers, decimals, percentages, ordinals, years, dates,
-times, amounts, units, durations, ranges, phone numbers, fractions, symbols, signs between numbers,
-scores and ratios, Roman numerals, Bible references and abbreviations written out as words in the
-text's language, and words in capitals written as normal text, since a TTS model reads text as
-written.
+Text normalization for text-to-speech: numbers, decimals, percentages, ordinals, years, decades,
+dates, quarters, times, amounts, units, durations, ranges, phone numbers, fractions, symbols, signs
+between numbers, scores and ratios, Roman numerals, Bible references and abbreviations written out
+as words in the text's language, and words in capitals written as normal text, since a TTS model
+reads text as written.
 
 > Le 25 juillet 1965, à 12h30, 1 000 personnes, soit 2,5 %.
 >

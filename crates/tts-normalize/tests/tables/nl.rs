@@ -151,7 +151,7 @@ fn times() {
             ("om 10:45.", "om tien uur vijfenveertig."),
         ],
     );
-    unchanged("nl", &["om 25:00", "12:30:45", "12.30", "12.3 uur"]);
+    unchanged("nl", &["om 25:00", "12:30:4", "12.30", "12.3 uur"]);
 }
 
 #[test]
@@ -652,4 +652,38 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
         ],
     );
     unchanged("nl", &["16:9", "3-1", "x86", "x2", "mln"]);
+}
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "nl",
+        &[
+            (
+                "om 13:30:45 uur",
+                "om dertien uur dertig en vijfenveertig seconden",
+            ),
+            (
+                "Hij liep 2:05:30.",
+                "Hij liep twee uur vijf minuten dertig seconden.",
+            ),
+        ],
+    );
+    unchanged("nl", &["om 25:00:00", "12:61:00"]);
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    check("nl", &[("Q5 2024", "Q5 tweeduizend vierentwintig")]);
+    check(
+        "nl",
+        &[
+            ("In 12/2024.", "In december tweeduizend vierentwintig."),
+            ("Q2 2024", "tweede kwartaal van tweeduizend vierentwintig"),
+            ("K2 2024", "tweede kwartaal van tweeduizend vierentwintig"),
+            ("De jaren 60.", "De jaren zestig."),
+            ("Van 9-17 uur.", "Van negen tot zeventien uur."),
+        ],
+    );
+    unchanged("nl", &["13/2024"]);
 }

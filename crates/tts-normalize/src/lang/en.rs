@@ -4,6 +4,11 @@ use crate::language::{BASIC, Data, Language, abbreviations, strip_zeros};
 
 pub(crate) struct English;
 
+/// The words before a decade of two digits ("the 90s", "in her 30s", "the late 60s").
+const DECADE_WORDS: &[&str] = &[
+    "the", "their", "his", "her", "my", "your", "our", "its", "early", "mid", "late",
+];
+
 /// The books of the Bible, for "John 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Genesis",
@@ -427,6 +432,11 @@ static DATA: Data = Data {
     ],
     ratio_to: "to",
     of: "of",
+    day_halves: &["a.m.", "p.m.", "a.m", "p.m", "am", "pm"],
+    time_names: &["noon", "midnight"],
+    quarters: &["Q"],
+    quarter: ["quarter", "of"],
+    decade_suffixes: &["'s", "’s", "s"],
     ..BASIC
 };
 
@@ -489,6 +499,38 @@ impl Language for English {
         let name = self.month_name(month)?;
         let day = self.ordinal(&day.to_string(), false)?;
         Some(format!("{name} {day}, {}", self.year(year)?))
+    }
+
+    /// "sixty-six" after "nineteen sixty-five" ("1965-66"), and the whole year in a new century
+    /// ("1999-00").
+    fn short_year(&self, year: &str, digits: &str) -> Option<String> {
+        if digits == "00" {
+            return self.year(year);
+        }
+        self.cardinal(digits)
+    }
+
+    /// "nineteen sixties", "the nineties", "'60s": a decade from 1100 to 2090, or of two digits
+    /// after an apostrophe or one of `DECADE_WORDS` ("in their 20s"), so that "45s" or "wait 30s"
+    /// stay as written.
+    fn decade(&self, digits: &str, _: &str, previous: &str, apostrophe: bool) -> Option<String> {
+        let n: u64 = digits.parse().ok()?;
+        if !n.is_multiple_of(10) {
+            return None;
+        }
+        let spoken = match digits.len() {
+            4 if !apostrophe && (1100..=2090).contains(&n) => self.year(digits)?,
+            2 if (10..=90).contains(&n)
+                && (apostrophe || DECADE_WORDS.contains(&previous.to_lowercase().as_str())) =>
+            {
+                self.cardinal(digits)?
+            }
+            _ => return None,
+        };
+        Some(match spoken.strip_suffix('y') {
+            Some(head) => format!("{head}ies"),
+            None => format!("{spoken}s"),
+        })
     }
 
     /// "Henry the eighth". "I" alone is never a number in English.

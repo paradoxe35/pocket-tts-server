@@ -736,3 +736,36 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
     );
     unchanged("pt", &["16:9", "3-1", "x86"]);
 }
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "pt",
+        &[
+            (
+                "Às 13:30:45.",
+                "Às treze, trinta minutos e quarenta e cinco segundos.",
+            ),
+            (
+                "Correu em 2:05:30.",
+                "Correu em duas horas, cinco minutos e trinta segundos.",
+            ),
+        ],
+    );
+    unchanged("pt", &["às 25:00:00", "12:61:00"]);
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    check("pt", &[("T5 2024", "T5 dois mil e vinte e quatro")]);
+    check(
+        "pt",
+        &[
+            ("Em 12/2024.", "Em dezembro de dois mil e vinte e quatro."),
+            ("T4 2024", "quarto trimestre de dois mil e vinte e quatro"),
+            ("Os anos 60.", "Os anos sessenta."),
+            ("Aberto 9h-17h.", "Aberto nove horas a dezessete horas."),
+        ],
+    );
+    unchanged("pt", &["13/2024", "2010-11"]);
+}

@@ -676,3 +676,37 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
     );
     unchanged("it", &["16:9", "3-1", "x86", "x2", "mln", "R$ 5x"]);
 }
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "it",
+        &[
+            (
+                "Alle 13:30:45.",
+                "Alle tredici, trenta minuti e quarantacinque secondi.",
+            ),
+            (
+                "Ha corso in 2:05:30.",
+                "Ha corso in due ore, cinque minuti e trenta secondi.",
+            ),
+        ],
+    );
+    unchanged("it", &["alle 25:00:00", "12:61:00"]);
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    check("it", &[("T5 2024", "T5 duemilaventiquattro")]);
+    check(
+        "it",
+        &[
+            ("Nel 12/2024.", "Nel dicembre duemilaventiquattro."),
+            ("Q1 2024", "primo trimestre duemilaventiquattro"),
+            ("T2 2024", "secondo trimestre duemilaventiquattro"),
+            ("Gli anni 60.", "Gli anni sessanta."),
+            ("Aperto 9:00-17:00.", "Aperto nove a diciassette."),
+        ],
+    );
+    unchanged("it", &["13/2024", "2010-11"]);
+}

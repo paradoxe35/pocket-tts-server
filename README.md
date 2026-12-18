@@ -389,14 +389,14 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 
 | Language | Support | What is read |
 |---|---|---|
-| English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), dates, abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers, fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "×2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
-| French (`fr`) | full | the same, with "12h30", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs, "Jean 3.16" references, "1,2 M€", "3 Md$" and "2,5 k€", "3 ans 1/2" ("trois ans et demi"); the traditional spelling ("vingt et un") |
-| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse"), "12.30 Uhr", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1") |
-| Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "1.º", regnal ordinals ("Felipe II") |
-| Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "primeiro de janeiro" |
-| Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo" |
-| Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers, "2 1/2" ("tweeënhalf") |
-| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings, units, minutes and seconds, dates, ranges, mixed numbers ("mbili na nusu"), references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
+| English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), decades ("1960s", "the '60s"), ranges of years ("1965-66"), dates ("2024/12/25"), months with a year ("12/2024"), quarters ("Q3 2024"), abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, with seconds ("1:30:45") and the half of the day ("10:30pm", "9am-5pm", "noon-2 p.m."), amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers, fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "×2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
+| French (`fr`) | full | the same, with "12h30", "midi-14h", "T3 2024", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs, "Jean 3.16" references, "1,2 M€", "3 Md$" and "2,5 k€", "3 ans 1/2" ("trois ans et demi"); the traditional spelling ("vingt et un") |
+| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse", "im dritten Quartal"), "12.30 Uhr", "die 60er Jahre", "1960er-Jahre", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1") |
+| Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "17 h" and "9h30" ("diecisiete horas"), "T3 2024", "1.º", regnal ordinals ("Felipe II") |
+| Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "primeiro de janeiro", "T3 2024" |
+| Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo", "Q3 2024" and "T3 2024" |
+| Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers, "2 1/2" ("tweeënhalf"), "Q3 2024" and "K3 2024" |
+| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings, units, minutes and seconds, dates and months with a year ("12/2024"), ranges, mixed numbers ("mbili na nusu"), references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
 | Hausa, Yoruba, Amharic, Tigrinya (`hau`, `yor`, `amh`, `tir`) | partial | numbers, decimals and percentages only; Yoruba up to 100 (its counting by twenties has several accepted forms past that) |
 | The other Africa TTS languages | none | text as written |
 
@@ -466,7 +466,22 @@ fraction), with a noun or a unit between them in French only ("3 ans 1/2", "3 kg
 kilogrammes et demi", but "3 et 1/2" is not one; "1 1/2 litre" is "un et demi litre", and "demie"
 needs a noun the normalizer knows as feminine). A decimal without its zero is read only with a
 decimal point, before the end, punctuation, a unit or a percent sign (".5", ".5 km"; ".22 caliber"
-and a French ",5" stay). The units are each language's ("Go" in French, "GB" in every language). After
+and a French ",5" stay). A time with seconds ("1:30:45") is a time after a word of time or
+before "Uhr" or "uur" ("at 13:30:45" is "at thirteen thirty and forty-five seconds", and in Spanish,
+Italian and Portuguese the hour, then the minutes and seconds as a duration: "a las trece, treinta
+minutos y cuarenta y cinco segundos"), and a duration otherwise, without its parts at zero ("ran it
+in 2:05:00" is "two hours five minutes"), and after a word of ratios it stays ("ratio 1:10:20"). "am" and "pm" glued to an hour of 1 to 12 are read apart,
+as written ("10:30pm" is "ten thirty pm"), and so are they in a range of times ("9 a.m.-5 p.m.",
+"noon-2 p.m.", "midi-14h"); in Spanish, "h" after an hour is "horas" ("de 9 a 17 h", "a las 17:00
+h"). A month with its year needs the month in two digits and a year from 1000 to 2099 ("12/2024",
+not "1/2024", which may be a fraction, nor "12/25"); a quarter needs a year ("Q3 2024", "T3 2024"
+in French, Spanish, Italian and Portuguese, not "Q3" or "un T3"). An English decade of four digits
+runs from 1100 to 2090 ("1960s", not "1000s of people"), and one of two digits needs an apostrophe
+or a word such as "the", "her" or "late" before it ("the 90s", "'60s", not "wait 30s" or "45s");
+the German "60er", "1960ern" and "5er" are read with any number. A range of years whose last is
+written with two digits is read only when they cannot be a month ("1965-66", "2024-25", "1999-00";
+"2010-11" may be November 2010 and stays), the last as its two digits in English ("nineteen
+sixty-five to sixty-six") and as the whole year in the other languages. The units are each language's ("Go" in French, "GB" in every language). After
 a decimal the unit is plural, but singular below two in French, as the Académie française and the
 OQLF have it ("1,80 m" is "un virgule quatre-vingts mètre"); a word after the number such as
 "million" is read as written. Case is restored without a dictionary: a sentence in capitals loses its
