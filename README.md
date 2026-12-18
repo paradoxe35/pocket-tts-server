@@ -389,14 +389,14 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 
 | Language | Support | What is read |
 |---|---|---|
-| English (`en`) | full | numbers, decimals, percentages, ordinals ("1st"), years ("nineteen sixty-five"), dates, abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, amounts in €, $, £ and CFA francs, units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers, fractions, symbols (§, &, #, ~), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
-| French (`fr`) | full | the same, with "12h30", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs, "Jean 3.16" references; the traditional spelling ("vingt et un") |
-| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse"), "12.30 Uhr", "eine Person", "Ludwig XIV." |
+| English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), dates, abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers, fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "x2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
+| French (`fr`) | full | the same, with "12h30", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs, "Jean 3.16" references, "1,2 M€", "3 Md$" and "2,5 k€", "3 ans 1/2" ("trois ans et demi"); the traditional spelling ("vingt et un") |
+| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse"), "12.30 Uhr", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1") |
 | Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "1.º", regnal ordinals ("Felipe II") |
 | Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "primeiro de janeiro" |
 | Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo" |
-| Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers |
-| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano"), shillings, units, minutes and seconds, dates, ranges, references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
+| Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers, "2 1/2" ("tweeënhalf") |
+| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings, units, minutes and seconds, dates, ranges, mixed numbers ("mbili na nusu"), references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
 | Hausa, Yoruba, Amharic, Tigrinya (`hau`, `yor`, `amh`, `tir`) | partial | numbers, decimals and percentages only; Yoruba up to 100 (its counting by twenties has several accepted forms past that) |
 | The other Africa TTS languages | none | text as written |
 
@@ -442,7 +442,21 @@ h"). "s" alone is seconds only after a decimal or in a duration ("1.5 s", "1 min
 another unit ("6 ft 2 in", not "3 in the box" or "the goalie let 4 in."), or for a unit of time not
 before a number (Dutch "90 min", not "5 min 3"); the period of a unit written as an
 abbreviation ("min.", "ft.", not "km") before a lowercase word goes
-("5 min. then left"). The units are each language's ("Go" in French, "GB" in every language). After
+("5 min. then left"). A scale written as a symbol is read only with a currency ("$1.2M", "1,2 M€",
+"R$ 3 bi", not "1,2 M" or "5M people"), a letter alone only right after the number or before the
+currency ("$5 M. Dupont" stays), and a thousand is multiplied out ("€2.5k" is "two thousand five
+hundred euros"); two digits after the separator that is not the language's decimal one are cents
+only next to a currency ("1,99 €" in English, "1.50 $" in French). A hyphen between numbers with
+spaces is a minus only next to another sign ("10 - 3 = 7"), and stays otherwise ("10 - 20",
+"9:00 - 17:00"); "x" is a sign only between numbers with spaces ("3 x 5", English "by" before a unit:
+"2 x 3 m") or before a number up to ten ("x2", not "x86"), and "5x" only right after the number
+("4x4" stays); "<", ">" and the others are read only between numbers, so "<5" stays. A score is read
+only next to a word of scores ("won 3-1", "a 3-1 win", "gewann 3:1"; "won the game 3-1" and "3-1"
+alone stay), and a ratio next to a word of ratios ("aspect ratio 16:9", "2:1 odds", "a ratio of
+3:1"; "16:9" alone stays), never after a book or a word of time ("Mark 3:1", "at 16:30"). A mixed
+number is a whole number and a half, a third or a quarter ("2 1/2", "2½"), with a lowercase noun
+between them in French only ("3 ans 1/2"; "1 1/2 litre" is "un et demi litre"). A decimal without its
+zero is read only with a decimal point (".5"; a French ",5" stays). The units are each language's ("Go" in French, "GB" in every language). After
 a decimal the unit is plural, but singular below two in French, as the Académie française and the
 OQLF have it ("1,80 m" is "un virgule quatre-vingts mètre"); a word after the number such as
 "million" is read as written. Case is restored without a dictionary: a sentence in capitals loses its

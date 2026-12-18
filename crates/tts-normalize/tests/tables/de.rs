@@ -835,3 +835,44 @@ fn durations_after_a_preposition() {
         ],
     );
 }
+
+#[test]
+fn amounts_mixed_numbers_signs_scores_and_ratios() {
+    check(
+        "de",
+        &[
+            ("1,2 Mio. €", "eins Komma zwei Millionen Euro"),
+            ("1 Mio. €", "eine Million Euro"),
+            ("1 Mio €", "eine Million Euro"),
+            ("2,5 Mrd. $", "zwei Komma fünf Milliarden Dollar"),
+            ("2,5 k€", "zweitausendfünfhundert Euro"),
+            ("1 Tsd. €", "tausend Euro"),
+            (
+                "Er zahlte €1,2 Mio. Dann ging er.",
+                "Er zahlte eins Komma zwei Millionen Euro. Dann ging er.",
+            ),
+            ("2 1/2", "zweieinhalb"),
+            ("1 1/2 Stunden", "eineinhalb Stunden"),
+            ("21 1/2", "einundzwanzigeinhalb"),
+            ("3 1/4", "dreieinviertel"),
+            ("3 3/4", "dreidreiviertel"),
+            ("3 × 5", "drei mal fünf"),
+            ("10 - 3 = 7", "zehn minus drei gleich sieben"),
+            ("3 < 4", "drei kleiner als vier"),
+            ("±5", "plus minus fünf"),
+            ("5x", "fünf mal"),
+            ("1x", "ein mal"),
+            ("x2", "mal zwei"),
+            ("24/7", "vierundzwanzig sieben"),
+            ("50/50", "fifty-fifty"),
+            ("gewann 3:1", "gewann drei zu eins"),
+            ("mit 3:1 gewonnen", "mit drei zu eins gewonnen"),
+            ("ein 2:0 Sieg", "ein zwei zu null Sieg"),
+            ("im Format 16:9", "im Format sechzehn zu neun"),
+            ("um 16:30", "um sechzehn Uhr dreißig"),
+            ("Joh 3:16", "Joh drei, sechzehn"),
+        ],
+    );
+    unchanged("de", &["16:9", "3:1", "Joh 3,16x", "4x4"]);
+    keeps_sentences("de", &["Er zahlte €1,2 Mio. Dann 5x. Ende."]);
+}

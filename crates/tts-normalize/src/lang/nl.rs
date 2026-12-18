@@ -348,6 +348,55 @@ static DATA: Data = Data {
         "aas", "ers",
     ],
     acronyms: &[],
+    scale_symbols: &[
+        ("k", ["", ""]),
+        ("K", ["", ""]),
+        ("mln", ["miljoen", "miljoen"]),
+        ("M", ["miljoen", "miljoen"]),
+        ("mld", ["miljard", "miljard"]),
+    ],
+    mixed_fractions: ["half", "een derde", "twee derde", "een kwart", "drie kwart"],
+    expressions: &[("24/7", "vierentwintig zeven"), ("50/50", "fifty-fifty")],
+    times: "keer",
+    times_after: ["keer", "keer"],
+    by: "bij",
+    comparisons: [
+        "kleiner dan",
+        "groter dan",
+        "kleiner dan of gelijk aan",
+        "groter dan of gelijk aan",
+        "ongelijk aan",
+    ],
+    plus_minus: "plus of min",
+    score_words: &[
+        "won",
+        "wint",
+        "winnen",
+        "gewonnen",
+        "verloor",
+        "verliest",
+        "verliezen",
+        "verloren",
+        "versloeg",
+        "verslaat",
+        "zege",
+        "overwinning",
+        "nederlaag",
+        "gelijkspel",
+        "stand",
+        "eindstand",
+        "uitslag",
+    ],
+    score_to: "tegen",
+    ratio_words: &[
+        "verhouding",
+        "beeldverhouding",
+        "formaat",
+        "schaal",
+        "ratio",
+    ],
+    ratio_to: "op",
+    of: "van",
     ..BASIC
 };
 
@@ -442,6 +491,20 @@ impl Language for Dutch {
                 }
             }
         }
+    }
+
+    /// "anderhalf", "tweeënhalf", "vierenhalf", and "drie en een kwart".
+    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+        if noun.is_some() {
+            return None;
+        }
+        let number = self.cardinal(whole)?;
+        Some(match index {
+            0 if strip_zeros(whole) == "1" => "anderhalf".into(),
+            0 if number.ends_with('e') => format!("{number}ënhalf"),
+            0 => format!("{number}enhalf"),
+            _ => format!("{number} en {}", DATA.mixed_fractions[index]),
+        })
     }
 
     /// "negentienvijfenzestig", "negentienhonderdvijf", "tweeduizend vierentwintig".

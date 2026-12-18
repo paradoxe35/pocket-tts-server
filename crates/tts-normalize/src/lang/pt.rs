@@ -320,6 +320,43 @@ static DATA: Data = Data {
         "eh", "vó",
     ],
     acronyms: &["ia"],
+    scale_symbols: &[
+        ("k", ["", ""]),
+        ("K", ["", ""]),
+        ("mi", ["milhão", "milhões"]),
+        ("bi", ["bilhão", "bilhões"]),
+        ("tri", ["trilhão", "trilhões"]),
+    ],
+    mixed_fractions: [
+        "meio",
+        "um terço",
+        "dois terços",
+        "um quarto",
+        "três quartos",
+    ],
+    expressions: &[
+        ("24/7", "vinte e quatro por sete"),
+        ("50/50", "meio a meio"),
+    ],
+    times: "vezes",
+    times_after: ["vez", "vezes"],
+    by: "por",
+    comparisons: [
+        "menor que",
+        "maior que",
+        "menor ou igual a",
+        "maior ou igual a",
+        "diferente de",
+    ],
+    plus_minus: "mais ou menos",
+    score_words: &[
+        "venceu", "vence", "vencem", "ganhou", "ganha", "ganham", "perdeu", "perde", "perdem",
+        "vitória", "derrota", "empate", "empatou", "placar", "goleou", "goleada",
+    ],
+    score_to: "a",
+    ratio_words: &["proporção", "razão", "formato", "escala"],
+    ratio_to: "para",
+    of: "de",
     ..BASIC
 };
 

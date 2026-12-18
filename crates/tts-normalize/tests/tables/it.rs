@@ -607,7 +607,7 @@ fn a_sentence_after_a_month_and_set_as_a_word() {
                 "Hanno giocato cinque set, poi basta.",
             ),
             ("Il 2 set", "Il due set"),
-            ("Ha vinto 6-4 al 3 set", "Ha vinto 6-4 al tre set"),
+            ("Ha vinto 6-4 al 3 set", "Ha vinto sei a quattro al tre set"),
             ("mar. 5 nov.", "martedì cinque novembre."),
             ("il 2 set. 2024", "il due settembre duemilaventiquattro"),
         ],
@@ -630,4 +630,34 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
             ),
         ],
     );
+}
+
+#[test]
+fn amounts_mixed_numbers_signs_scores_and_ratios() {
+    check(
+        "it",
+        &[
+            ("1,2 mln €", "uno virgola due milioni di euro"),
+            ("1 mln €", "un milione di euro"),
+            ("3 mld €", "tre miliardi di euro"),
+            ("1,2 M€", "uno virgola due milioni di euro"),
+            ("2,5 k€", "duemilacinquecento euro"),
+            ("2 1/2", "due e mezzo"),
+            ("3 1/4", "tre e un quarto"),
+            ("3 × 5", "tre per cinque"),
+            ("10 - 3 = 7", "dieci meno tre uguale a sette"),
+            ("3 < 4", "tre minore di quattro"),
+            ("±5", "più o meno cinque"),
+            ("5x", "cinque volte"),
+            ("1x", "una volta"),
+            ("x2", "per due"),
+            ("24/7", "ventiquattro su sette"),
+            ("50/50", "cinquanta e cinquanta"),
+            ("ha vinto 3-1", "ha vinto tre a uno"),
+            ("formato 16:9", "formato sedici a nove"),
+            ("alle 16:30", "alle sedici e trenta"),
+            ("Giovanni 3:16", "Giovanni tre, sedici"),
+        ],
+    );
+    unchanged("it", &["16:9", "3-1", "x86", "mln"]);
 }

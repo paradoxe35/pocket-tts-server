@@ -146,6 +146,14 @@ static DATA: Data = Data {
     books: BIBLE_BOOKS,
     one_chapter_books: &["Yohana"],
     scales: &["elfu", "milioni", "bilioni"],
+    scale_symbols: &[
+        ("k", ["", ""]),
+        ("K", ["", ""]),
+        ("M", ["milioni", "milioni"]),
+        ("B", ["bilioni", "bilioni"]),
+        ("bn", ["bilioni", "bilioni"]),
+    ],
+    mixed_fractions: ["nusu", "theluthi", "theluthi mbili", "robo", "robo tatu"],
     ..BASIC
 };
 

@@ -200,8 +200,8 @@ fn symbols_and_fractions() {
     unchanged(
         "en",
         &[
-            "1/5", "24/7", "5/3", "a/b/c", "w/o", "AT&T", "R&D", "x = y", "a + b", "i++", "C#",
-            "#hashtag", "~", "km/h",
+            "1/5", "5/3", "a/b/c", "w/o", "AT&T", "R&D", "x = y", "a + b", "i++", "C#", "#hashtag",
+            "~", "km/h",
         ],
     );
 }
@@ -871,11 +871,11 @@ fn abbreviated_books_before_a_reference_in_capitals() {
             ),
             (
                 "The USA 3:2 win was great.",
-                "The USA three, two win was great.",
+                "The USA three to two win was great.",
             ),
             (
                 "A screen in HD 16:9 format.",
-                "A screen in HD sixteen, nine format.",
+                "A screen in HD sixteen to nine format.",
             ),
             (
                 "Call the FBI. 3:15 is the deadline.",
@@ -1326,4 +1326,226 @@ fn durations_after_a_preposition() {
             ("until 1 h 5 min", "until one hour five minutes"),
         ],
     );
+}
+
+#[test]
+fn amounts_with_a_scale_symbol_a_code_or_a_range() {
+    check(
+        "en",
+        &[
+            ("$1.2M", "one point two million dollars"),
+            ("$3B", "three billion dollars"),
+            ("£5m", "five million pounds"),
+            ("$2bn.", "two billion dollars."),
+            ("$5 bn", "five billion dollars"),
+            ("$1T", "one trillion dollars"),
+            ("€2.5k", "two thousand five hundred euros"),
+            ("$10K", "ten thousand dollars"),
+            ("5M €", "five million euros"),
+            ("$5-10", "five to ten dollars"),
+            ("$5-$10", "five to ten dollars"),
+            ("$1-2 million", "one to two million dollars"),
+            ("$5–10M", "five to ten million dollars"),
+            ("USD 100", "one hundred dollars"),
+            ("EUR 1,000.50", "one thousand euros and fifty cents"),
+            ("GBP 20.", "twenty pounds."),
+            ("1,99 €", "one euro and ninety-nine cents"),
+            ("€1,99", "one euro and ninety-nine cents"),
+            ("$1,999", "one thousand nine hundred ninety-nine dollars"),
+            (
+                "It cost $1.5 million.",
+                "It cost one point five million dollars.",
+            ),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("$5 M. Dupont", "five dollars M. Dupont"),
+            ("$5 b", "five dollars b"),
+            ("5m away", "five meters away"),
+            ("1,99 people", "1,99 people"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "$5Mx",
+            "$1,9",
+            "USD",
+            "USD100",
+            "the USD rate",
+            "1,99",
+            "$1.2.3M",
+        ],
+    );
+    keeps_sentences("en", &["It cost $2bn. Then $5M. Then 1,99 €. Done."]);
+}
+
+#[test]
+fn mixed_numbers() {
+    check(
+        "en",
+        &[
+            ("2 1/2", "two and a half"),
+            ("1 1/2 cups", "one and a half cups"),
+            ("3 1/4", "three and a quarter"),
+            ("3 3/4 miles", "three and three quarters miles"),
+            ("2 1/3", "two and a third"),
+            ("2 2/3.", "two and two thirds."),
+            ("2½", "two and a half"),
+            ("2 ½", "two and a half"),
+            ("10¾", "ten and three quarters"),
+            ("1/2", "one half"),
+            ("3/4", "three quarters"),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("1 1/5", "one 1/5"),
+            ("2 cups 1/2", "two cups one half"),
+            ("2 1/2/3", "two 1/2/3"),
+        ],
+    );
+    unchanged("en", &["21/2", "12/25", "03/04/2024", "1/2/3"]);
+}
+
+#[test]
+fn signs_between_numbers_and_multipliers() {
+    check(
+        "en",
+        &[
+            ("3 × 5", "three times five"),
+            ("3 x 5", "three times five"),
+            ("5 * 3", "five times three"),
+            ("page 5 x 3", "page five times three"),
+            ("a 2 x 3 m rug", "a two by three meters rug"),
+            ("2 x 3 x 4 cm", "two by three by four centimeters"),
+            ("10 - 3 = 7", "ten minus three equals seven"),
+            ("2 + 5 - 3", "two plus five minus three"),
+            ("10 − 3", "ten minus three"),
+            ("3 < 4", "three is less than four"),
+            ("3 > 2", "three is greater than two"),
+            ("3 ≤ 4", "three is less than or equal to four"),
+            ("4 ≥ 3", "four is greater than or equal to three"),
+            ("3 ≠ 4", "three is not equal to four"),
+            ("±5", "plus or minus five"),
+            ("± 5%", "plus or minus five percent"),
+            ("5 ± 0.2", "five plus or minus zero point two"),
+            ("5x", "five times"),
+            ("1x a day", "one time a day"),
+            ("1.5x faster", "one point five times faster"),
+            ("10×.", "ten times."),
+            ("x2", "times two"),
+            ("×2", "times two"),
+            ("x10 zoom", "times ten zoom"),
+            ("x1.5 speed", "times one point five speed"),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("10 - 3", "ten - three"),
+            ("10 - 20 people", "ten - twenty people"),
+            ("It was 3 - 2.", "It was three - two."),
+            ("9:00 - 17:00", "nine o'clock - seventeen hundred"),
+            ("Malcolm X 3 times", "Malcolm X three times"),
+            ("x = 5", "x = five"),
+            ("x < 5", "x < five"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "x86",
+            "x64",
+            "x16",
+            "X2",
+            "4x4",
+            "2x2",
+            "10X",
+            "0x1F",
+            "a x b",
+            "a < b",
+            "<5",
+            "x",
+            "well-known",
+            "e-mail",
+            "a - b",
+        ],
+    );
+    keeps_sentences("en", &["It is 5x. Then x2. Then 3 × 5. Done."]);
+}
+
+#[test]
+fn fixed_expressions_and_decimals_without_a_zero() {
+    check(
+        "en",
+        &[
+            ("24/7", "twenty-four seven"),
+            ("open 24/7.", "open twenty-four seven."),
+            ("a 50/50 chance", "a fifty-fifty chance"),
+            (".5", "point five"),
+            ("a .5 rate", "a point five rate"),
+            (".5%", "point five percent"),
+            (".22 caliber", "point two two caliber"),
+            ("(.75)", "(point seven five)"),
+            ("0.5", "zero point five"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "24/7/365", "$50/50", ".NET", "end...5", "file.5", ".5.1", "...", "a.5",
+        ],
+    );
+    keeps_sentences("en", &["It is open 24/7. Then .5 more. Done."]);
+}
+
+#[test]
+fn scores_and_ratios() {
+    check(
+        "en",
+        &[
+            ("won 3-1", "won three to one"),
+            ("They won 3-1 at home.", "They won three to one at home."),
+            ("a 3-1 win", "a three to one win"),
+            ("a 2–0 victory", "a two to zero victory"),
+            ("scored 2-2", "scored two to two"),
+            ("lost 1-3", "lost one to three"),
+            ("The 2 - 1 lead", "The two to one lead"),
+            ("beat them 102-99", "beat them 102-99"),
+            ("beat 102-99", "beat one hundred two to ninety-nine"),
+            ("aspect ratio 16:9", "aspect ratio sixteen to nine"),
+            ("2:1 odds", "two to one odds"),
+            ("a ratio of 3:1", "a ratio of three to one"),
+            ("odds 2:1.", "odds two to one."),
+            ("a 16:9 format", "a sixteen to nine format"),
+            ("lost 10-15 pounds", "lost ten to fifteen pounds"),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("won the game 3-1", "won the game 3-1"),
+            ("at 16:30 ratio", "at sixteen thirty ratio"),
+            ("Mark 3:1 win", "Mark three, one win"),
+            ("John 3:16", "John three, sixteen"),
+            ("at 12:30", "at twelve thirty"),
+            ("10-20 people", "ten to twenty people"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "16:9",
+            "2:1",
+            "a 16:9 screen",
+            "Score: 3-1",
+            "won 3-1-2",
+            "won 3-1x",
+        ],
+    );
+    keeps_sentences("en", &["They won 3-1. The odds were 2:1 odds. Done."]);
 }

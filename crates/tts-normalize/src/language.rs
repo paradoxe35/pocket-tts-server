@@ -157,6 +157,10 @@ pub(crate) struct Data {
     pub(crate) real: [&'static str; 4],
     /// Words after an amount that multiply it: "$1.5 million".
     pub(crate) scales: &'static [&'static str],
+    /// The symbols of scales written after the number of an amount ("$1.2M", "1,2 M€", "R$ 3
+    /// bi"), and the singular and plural of their words. Read only with a currency; a symbol of
+    /// one letter only right after the number.
+    pub(crate) scale_symbols: &'static [(&'static str, [&'static str; 2])],
     pub(crate) degrees: [&'static str; 2],
     /// "25°" alone is degrees (elsewhere "1°" may be an ordinal).
     pub(crate) bare_degrees: bool,
@@ -170,6 +174,10 @@ pub(crate) struct Data {
     pub(crate) abbreviated_units: &'static [&'static str],
     /// 1/2, 1/3, 2/3, 1/4 and 3/4.
     pub(crate) fractions: [&'static str; 5],
+    /// The same after a whole number and `and`: "2 1/2" is "two and a half".
+    pub(crate) mixed_fractions: [&'static str; 5],
+    /// Tokens of digits read as a fixed expression ("24/7", "50/50").
+    pub(crate) expressions: &'static [(&'static str, &'static str)],
 
     /// The parts of a duration are joined by `and` before the last ("duas horas e trinta minutos").
     pub(crate) duration_and: bool,
@@ -180,6 +188,24 @@ pub(crate) struct Data {
     pub(crate) number_word: &'static str,
     pub(crate) about: &'static str,
     pub(crate) section: [&'static str; 2],
+    /// The words for "×", "x" and "*" between numbers and "×2" before one; the singular and
+    /// plural after one ("5x"); and "x" between sizes before a unit ("2 x 3 m"), or empty for the
+    /// first.
+    pub(crate) times: &'static str,
+    pub(crate) times_after: [&'static str; 2],
+    pub(crate) by: &'static str,
+    /// The words for "<", ">", "≤", "≥" and "≠" between numbers, and "±" before one.
+    pub(crate) comparisons: [&'static str; 5],
+    pub(crate) plus_minus: &'static str,
+    /// Words before or after a score that make "3-1" one ("won 3-1", "a 3-1 win"), lowercase, and
+    /// the word between its numbers.
+    pub(crate) score_words: &'static [&'static str],
+    pub(crate) score_to: &'static str,
+    /// Words before or after a ratio that make "16:9" one ("aspect ratio 16:9", "2:1 odds"), also
+    /// before `of` ("a ratio of 3:1"), lowercase, and the word between its numbers.
+    pub(crate) ratio_words: &'static [&'static str],
+    pub(crate) ratio_to: &'static str,
+    pub(crate) of: &'static str,
     /// Phone numbers read by pairs ("zéro six, douze") rather than digit by digit.
     pub(crate) phone_pairs: bool,
 }
@@ -229,11 +255,14 @@ pub(crate) const BASIC: Data = Data {
     currencies: [[""; 4]; 4],
     real: [""; 4],
     scales: &[],
+    scale_symbols: &[],
     degrees: ["", ""],
     bare_degrees: false,
     units: &[],
     abbreviated_units: &[],
     fractions: [""; 5],
+    mixed_fractions: [""; 5],
+    expressions: &[],
     duration_and: false,
     and: "",
     plus: "",
@@ -241,6 +270,16 @@ pub(crate) const BASIC: Data = Data {
     number_word: "",
     about: "",
     section: ["", ""],
+    times: "",
+    times_after: ["", ""],
+    by: "",
+    comparisons: [""; 5],
+    plus_minus: "",
+    score_words: &[],
+    score_to: "",
+    ratio_words: &[],
+    ratio_to: "",
+    of: "",
     phone_pairs: false,
 };
 
@@ -259,6 +298,18 @@ impl Data {
             .iter()
             .find(|(written, _)| *written == symbol)
             .map(|(_, words)| *words)
+    }
+}
+
+/// The place of 1/2, 1/3, 2/3, 1/4 and 3/4 in `Data::fractions`.
+pub(crate) fn fraction_index(numerator: u32, denominator: u32) -> Option<usize> {
+    match (numerator, denominator) {
+        (1, 2) => Some(0),
+        (1, 3) => Some(1),
+        (2, 3) => Some(2),
+        (1, 4) => Some(3),
+        (3, 4) => Some(4),
+        _ => None,
     }
 }
 
@@ -522,15 +573,19 @@ pub(crate) trait Language: Sync {
 
     /// "1/2", "3/4": halves, thirds and quarters.
     fn fraction(&self, numerator: u32, denominator: u32) -> Option<&'static str> {
-        let index = match (numerator, denominator) {
-            (1, 2) => 0,
-            (1, 3) => 1,
-            (2, 3) => 2,
-            (1, 4) => 3,
-            (3, 4) => 4,
-            _ => return None,
-        };
-        Some(self.data().fractions[index]).filter(|f| !f.is_empty())
+        Some(self.data().fractions[fraction_index(numerator, denominator)?])
+            .filter(|f| !f.is_empty())
+    }
+
+    /// A whole number and the fraction of `Data::mixed_fractions` at `index`, with the noun
+    /// `noun` between them in French ("3 ans 1/2"): "two and a half".
+    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+        let data = self.data();
+        let fraction = data.mixed_fractions[index];
+        if noun.is_some() || fraction.is_empty() {
+            return None;
+        }
+        Some(format!("{} {} {fraction}", self.cardinal(whole)?, data.and))
     }
 
     /// A time; `hours_word` is the "12h30" notation. `None`: times stay as written.
