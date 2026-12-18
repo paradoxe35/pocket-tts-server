@@ -1051,3 +1051,162 @@ fn first_name_books_before_a_time_marker() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "en",
+        &[
+            ("Dec. 25, 2024", "December twenty-fifth, twenty twenty-four"),
+            ("Dec 25, 2024", "December twenty-fifth, twenty twenty-four"),
+            ("25 Dec 2024", "twenty-fifth December twenty twenty-four"),
+            ("Mon, Jan 6", "Monday, January sixth"),
+            ("Sun, Jan 6.", "Sunday, January sixth."),
+            (
+                "Thurs. Sept. 11, 2001",
+                "Thursday September eleventh, two thousand one",
+            ),
+            ("on Jan 1st, 2024", "on January first, twenty twenty-four"),
+            ("Jan 6", "January sixth"),
+            ("since Jan 2024", "since January twenty twenty-four"),
+            ("born on 6 Jan. Then", "born on sixth January. Then"),
+            ("born on 6 Jan.", "born on sixth January."),
+            ("Oct. 3 or Nov. 4", "October third or November fourth"),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("Jan 6 times", "Jan six times"),
+            ("Sun 6", "Sun six"),
+            ("Wed 6 people", "Wed six people"),
+            ("Mar 3 days", "Mar three days"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "Jan went home.",
+            "Mar is my friend.",
+            "The Sun is hot.",
+            "Sat on the mat.",
+            "Dec",
+            "Jan, Mar and Sun.",
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &[
+            "Born on 6 Jan. Then he left.",
+            "It was on Dec 25. Then 2024.",
+        ],
+    );
+}
+
+#[test]
+fn durations() {
+    check(
+        "en",
+        &[
+            ("45 s", "forty-five seconds"),
+            ("1 s", "one second"),
+            ("90 min", "ninety minutes"),
+            ("1 min", "one minute"),
+            ("3 hrs", "three hours"),
+            ("1 hr", "one hour"),
+            ("2 h", "two hours"),
+            ("1.5 hrs", "one point five hours"),
+            ("30 secs", "thirty seconds"),
+            ("200 ms", "two hundred milliseconds"),
+            ("1h 20min", "one hour twenty minutes"),
+            ("1 h 20 min", "one hour twenty minutes"),
+            ("1h20m30s", "one hour twenty minutes thirty seconds"),
+            ("2 hrs 15 mins", "two hours fifteen minutes"),
+            ("1m30s", "one minute thirty seconds"),
+            ("2h30", "two hours thirty minutes"),
+            ("It took 2h30.", "It took two hours thirty minutes."),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("at 6:30", "at six thirty"),
+            ("5 m", "five meters"),
+            ("2 min 30", "two minutes thirty"),
+            ("20min 1h", "twenty minutes one hour"),
+        ],
+    );
+    // A decade, a time after "at", and minutes of one digit stay.
+    unchanged("en", &["1960s", "the 90s", "at 2h30", "2h3", "45s"]);
+}
+
+#[test]
+fn more_units() {
+    check(
+        "en",
+        &[
+            ("6 ft", "six feet"),
+            ("1 ft", "one foot"),
+            ("12 in.", "twelve inches."),
+            ("6 ft 2 in.", "six feet two inches."),
+            (
+                "a 15 in, 2 kg laptop",
+                "a fifteen inches, two kilograms laptop",
+            ),
+            ("5 lb", "five pounds"),
+            ("1 lb", "one pound"),
+            ("10 lbs", "ten pounds"),
+            ("8 oz", "eight ounces"),
+            ("30 mpg", "thirty miles per gallon"),
+            ("65 mph", "sixty-five miles per hour"),
+            ("5 mi away", "five miles away"),
+            ("500 sq ft", "five hundred square feet"),
+            ("1 sq mi", "one square mile"),
+            ("16 GB", "sixteen gigabytes"),
+            ("16GB", "sixteen gigabytes"),
+            ("512 MB", "five hundred twelve megabytes"),
+            ("2 TB", "two terabytes"),
+            ("64 KB", "sixty-four kilobytes"),
+            ("3.2 GHz", "three point two gigahertz"),
+            ("100 MHz", "one hundred megahertz"),
+            ("2 L", "two liters"),
+            ("33 cl", "thirty-three centiliters"),
+            ("1.5 million", "one point five million"),
+            ("1.0 m", "one point zero meters"),
+        ],
+    );
+    // "in" before a word is the preposition; French symbols are no English units.
+    check(
+        "en",
+        &[
+            ("3 in the box", "three in the box"),
+            ("2 in 10 people", "two in ten people"),
+            ("3, 2, 1 Go!", "three, two, one Go!"),
+            (
+                "John 3:16 in the beginning",
+                "John three, sixteen in the beginning",
+            ),
+            ("John 3:16 in.", "John three, sixteen in."),
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_months_and_units_in_capitals() {
+    check(
+        "en",
+        &[
+            (
+                "ON DEC. 25, 2024 WE MET.",
+                "On December twenty-fifth, twenty twenty-four we met.",
+            ),
+            (
+                "WE MET ON 25 DEC 2024.",
+                "We met on twenty-fifth December twenty twenty-four.",
+            ),
+            ("I HAVE 16 GB OF RAM.", "I have sixteen gigabytes of ram."),
+            ("IT TOOK 90 MIN.", "It took ninety minutes."),
+            ("THE BOX IS 3 IN WIDE.", "The box is three in wide."),
+        ],
+    );
+}

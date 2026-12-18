@@ -30,6 +30,26 @@ static DATA: Data = Data {
         "novembre",
         "décembre",
     ],
+    short_months: &[
+        ("janv", "janvier"),
+        ("févr", "février"),
+        ("fév", "février"),
+        ("avr", "avril"),
+        ("juil", "juillet"),
+        ("sept", "septembre"),
+        ("oct", "octobre"),
+        ("nov", "novembre"),
+        ("déc", "décembre"),
+    ],
+    short_weekdays: &[
+        ("lun", "lundi"),
+        ("mar", "mardi"),
+        ("mer", "mercredi"),
+        ("jeu", "jeudi"),
+        ("ven", "vendredi"),
+        ("sam", "samedi"),
+        ("dim", "dimanche"),
+    ],
     first_of_month: "premier",
     time_words: &[
         "à", "a", "vers", "dès", "de", "jusqu", "avant", "après", "entre", "et", "ou", "depuis",
@@ -98,20 +118,38 @@ static DATA: Data = Data {
     ],
     degrees: ["degré", "degrés"],
     bare_degrees: true,
-    units: [
-        ["kilomètre par heure", "kilomètres par heure"],
-        ["mètre par seconde", "mètres par seconde"],
-        ["kilomètre carré", "kilomètres carrés"],
-        ["mètre carré", "mètres carrés"],
-        ["kilomètre", "kilomètres"],
-        ["centimètre", "centimètres"],
-        ["millimètre", "millimètres"],
-        ["milligramme", "milligrammes"],
-        ["millilitre", "millilitres"],
-        ["kilogramme", "kilogrammes"],
-        ["mètre", "mètres"],
-        ["gramme", "grammes"],
-        ["litre", "litres"],
+    units: &[
+        ("km/h", ["kilomètre par heure", "kilomètres par heure"]),
+        ("m/s", ["mètre par seconde", "mètres par seconde"]),
+        ("km²", ["kilomètre carré", "kilomètres carrés"]),
+        ("m²", ["mètre carré", "mètres carrés"]),
+        ("km", ["kilomètre", "kilomètres"]),
+        ("cm", ["centimètre", "centimètres"]),
+        ("mm", ["millimètre", "millimètres"]),
+        ("mg", ["milligramme", "milligrammes"]),
+        ("ml", ["millilitre", "millilitres"]),
+        ("kg", ["kilogramme", "kilogrammes"]),
+        ("m", ["mètre", "mètres"]),
+        ("g", ["gramme", "grammes"]),
+        ("l", ["litre", "litres"]),
+        ("L", ["litre", "litres"]),
+        ("cl", ["centilitre", "centilitres"]),
+        ("dl", ["décilitre", "décilitres"]),
+        ("h", ["heure", "heures"]),
+        ("min", ["minute", "minutes"]),
+        ("s", ["seconde", "secondes"]),
+        ("ms", ["milliseconde", "millisecondes"]),
+        ("Ko", ["kilooctet", "kilooctets"]),
+        ("Mo", ["mégaoctet", "mégaoctets"]),
+        ("Go", ["gigaoctet", "gigaoctets"]),
+        ("To", ["téraoctet", "téraoctets"]),
+        ("KB", ["kilooctet", "kilooctets"]),
+        ("kB", ["kilooctet", "kilooctets"]),
+        ("MB", ["mégaoctet", "mégaoctets"]),
+        ("GB", ["gigaoctet", "gigaoctets"]),
+        ("TB", ["téraoctet", "téraoctets"]),
+        ("MHz", ["mégahertz", "mégahertz"]),
+        ("GHz", ["gigahertz", "gigahertz"]),
     ],
     fractions: [
         "un demi",
@@ -269,6 +307,8 @@ const FEMININE_NOUNS: &[&str] = &[
     "minutes",
     "seconde",
     "secondes",
+    "milliseconde",
+    "millisecondes",
     "semaine",
     "semaines",
     "année",
@@ -482,7 +522,7 @@ fn feminine_noun(word: &str) -> bool {
 
 /// Whether a spoken number is below two, after which French nouns stay singular ("1,5 mètre").
 fn below_two(spoken: &str) -> bool {
-    ["zéro", "un"]
+    ["zéro", "un", "une"]
         .iter()
         .any(|n| spoken == *n || spoken.starts_with(&format!("{n} virgule ")))
 }
@@ -576,12 +616,13 @@ impl Language for French {
         format!("{main} {cents}")
     }
 
-    /// "un virgule cinq kilomètre", "deux kilomètres", "un million de mètres".
-    fn unit(&self, unit: usize, int: &str, fraction: Option<&str>) -> Option<String> {
-        let [one, many] = DATA.units[unit];
+    /// "un virgule cinq kilomètre", "deux kilomètres", "une heure", "un million de mètres": a
+    /// number below two takes the singular, a decimal too (Académie française, OQLF).
+    fn unit(&self, words: [&'static str; 2], int: &str, fraction: Option<&str>) -> Option<String> {
+        let [one, many] = words;
         let number = match fraction {
             Some(fraction) => self.decimal(int, fraction)?,
-            None => self.cardinal(int)?,
+            None => self.integer_before_unit(int, one)?,
         };
         let word = if below_two(&number) { one } else { many };
         Some(self.amount_main(&number, word))

@@ -577,3 +577,47 @@ fn first_name_books_before_a_time_marker() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "es",
+        &[
+            ("25 dic. 2024", "veinticinco diciembre dos mil veinticuatro"),
+            ("lun. 6 ene.", "lunes seis enero."),
+            (
+                "el 3 de ago. de 2020",
+                "el tres de agosto de dos mil veinte",
+            ),
+            (
+                "sáb. 14 sept. 2024",
+                "sábado catorce septiembre dos mil veinticuatro",
+            ),
+        ],
+    );
+    check("es", &[("el mar 6 veces", "el mar seis veces")]);
+    unchanged("es", &["El mar está en calma.", "Vie de tout."]);
+}
+
+#[test]
+fn durations_and_more_units() {
+    check(
+        "es",
+        &[
+            ("1 h", "una hora"),
+            ("21 h", "veintiuna horas"),
+            ("1 h 20 min", "una hora veinte minutos"),
+            ("90 min", "noventa minutos"),
+            ("1 min", "un minuto"),
+            ("45 s", "cuarenta y cinco segundos"),
+            ("30 seg", "treinta segundos"),
+            ("1,5 h", "uno coma cinco horas"),
+            ("1 GB", "un gigabyte"),
+            ("16 GB", "dieciséis gigabytes"),
+            ("2,4 GHz", "dos coma cuatro gigahercios"),
+            ("33 cl", "treinta y tres centilitros"),
+            ("1,80 m", "uno coma ochenta metros"),
+            ("1,5 millones", "uno coma cinco millones"),
+        ],
+    );
+}

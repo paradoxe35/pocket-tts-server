@@ -107,6 +107,30 @@ static DATA: Data = Data {
         "novembro",
         "dezembro",
     ],
+    short_months: &[
+        ("jan", "janeiro"),
+        ("fev", "fevereiro"),
+        ("mar", "março"),
+        ("abr", "abril"),
+        ("mai", "maio"),
+        ("jun", "junho"),
+        ("jul", "julho"),
+        ("ago", "agosto"),
+        ("set", "setembro"),
+        ("out", "outubro"),
+        ("nov", "novembro"),
+        ("dez", "dezembro"),
+    ],
+    short_weekdays: &[
+        ("seg", "segunda-feira"),
+        ("ter", "terça-feira"),
+        ("qua", "quarta-feira"),
+        ("qui", "quinta-feira"),
+        ("sex", "sexta-feira"),
+        ("sáb", "sábado"),
+        ("dom", "domingo"),
+    ],
+    day_of: "de",
     first_of_month: "primeiro",
     time_words: &[
         "às", "as", "a", "das", "até", "desde", "pelas", "e", "ou", "entre", "segunda", "terça",
@@ -167,20 +191,35 @@ static DATA: Data = Data {
     ],
     real: ["real", "reais", "centavo", "centavos"],
     degrees: ["grau", "graus"],
-    units: [
-        ["quilômetro por hora", "quilômetros por hora"],
-        ["metro por segundo", "metros por segundo"],
-        ["quilômetro quadrado", "quilômetros quadrados"],
-        ["metro quadrado", "metros quadrados"],
-        ["quilômetro", "quilômetros"],
-        ["centímetro", "centímetros"],
-        ["milímetro", "milímetros"],
-        ["miligrama", "miligramas"],
-        ["mililitro", "mililitros"],
-        ["quilograma", "quilogramas"],
-        ["metro", "metros"],
-        ["grama", "gramas"],
-        ["litro", "litros"],
+    units: &[
+        ("km/h", ["quilômetro por hora", "quilômetros por hora"]),
+        ("m/s", ["metro por segundo", "metros por segundo"]),
+        ("km²", ["quilômetro quadrado", "quilômetros quadrados"]),
+        ("m²", ["metro quadrado", "metros quadrados"]),
+        ("km", ["quilômetro", "quilômetros"]),
+        ("cm", ["centímetro", "centímetros"]),
+        ("mm", ["milímetro", "milímetros"]),
+        ("mg", ["miligrama", "miligramas"]),
+        ("ml", ["mililitro", "mililitros"]),
+        ("kg", ["quilograma", "quilogramas"]),
+        ("m", ["metro", "metros"]),
+        ("g", ["grama", "gramas"]),
+        ("l", ["litro", "litros"]),
+        ("L", ["litro", "litros"]),
+        ("cl", ["centilitro", "centilitros"]),
+        ("dl", ["decilitro", "decilitros"]),
+        ("h", ["hora", "horas"]),
+        ("min", ["minuto", "minutos"]),
+        ("s", ["segundo", "segundos"]),
+        ("seg", ["segundo", "segundos"]),
+        ("ms", ["milissegundo", "milissegundos"]),
+        ("KB", ["quilobyte", "quilobytes"]),
+        ("kB", ["quilobyte", "quilobytes"]),
+        ("MB", ["megabyte", "megabytes"]),
+        ("GB", ["gigabyte", "gigabytes"]),
+        ("TB", ["terabyte", "terabytes"]),
+        ("MHz", ["mega-hertz", "mega-hertz"]),
+        ("GHz", ["giga-hertz", "giga-hertz"]),
     ],
     fractions: [
         "um meio",
@@ -529,6 +568,38 @@ impl Language for Portuguese {
             self.cardinal(&day.to_string())?
         };
         Some(format!("{day} de {name} de {}", self.year(year)?))
+    }
+
+    /// "um metro", "duas horas", and "um vírgula oitenta metro": a decimal below two takes the
+    /// singular, as "1,5 milhão" (the plural starts at two).
+    fn unit(&self, words: [&'static str; 2], int: &str, fraction: Option<&str>) -> Option<String> {
+        let [one, many] = words;
+        let below_two = matches!(strip_zeros(int), "0" | "1");
+        Some(match fraction {
+            Some(fraction) => {
+                let word = if below_two { one } else { many };
+                format!("{} {word}", self.decimal(int, fraction)?)
+            }
+            None => {
+                let word = if strip_zeros(int) == "1" { one } else { many };
+                format!("{} {word}", self.integer_before_unit(int, word)?)
+            }
+        })
+    }
+
+    /// "um grau", "dois graus", and "um vírgula cinco grau": a decimal below two takes the
+    /// singular.
+    fn degrees(&self, spoken: &str, one: bool, unit: Option<&str>) -> Option<String> {
+        let below_two = ["zero vírgula ", "um vírgula "]
+            .iter()
+            .any(|start| spoken.starts_with(start));
+        let word = DATA.degrees[usize::from(!(one || below_two))];
+        let unit = match unit {
+            Some("C") => " Celsius",
+            Some("F") => " Fahrenheit",
+            _ => "",
+        };
+        Some(format!("{spoken} {word}{unit}"))
     }
 
     /// "uma casa", "duas pessoas", and "primeiro de janeiro" in Brazil.

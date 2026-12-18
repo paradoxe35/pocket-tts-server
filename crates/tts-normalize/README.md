@@ -1,7 +1,7 @@
 # tts-normalize
 
 Text normalization for text-to-speech: numbers, decimals, percentages, ordinals, years, dates,
-times, amounts, units, ranges, phone numbers, fractions, symbols, Roman numerals, Bible
+times, amounts, units, durations, ranges, phone numbers, fractions, symbols, Roman numerals, Bible
 references and abbreviations written out as words in the text's language, and words in capitals
 written as normal text, since a TTS model reads text as written.
 
@@ -21,7 +21,7 @@ per language, the limits and the sources.
 | Support | Languages | What is read |
 |---|---|---|
 | full | `en`, `fr`, `de`, `es`, `it`, `pt`, `nl` | all of the above, with the agreement, ordinals and dates each language needs |
-| partial | `sw` (`swh`) | numbers, decimals, percentages, amounts, units, dates, ranges, references, abbreviations; times stay as written |
+| partial | `sw` (`swh`) | numbers, decimals, percentages, amounts, units, minutes and seconds, dates, ranges, references, abbreviations; times stay as written |
 | partial | `am`, `ha`, `yo`, `ti` (`amh`, `hau`, `yor`, `tir`) | numbers, decimals and percentages |
 
 A code is matched on its base, ignoring case: `fr`, `fr-FR`, `FR` and `fr_CA` are French. Text in

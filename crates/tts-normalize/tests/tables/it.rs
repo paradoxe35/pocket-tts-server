@@ -552,3 +552,39 @@ fn first_name_books_before_a_time_marker() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "it",
+        &[
+            ("25 dic. 2024", "venticinque dicembre duemilaventiquattro"),
+            ("lun. 6 gen.", "lunedì sei gennaio."),
+            ("1 mag. 2024", "primo maggio duemilaventiquattro"),
+            ("sab. 14 set.", "sabato quattordici settembre."),
+        ],
+    );
+    unchanged("it", &["Mar Mediterraneo.", "Set di carte."]);
+}
+
+#[test]
+fn durations_and_more_units() {
+    check(
+        "it",
+        &[
+            ("2 h", "due ore"),
+            ("2 h 30 min", "due ore trenta minuti"),
+            ("90 min", "novanta minuti"),
+            ("1 min", "un minuto"),
+            ("45 s", "quarantacinque secondi"),
+            ("30 sec", "trenta secondi"),
+            ("1,5 h", "uno virgola cinque ore"),
+            ("16 GB", "sedici gigabyte"),
+            ("3,2 GHz", "tre virgola due gigahertz"),
+            ("33 cl", "trentatré centilitri"),
+            ("1,80 m", "uno virgola ottanta metri"),
+            ("1,5 milioni", "uno virgola cinque milioni"),
+        ],
+    );
+    unchanged("it", &["12h30"]);
+}

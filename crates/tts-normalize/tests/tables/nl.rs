@@ -530,3 +530,38 @@ fn first_name_books_before_a_time_marker() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "nl",
+        &[
+            (
+                "25 dec. 2024",
+                "vijfentwintig december tweeduizend vierentwintig",
+            ),
+            ("ma 6 jan.", "maandag zes januari."),
+            ("3 mrt 2024", "drie maart tweeduizend vierentwintig"),
+        ],
+    );
+    check("nl", &[("Jan 3 keer", "Jan drie keer")]);
+    unchanged("nl", &["Jan komt.", "Ma is thuis."]);
+}
+
+#[test]
+fn durations_and_more_units() {
+    check(
+        "nl",
+        &[
+            ("1 h", "één uur"),
+            ("2 h 30 min", "twee uur dertig minuten"),
+            ("90 min", "negentig minuten"),
+            ("1 min", "één minuut"),
+            ("45 s", "vijfenveertig seconden"),
+            ("16 GB", "zestien gigabyte"),
+            ("33 cl", "drieëndertig centiliter"),
+            ("1,80 m", "één komma tachtig meter"),
+            ("1,5 miljoen", "één komma vijf miljoen"),
+        ],
+    );
+}

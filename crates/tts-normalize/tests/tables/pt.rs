@@ -154,7 +154,7 @@ fn times() {
             ("9h-18h", "nove horas a dezoito horas"),
         ],
     );
-    unchanged("pt", &["25h", "12h3", "12:60", "h30"]);
+    unchanged("pt", &["12h3", "12:60", "h30"]);
 }
 
 #[test]
@@ -607,4 +607,57 @@ fn one_chapter_books() {
 #[test]
 fn first_name_books_before_a_time_marker() {
     check("pt", &[("Jo 3:16", "Jo três, dezesseis")]);
+}
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "pt",
+        &[
+            (
+                "25 dez. 2024",
+                "vinte e cinco dezembro dois mil e vinte e quatro",
+            ),
+            ("seg., 6 jan.", "segunda-feira, seis janeiro."),
+            ("em set. 2024", "em setembro dois mil e vinte e quatro"),
+            ("sáb. 14 out.", "sábado quatorze outubro."),
+        ],
+    );
+    unchanged("pt", &["Sex e amor.", "Mar azul.", "Ele saiu out."]);
+}
+
+/// A decimal below two takes the singular, as "1,5 milhão": the plural starts at two.
+#[test]
+fn durations_units_and_the_singular_below_two() {
+    check(
+        "pt",
+        &[
+            ("1 h", "uma hora"),
+            ("2 h", "duas horas"),
+            ("25h", "vinte e cinco horas"),
+            ("1h 20min", "uma hora vinte minutos"),
+            ("90 min", "noventa minutos"),
+            ("45 s", "quarenta e cinco segundos"),
+            ("3 seg", "três segundos"),
+            ("16 GB", "dezesseis gigabytes"),
+            ("33 cl", "trinta e três centilitros"),
+            ("1,80 m", "um vírgula oitenta metro"),
+            ("0,5 l", "zero vírgula cinco litro"),
+            ("2,5 m", "dois vírgula cinco metros"),
+            ("1,5 h", "um vírgula cinco hora"),
+            ("1,5 °C", "um vírgula cinco grau Celsius"),
+            ("2,5 °C", "dois vírgula cinco graus Celsius"),
+            ("1,5 milhão", "um vírgula cinco milhão"),
+        ],
+    );
+    check("pt", &[("2h15", "duas horas e quinze")]);
+}
+
+#[test]
+fn abbreviated_months_after_de() {
+    check(
+        "pt",
+        &[("3 de ago. de 2020", "três de agosto de dois mil e vinte")],
+    );
+    unchanged("pt", &["Ela é de mar."]);
 }

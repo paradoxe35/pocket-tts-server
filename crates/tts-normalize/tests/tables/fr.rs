@@ -1250,3 +1250,137 @@ fn numbered_books_need_a_book() {
 fn one_chapter_books_before_a_word() {
     check("fr", &[("Il a 2 Jean 3 fois", "Il a deux Jean trois fois")]);
 }
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "fr",
+        &[
+            (
+                "25 déc. 2024",
+                "vingt-cinq décembre deux mille vingt-quatre",
+            ),
+            ("25 déc 2024", "vingt-cinq décembre deux mille vingt-quatre"),
+            ("lun. 6 janv.", "lundi six janvier."),
+            ("Lun. 6 janv. Puis", "Lundi six janvier. Puis"),
+            (
+                "mer. 6 janv. 2025",
+                "mercredi six janvier deux mille vingt-cinq",
+            ),
+            (
+                "le 1er janv. 2024",
+                "le premier janvier deux mille vingt-quatre",
+            ),
+            ("le 1 févr.", "le premier février."),
+            ("5 sept. 2024", "cinq septembre deux mille vingt-quatre"),
+            ("en sept 2024", "en septembre deux mille vingt-quatre"),
+            ("du 3 au 5 avr., puis", "du trois au cinq avril, puis"),
+            ("sam. 14 juil.", "samedi quatorze juillet."),
+        ],
+    );
+    check(
+        "fr",
+        &[
+            ("j'en ai 7 sept", "j'en ai sept sept"),
+            ("la mer 6 fois", "la mer six fois"),
+            ("12 sept", "douze sept"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "La mer est calme.",
+            "sept ans",
+            "Jeu de cartes.",
+            "Sam est là.",
+        ],
+    );
+}
+
+#[test]
+fn durations() {
+    check(
+        "fr",
+        &[
+            ("1 h 20 min", "une heure vingt minutes"),
+            ("1h20min", "une heure vingt minutes"),
+            ("10 h 30 min", "dix heures trente minutes"),
+            ("2 h 5 min 30 s", "deux heures cinq minutes trente secondes"),
+            ("45 s", "quarante-cinq secondes"),
+            ("1 s", "une seconde"),
+            ("90 min", "quatre-vingt-dix minutes"),
+            ("1 min", "une minute"),
+            ("21 min", "vingt et une minutes"),
+            ("21 h", "vingt et une heures"),
+            ("25 h", "vingt-cinq heures"),
+            ("1,5 h", "un virgule cinq heure"),
+            ("200 ms", "deux cents millisecondes"),
+            ("1 ms", "une milliseconde"),
+        ],
+    );
+    check(
+        "fr",
+        &[
+            ("12h30", "douze heures trente"),
+            ("2 h 30", "deux heures trente"),
+            ("à 9h", "à neuf heures"),
+        ],
+    );
+}
+
+#[test]
+fn more_units() {
+    check(
+        "fr",
+        &[
+            ("16 Go", "seize gigaoctets"),
+            ("1 Go", "un gigaoctet"),
+            ("512 Mo", "cinq cent douze mégaoctets"),
+            ("64 Ko", "soixante-quatre kilooctets"),
+            ("2 To", "deux téraoctets"),
+            ("3,2 GHz", "trois virgule deux gigahertz"),
+            ("100 MHz", "cent mégahertz"),
+            ("33 cl", "trente-trois centilitres"),
+            ("2 dl", "deux décilitres"),
+            ("1 L", "un litre"),
+            ("5 ml", "cinq millilitres"),
+            ("3 Go!", "trois gigaoctets!"),
+            ("8 GB", "huit gigaoctets"),
+        ],
+    );
+    unchanged("fr", &["Go", "Mo et To."]);
+}
+
+/// The noun stays singular below two, a decimal too (Académie française, OQLF): "1,80 m", and
+/// "1,5 million" as written.
+#[test]
+fn singular_below_two() {
+    check(
+        "fr",
+        &[
+            ("1,80 m", "un virgule quatre-vingts mètre"),
+            ("0,5 l", "zéro virgule cinq litre"),
+            ("2,5 m", "deux virgule cinq mètres"),
+            ("1,5 million", "un virgule cinq million"),
+            ("2,5 millions", "deux virgule cinq millions"),
+            ("1,5 °C", "un virgule cinq degré Celsius"),
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_months_and_units_in_capitals() {
+    check(
+        "fr",
+        &[
+            (
+                "LE 25 DÉC. 2024 À MIDI.",
+                "Le vingt-cinq décembre deux mille vingt-quatre à midi.",
+            ),
+            (
+                "IL A 16 GO DE MÉMOIRE.",
+                "Il a seize gigaoctets de mémoire.",
+            ),
+        ],
+    );
+}
