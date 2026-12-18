@@ -70,10 +70,10 @@ const BIBLE_BOOKS: &[&str] = &[
 
 /// Their usual abbreviations, for "Jn 3:16".
 const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Gen", "Ex", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Kgs", "Chr", "Neh", "Esth", "Ps",
-    "Prov", "Eccl", "Isa", "Jer", "Lam", "Ezek", "Hos", "Obad", "Mic", "Nah", "Hab", "Zeph", "Hag",
-    "Zech", "Mal", "Matt", "Mt", "Mk", "Lk", "Jn", "Rom", "Cor", "Gal", "Eph", "Col", "Thess",
-    "Phlm", "Heb", "Jas", "Pet", "Rev",
+    "Dan", "Sam", "Phil", "Tim", "Gen", "Ex", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Kgs",
+    "Chr", "Neh", "Esth", "Ps", "Prov", "Eccl", "Isa", "Jer", "Lam", "Ezek", "Hos", "Obad", "Mic",
+    "Nah", "Hab", "Zeph", "Hag", "Zech", "Mal", "Matt", "Mt", "Mk", "Lk", "Jn", "Rom", "Cor",
+    "Gal", "Eph", "Col", "Thess", "Phlm", "Heb", "Jas", "Pet", "Rev",
 ];
 
 static DATA: Data = Data {
@@ -179,6 +179,8 @@ static DATA: Data = Data {
     section: ["section", "sections"],
     books: BIBLE_BOOKS,
     book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Dan", "Sam", "Phil", "Tim", "Josh", "Matt"],
+    one_chapter_books: &["John"],
     capitalized: &["i"],
     capitals_after_number: &["am", "pm"],
     short_words: &[

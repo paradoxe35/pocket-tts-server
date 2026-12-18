@@ -505,3 +505,17 @@ fn numbers_by_a_book_name() {
         ],
     );
 }
+
+#[test]
+fn first_names_by_a_number() {
+    check(
+        "nl",
+        &[
+            (
+                "Cijfers: Tim 7,5 en Jan 6,8.",
+                "Cijfers: Tim zeven komma vijf en Jan zes komma acht.",
+            ),
+            ("2 Johannes 12", "tweede Johannes twaalf"),
+        ],
+    );
+}

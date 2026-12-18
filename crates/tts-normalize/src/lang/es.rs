@@ -71,11 +71,11 @@ const BIBLE_BOOKS: &[&str] = &[
 
 /// Their usual abbreviations, for "Jn 3:16".
 const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Gn", "Gén", "Éx", "Ex", "Lv", "Lev", "Nm", "Núm", "Dt", "Jos", "Jue", "Rt", "Sam", "Re", "Cr",
-    "Esd", "Neh", "Est", "Sal", "Pr", "Prov", "Ec", "Ecl", "Cnt", "Is", "Jer", "Lm", "Lam", "Ez",
-    "Dn", "Jl", "Abd", "Jon", "Miq", "Nah", "Hab", "Sof", "Hag", "Zac", "Mal", "Mt", "Mc", "Lc",
-    "Jn", "Hch", "Ro", "Rom", "Co", "Cor", "Gá", "Gál", "Ef", "Fil", "Flp", "Col", "Ts", "Tes",
-    "Tim", "Tit", "Flm", "Heb", "Stg", "Sant", "Pe", "Jud", "Ap", "Apoc",
+    "Ti", "Gn", "Gén", "Éx", "Ex", "Lv", "Lev", "Nm", "Núm", "Dt", "Jos", "Jue", "Rt", "Sam", "Re",
+    "Cr", "Esd", "Neh", "Est", "Sal", "Pr", "Prov", "Ec", "Ecl", "Cnt", "Is", "Jer", "Lm", "Lam",
+    "Ez", "Dn", "Jl", "Abd", "Jon", "Miq", "Nah", "Hab", "Sof", "Hag", "Zac", "Mal", "Mt", "Mc",
+    "Lc", "Jn", "Hch", "Ro", "Rom", "Co", "Cor", "Gá", "Gál", "Ef", "Fil", "Flp", "Col", "Ts",
+    "Tes", "Tim", "Tit", "Flm", "Heb", "Stg", "Sant", "Pe", "Jud", "Ap", "Apoc",
 ];
 
 static DATA: Data = Data {
@@ -199,6 +199,8 @@ static DATA: Data = Data {
     section: ["párrafo", "párrafos"],
     books: BIBLE_BOOKS,
     book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Jos", "Sam", "Tim"],
+    one_chapter_books: &["Juan"],
     roman_words: &["vi"],
     short_words: &[
         "de", "la", "que", "el", "no", "en", "es", "un", "se", "los", "me", "una", "por", "lo",

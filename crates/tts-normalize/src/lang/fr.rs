@@ -129,6 +129,8 @@ static DATA: Data = Data {
     phone_pairs: true,
     books: BIBLE_BOOKS,
     book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Jon", "Jos"],
+    one_chapter_books: &["Jean"],
     roman_words: &["vie", "vire"],
     elisions: &[
         "l", "d", "j", "m", "n", "s", "t", "c", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu",

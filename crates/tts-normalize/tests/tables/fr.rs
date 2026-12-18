@@ -1155,7 +1155,7 @@ fn bible_references() {
                 "Rom. 8:28, 31, 35",
                 "Rom. huit, vingt-huit, trente et un, trente-cinq",
             ),
-            ("Jean 3,16-18", "Jean trois, seize à dix-huit"),
+            ("Jean 3,16; 4,1", "Jean trois, seize; quatre, un"),
             ("Jean 3,16", "Jean trois virgule seize"),
             ("Jean 3:16a", "Jean trois, seize"),
             ("Jean 3:16b-18", "Jean trois, seize à dix-huit"),
@@ -1228,4 +1228,20 @@ fn numbered_books_agree_with_the_book() {
             ("1er Jean 5:18", "premier Jean cinq, dix-huit"),
         ],
     );
+}
+
+#[test]
+fn numbered_books_need_a_book() {
+    check(
+        "fr",
+        &[
+            ("le 1 Ma 9:30", "le un Ma neuf heures trente"),
+            ("Groupe 1 Lu 9:30", "Groupe un Lu neuf heures trente"),
+            ("1 Éz 3:16", "un Éz trois heures seize"),
+            ("1 Co 13:4", "première Co treize, quatre"),
+            ("1 Tm 3:16", "première Tm trois, seize"),
+            ("3 Jean 4", "troisième Jean quatre"),
+        ],
+    );
+    unchanged("fr", &["Jean 3,16-18", "Romains 8,28-30"]);
 }

@@ -124,6 +124,9 @@ enum Book {
     Abbreviation { distinct: bool },
     /// The start of its name before a period ("Rom.", "Klage.").
     Start,
+    /// An abbreviation that is also a first name, without a period ("Tim", "Jos"): a book only
+    /// after a number.
+    FirstName,
 }
 
 const SPACES: [char; 3] = [' ', '\u{a0}', '\u{202f}'];
@@ -804,9 +807,12 @@ impl Scanner<'_> {
             let previous = self.previous_word(i);
             let is_reference = previous.chars().next().is_some_and(char::is_uppercase)
                 && !self.lang.is_time_word(&previous)
-                && (self.book_before(i).is_some() || self.verse_like(&hours, &minutes, end));
+                && (self
+                    .book_before(i)
+                    .is_some_and(|book| book != Book::FirstName)
+                    || self.verse_like(&hours, &minutes, end));
             if is_reference {
-                return self.reference(i, true);
+                return self.reference(i, true, false);
             }
             return self.clock(&hours, &minutes, end, false);
         }
@@ -816,10 +822,12 @@ impl Scanner<'_> {
             && let Some(book) = self.book_before(i)
         {
             match self.char(j) {
-                Some('.') if book != Book::Start => return self.reference(i, true),
-                Some(',') => {
+                Some('.') if matches!(book, Book::Name | Book::Abbreviation { .. }) => {
+                    return self.reference(i, true, false);
+                }
+                Some(',') if book != Book::FirstName => {
                     let distinct = book == Book::Abbreviation { distinct: true };
-                    if let Some(m) = self.reference(i, distinct) {
+                    if let Some(m) = self.reference(i, distinct, book == Book::Name) {
                         return Some(m);
                     }
                 }
@@ -886,13 +894,16 @@ impl Scanner<'_> {
         if self.data.books.contains(&word) {
             return Some(Book::Name);
         }
+        if self.data.book_first_names.contains(&word) {
+            return Some(if period {
+                Book::Abbreviation { distinct: false }
+            } else {
+                Book::FirstName
+            });
+        }
         if self.data.book_abbreviations.contains(&word) {
-            let lower = word.to_lowercase();
-            let common = self
-                .data
-                .short_words
-                .iter()
-                .any(|w| w.to_lowercase() == lower);
+            let common = case::common_words(self.data)
+                .is_some_and(|words| words.contains_key(&word.to_lowercase()));
             let distinct =
                 !common && (word.chars().count() >= 3 || !word.chars().any(case::is_vowel));
             return Some(Book::Abbreviation { distinct });
@@ -903,8 +914,9 @@ impl Scanner<'_> {
     }
 
     /// A book numbered before its name, 1 to 3 or I to III, with its chapter and verse: "1 Jean
-    /// 5:18", "1Jn 5.18", "I Jean 5:18", "1 Tim 3:16", and in German "1. Kor 13,4". Without a
-    /// verse ("3 Kings 2 days", "zum 1. Mal 3 Tage") it is a number.
+    /// 5:18", "1Jn 5.18", "I Jean 5:18", "1 Tim 3:16", and in German "1. Kor 13,4"; or a verse
+    /// alone after a book of one chapter ("3 John 4"). Otherwise ("3 Kings 2 days", "zum 1. Mal 3
+    /// Tage", "1 Mar 10:30") it is a number.
     fn numbered_book(&self, i: usize) -> Option<Match> {
         let roman = self.chars[i] == 'I';
         let numeral = if roman {
@@ -937,19 +949,24 @@ impl Scanner<'_> {
         let after = j + letters;
         let period = self.char(after) == Some('.');
         let space = after + usize::from(period);
-        let known = self.book(&book, period).is_some()
-            || (book.chars().next().is_some_and(char::is_uppercase)
-                && starts_name(&book, self.data.books));
-        if !known || !self.char(space).is_some_and(is_space) || !self.digit(space + 1) {
+        if self.book(&book, period).is_none()
+            || !self.char(space).is_some_and(is_space)
+            || !self.digit(space + 1)
+        {
             return None;
         }
-        let reference = self.reference(space + 1, true)?;
-        let between: String = self.chars[after..space + 1].iter().collect();
-        let spoken = format!(
-            "{}{between}{}",
-            self.lang.numbered_book(number, &book)?,
-            reference.spoken
-        );
+        let reference = self.reference(space + 1, true, false).or_else(|| {
+            let verse = self.digits_at(space + 1);
+            let end = space + 1 + verse.len();
+            let alone = number >= 2
+                && self.data.one_chapter_books.contains(&book.as_str())
+                && self.is_end(end)
+                && !self.measure_after(end);
+            Match::new(end, self.lang.cardinal(&verse)?).filter(|_| alone)
+        })?;
+        let mut spoken = self.lang.numbered_book(number, &book)?;
+        spoken.extend(&self.chars[after..space + 1]);
+        spoken.push_str(&reference.spoken);
         Match::new(reference.end, spoken)
     }
 
@@ -958,17 +975,24 @@ impl Scanner<'_> {
     /// "8,28.31" after a comma), and more chapters after a semicolon or a comma ("5:18; 6:10",
     /// "3:16, 4:1"). The letter of a part of a verse is not read ("3:16a" is "trois, seize").
     ///
-    /// "3,16" is also a decimal number, so with a comma it is a chapter and verse only when it
-    /// goes on, or when `sure` (after a numbered book or an abbreviation that is no word, "Joh
-    /// 3,16"): "Markus 2,3" and "Hi 3,5" stay numbers. Before a percent sign, a currency, a unit or
-    /// a scale ("Lukas 1,85 m") it is never one.
-    fn reference(&self, i: usize, sure: bool) -> Option<Match> {
+    /// "3,16" is also a decimal number, so with a comma it is a chapter and verse only when `sure`
+    /// (after a numbered book or an abbreviation that is no word, "Joh 3,16"), when another
+    /// chapter follows ("Johannes 3,16; 4,1"), or when more verses follow a book that is not a
+    /// `name`, which may be a first name ("Röm 8,28.31", but not "Lukas 1,7-2,3"): "Markus 2,3"
+    /// and "Hi 3,5" stay numbers. Before a percent sign, a currency, a unit or a scale ("Lukas
+    /// 1,85 m") it is never one.
+    fn reference(&self, i: usize, sure: bool, name: bool) -> Option<Match> {
         let separator = self.char(i + self.digits_at(i).len())?;
         if separator != ':' && (self.data.decimal == '.' || !matches!(separator, '.' | ',')) {
             return None;
         }
+        let (verse_end, _) = self.verse(i + self.digits_at(i).len() + 1)?;
+        if self.measure_after(verse_end) {
+            return None;
+        }
         let list = if separator == ',' { '.' } else { ',' };
-        let (mut end, mut spoken, mut goes_on) = self.chapter_verse(i, separator, list)?;
+        let (mut end, mut spoken, verses) = self.chapter_verse(i, separator, list)?;
+        let mut chapters = false;
         loop {
             let mut gap = end;
             while self.char(gap).is_some_and(is_space) {
@@ -987,9 +1011,13 @@ impl Scanner<'_> {
             spoken.extend(&self.chars[end..next]);
             spoken.push_str(&more);
             end = more_end;
-            goes_on = true;
+            chapters = true;
         }
-        if (separator == ',' && !sure && !goes_on) || !self.is_end(end) || self.measure_after(end) {
+        let evidence = sure || chapters || (verses && !name);
+        if (separator == ',' && !evidence)
+            || !self.is_end(end)
+            || (end != verse_end && self.measure_after(end))
+        {
             return None;
         }
         Match::new(end, spoken)
@@ -1001,26 +1029,26 @@ impl Scanner<'_> {
         if self.char(after) == Some('%') || self.currency_after(after).is_some() {
             return true;
         }
-        let word: String = self.chars[after..]
+        let letters = self.chars[after..]
             .iter()
             .take_while(|c| c.is_alphabetic())
-            .collect();
-        if after == end || word.is_empty() || !self.is_end(after + word.chars().count()) {
+            .count();
+        if after == end || letters == 0 || !self.is_end(after + letters) {
             return false;
         }
-        let word = word.to_lowercase();
         let data = self.data;
-        let percent: String = self.chars[after..]
-            .iter()
-            .take(data.percent.chars().count())
-            .collect();
-        let first = |w: &&str| {
-            w.split(' ')
-                .next()
-                .is_some_and(|f| f.to_lowercase() == word)
+        let initial = self.chars[after].to_lowercase().next();
+        let is = |len: usize, word: &str| {
+            word.chars().next().and_then(|c| c.to_lowercase().next()) == initial
+                && after + len <= self.chars.len()
+                && self.chars[after..after + len]
+                    .iter()
+                    .flat_map(|c| c.to_lowercase())
+                    .eq(word.chars().flat_map(char::to_lowercase))
         };
-        UNIT_SYMBOLS.contains(&word.as_str())
-            || (!data.percent.is_empty() && percent.to_lowercase() == data.percent.to_lowercase())
+        let first = |w: &&str| w.split(' ').next().is_some_and(|f| is(letters, f));
+        UNIT_SYMBOLS.iter().any(first)
+            || (!data.percent.is_empty() && is(data.percent.chars().count(), data.percent))
             || data.units.iter().flatten().any(first)
             || data.currencies.iter().flatten().any(first)
             || data.scales.iter().any(first)

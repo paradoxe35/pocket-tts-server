@@ -927,7 +927,7 @@ fn bible_references() {
                 "John three, sixteen to eighteen; four, one",
             ),
             ("1 Jn 5:18", "first Jn five, eighteen"),
-            ("3 John 4", "three John four"),
+            ("3 John 4", "third John four"),
             ("1 Cor 13:4-7", "first Cor thirteen, four to seven"),
             (
                 "Rom. 8:28, 31, 35",
@@ -993,6 +993,30 @@ fn numbers_and_times_by_a_book_name() {
             ("Dan. 9:27", "Dan. nine, twenty-seven"),
             ("Phil. 4:13", "Phil. four, thirteen"),
             ("1 Tim 3:16", "first Tim three, sixteen"),
+        ],
+    );
+}
+
+#[test]
+fn numbered_books_need_a_book() {
+    check(
+        "en",
+        &[
+            (
+                "The meeting is on 1 Mar 10:30 in room 4.",
+                "The meeting is on one Mar ten thirty in room four.",
+            ),
+            (
+                "Deadline 2 Mar 9:00 sharp.",
+                "Deadline two Mar nine o'clock sharp.",
+            ),
+            ("Week 2 Th 9:30 lab.", "Week two Th nine thirty lab."),
+            ("I Am 6:10 ready.", "I Am six ten ready."),
+            ("Matt 5:10", "Matt five ten"),
+            ("Matt. 5:10", "Matt. five, ten"),
+            ("2 John 12", "second John twelve"),
+            ("III John 4", "third John four"),
+            ("1 John 4 times", "one John four times"),
         ],
     );
 }

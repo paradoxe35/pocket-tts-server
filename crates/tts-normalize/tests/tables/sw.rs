@@ -310,3 +310,8 @@ fn bible_references() {
     );
     unchanged("sw", &["Alifika saa 6:10."]);
 }
+
+#[test]
+fn one_chapter_books() {
+    check("sw", &[("3 Yohana 4", "Yohana wa tatu nne")]);
+}

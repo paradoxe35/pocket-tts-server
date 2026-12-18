@@ -77,10 +77,10 @@ const BIBLE_BOOKS: &[&str] = &[
 
 /// Their usual abbreviations, for "Joh 3,16".
 const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Gen", "Ex", "Lev", "Num", "Dtn", "Mos", "Jos", "Ri", "Sam", "Kön", "Chr", "Esr", "Neh", "Est",
-    "Hi", "Ps", "Spr", "Pred", "Koh", "Hld", "Jes", "Jer", "Klgl", "Hes", "Ez", "Hos", "Obd",
-    "Nah", "Hab", "Zef", "Hag", "Sach", "Mt", "Mk", "Lk", "Joh", "Apg", "Röm", "Kor", "Gal", "Eph",
-    "Phil", "Kol", "Thess", "Tim", "Tit", "Phlm", "Hebr", "Jak", "Petr", "Jud", "Offb",
+    "Dan", "Gen", "Ex", "Lev", "Num", "Dtn", "Mos", "Jos", "Ri", "Sam", "Kön", "Chr", "Esr", "Neh",
+    "Est", "Hi", "Ps", "Spr", "Pred", "Koh", "Hld", "Jes", "Jer", "Klgl", "Hes", "Ez", "Hos",
+    "Obd", "Nah", "Hab", "Zef", "Hag", "Sach", "Mt", "Mk", "Lk", "Joh", "Apg", "Röm", "Kor", "Gal",
+    "Eph", "Phil", "Kol", "Thess", "Tim", "Tit", "Phlm", "Hebr", "Jak", "Petr", "Jud", "Offb",
 ];
 
 static DATA: Data = Data {
@@ -279,6 +279,8 @@ static DATA: Data = Data {
     section: ["Paragraf", "Paragrafen"],
     books: BIBLE_BOOKS,
     book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Dan", "Sam", "Phil", "Tim"],
+    one_chapter_books: &["Johannes"],
     roman_period: true,
     short_words: &[
         "ich", "ist", "die", "sie", "das", "der", "du", "zu", "es", "er", "in", "und", "ein",

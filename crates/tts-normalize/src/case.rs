@@ -97,7 +97,7 @@ pub(crate) fn restore<'a>(text: &'a str, lang: &dyn Language) -> Cow<'a, str> {
 
 /// The common words of a language as written (`Data::short_words`), by their lowercase form and by
 /// their form without accents; of those alike, the one written so, else the most frequent.
-fn common_words(data: &'static Data) -> Option<&'static HashMap<String, &'static str>> {
+pub(crate) fn common_words(data: &'static Data) -> Option<&'static HashMap<String, &'static str>> {
     static WORDS: OnceLock<Vec<(&'static Data, HashMap<String, &'static str>)>> = OnceLock::new();
     let words = WORDS.get_or_init(|| {
         lang::CODES

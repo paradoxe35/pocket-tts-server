@@ -415,15 +415,17 @@ noun missing from them gets the default form ("eins" for a German "1" before an 
 chapter and verse ("John 3:16") needs a known book name or abbreviation, or the start of one before
 a period ("Rom. 8:28"), or numbers that cannot be a time ("Baruch 3:5", "Psalm 119:105"); a
 capitalized word before "9:00" otherwise reads as a time, so abbreviations that are also first names
-("Dan 9:30", "Phil 6:30") need their period ("Dan. 9:27"). After a book, a reference goes on through
+("Dan 9:30", "Phil 6:30", "Tim 2,3") need their period ("Dan. 9:27") or a number ("1 Tim 3:16"). After a book, a reference goes on through
 verse ranges and lists, and more chapters after a semicolon ("1 John 5:18; 6:10" is "first John
 five, eighteen; six, ten"), and the letter of a part of a verse is not read ("3:16a"). In the
 languages with a decimal comma, "3,16" after a book is a chapter and verse only after an
-abbreviation that is no word ("Joh 3,16", "Jn 3,16") or a numbered book, or when it goes on ("Jean
-3,16-18"); after a name that may be a first name ("Markus 2,3", "Jean 12,5"), and before a unit, a
-currency or a percentage, it stays a decimal. The number of a book ("1", "I", and "1." in German)
+abbreviation that is no word ("Joh 3,16", "Jn 3,16") or a numbered book, when another chapter
+follows ("Johannes 3,16; 4,1"), or when more verses follow an abbreviation ("Röm 8,28.31"); after a
+name that may be a first name ("Markus 2,3", "Jean 12,5", "Lukas 1,7-2,3"), and before a unit, a
+currency or a percentage, it stays as written. The number of a book ("1", "I", and "1." in German)
 is read as the language names it ("première Jean", "erster Korinther", "primera de Juan", "Yohana
-wa kwanza") only when a chapter and verse follow, so that "I John went" and "3 Kings 2 days" stay as
+wa kwanza") only before a known book and its chapter and verse, or a verse alone after 2 and 3 John
+("3 John 4" is "third John four"), so that "I John went", "3 Kings 2 days" and "1 Mar 10:30" stay as
 they are. It never adds or
 removes a sentence end. Case is restored without a dictionary: a sentence in capitals loses its
 proper nouns' capitals ("PARIS" is "paris") and German nouns are lowercased with it; an acronym of

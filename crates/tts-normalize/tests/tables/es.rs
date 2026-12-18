@@ -551,3 +551,18 @@ fn numbers_by_a_book_name() {
         ],
     );
 }
+
+#[test]
+fn first_names_by_a_number() {
+    check(
+        "es",
+        &[
+            (
+                "Notas: Tim 8,5 y Jos 7,5.",
+                "Notas: Tim ocho coma cinco y Jos siete coma cinco.",
+            ),
+            ("1 Ti 3:16", "primera de Ti tres, dieciséis"),
+            ("3 Juan 4", "tercera de Juan cuatro"),
+        ],
+    );
+}

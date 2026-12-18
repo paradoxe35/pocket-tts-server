@@ -128,6 +128,7 @@ static DATA: Data = Data {
     and: "na",
     number_word: "namba",
     books: BIBLE_BOOKS,
+    one_chapter_books: &["Yohana"],
     scales: &["elfu", "milioni", "bilioni"],
     ..BASIC
 };

@@ -572,7 +572,7 @@ fn bible_references() {
             ),
             ("I Coríntios 13:4", "primeira Coríntios treze, quatro"),
             ("2 Reis 2:11", "segundo Reis dois, onze"),
-            ("Jo 3,16-18", "Jo três, dezesseis a dezoito"),
+            ("Rm 8,28-30", "Rm oito, vinte e oito a trinta"),
             ("1 Jo 3,16", "primeira Jo três, dezesseis"),
             (
                 "Rm 8:28, 31, 35",
@@ -597,4 +597,9 @@ fn numbers_by_a_book_name() {
             ("2 Rs 2:11", "segundo Rs dois, onze"),
         ],
     );
+}
+
+#[test]
+fn one_chapter_books() {
+    check("pt", &[("2 João 12", "segunda João doze")]);
 }

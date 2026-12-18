@@ -529,3 +529,15 @@ fn bible_references() {
 fn numbers_by_a_book_name() {
     check("it", &[("Marco 3,5", "Marco tre virgola cinque")]);
 }
+
+#[test]
+fn first_names_by_a_number() {
+    check(
+        "it",
+        &[
+            ("Sal 3,5", "Sal tre virgola cinque"),
+            ("3 Giovanni 4", "terza Giovanni quattro"),
+        ],
+    );
+    unchanged("it", &["Sal 23,1-6"]);
+}

@@ -197,6 +197,8 @@ static DATA: Data = Data {
     section: ["parágrafo", "parágrafos"],
     books: BIBLE_BOOKS,
     book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Ed", "Jo"],
+    one_chapter_books: &["João"],
     roman_words: &["vi"],
     short_words: &[
         "de", "que", "não", "eu", "você", "um", "para", "se", "uma", "em", "ele", "com", "do",

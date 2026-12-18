@@ -696,3 +696,20 @@ fn numbers_and_times_by_a_book_name() {
         ],
     );
 }
+
+#[test]
+fn first_names_by_a_number() {
+    check(
+        "de",
+        &[
+            (
+                "Noten: Tim 2,3 und Jan 1,7.",
+                "Noten: Tim zwei Komma drei und Jan eins Komma sieben.",
+            ),
+            ("Johannes 3,16; 4,1", "Johannes drei, sechzehn; vier, eins"),
+            ("1 Tim 3,16", "erster Tim drei, sechzehn"),
+            ("2 Johannes 12", "zweiter Johannes zwölf"),
+        ],
+    );
+    unchanged("de", &["Note Lukas 1,7-2,3 im Schnitt."]);
+}

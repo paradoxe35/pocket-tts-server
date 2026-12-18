@@ -102,6 +102,12 @@ pub(crate) struct Data {
     pub(crate) books: &'static [&'static str],
     /// Their usual abbreviations ("Jn", "Röm"), as written.
     pub(crate) book_abbreviations: &'static [&'static str],
+    /// Those that are also first names ("Tim", "Jos"): a book only with a period or a number
+    /// before it, since "Tim 8:15" is a time and "Tim 2,3" a decimal.
+    pub(crate) book_first_names: &'static [&'static str],
+    /// The book whose second and third books have one chapter, after which a verse comes alone
+    /// ("3 John 4").
+    pub(crate) one_chapter_books: &'static [&'static str],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
     pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
@@ -186,6 +192,8 @@ pub(crate) const BASIC: Data = Data {
     roman_period: false,
     books: &[],
     book_abbreviations: &[],
+    book_first_names: &[],
+    one_chapter_books: &[],
     counting_nouns: &[],
     century: "",
     roman_words: &[],
@@ -229,12 +237,11 @@ pub(crate) fn strip_zeros(digits: &str) -> &str {
 /// Whether `word`, of two letters or more, starts one of `names`, without accents ("Rom" and
 /// "Röm" for "Römer").
 pub(crate) fn starts_name(word: &str, names: &[&str]) -> bool {
-    let start: String = crate::case::unaccented(word).collect();
-    word.chars().count() >= 2
+    let start: Vec<char> = crate::case::unaccented(word).collect();
+    start.len() >= 2
         && names.iter().any(|name| {
-            crate::case::unaccented(name)
-                .collect::<String>()
-                .starts_with(&start)
+            let mut name = crate::case::unaccented(name);
+            start.iter().all(|c| name.next() == Some(*c))
         })
 }
 
