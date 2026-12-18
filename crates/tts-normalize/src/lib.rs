@@ -1072,10 +1072,7 @@ impl Scanner<'_> {
                 end += 1;
             }
         }
-        // "Um 14 h 30 min": a time.
-        let clock = parts.first().is_some_and(|&(_, unit)| unit == 0)
-            && self.lang.is_time_word(&self.previous_word(i));
-        if parts.len() < 2 || !self.is_end(end) || clock {
+        if parts.len() < 2 || !self.is_end(end) {
             return None;
         }
         let mut spoken = parts

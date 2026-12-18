@@ -687,3 +687,11 @@ fn a_sentence_after_a_month_joiners_and_the_first_of_an_abbreviated_month() {
     );
     keeps_sentences("pt", &["Fomos ao mar. 3 crianças se perderam."]);
 }
+
+#[test]
+fn durations_after_a_preposition() {
+    check(
+        "pt",
+        &[("até 2 h 30 min", "até duas horas e trinta minutos")],
+    );
+}

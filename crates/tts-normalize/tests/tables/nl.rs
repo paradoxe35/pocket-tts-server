@@ -598,3 +598,8 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
         ],
     );
 }
+
+#[test]
+fn durations_after_a_preposition() {
+    check("nl", &[("tot 2 h 30 min", "tot twee uur dertig minuten")]);
+}

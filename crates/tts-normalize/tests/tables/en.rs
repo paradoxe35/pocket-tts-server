@@ -1301,7 +1301,7 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
                 "Speed: sixty miles per hour. after that",
             ),
             ("It is 3 ft. long", "It is three feet long"),
-            ("at 2 h 30 min", "at two h thirty minutes"),
+            ("at 2 h 30 min", "at two hours thirty minutes"),
         ],
     );
     keeps_sentences(
@@ -1309,6 +1309,21 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
         &[
             "He left on 5 Dec. 3 people stayed.",
             "He ran 3 km. i was tired.",
+        ],
+    );
+}
+
+#[test]
+fn durations_after_a_preposition() {
+    check(
+        "en",
+        &[
+            (
+                "After 1 h 20 min he stopped.",
+                "After one hour twenty minutes he stopped.",
+            ),
+            ("From 2 h 30 min on", "From two hours thirty minutes on"),
+            ("until 1 h 5 min", "until one hour five minutes"),
         ],
     );
 }

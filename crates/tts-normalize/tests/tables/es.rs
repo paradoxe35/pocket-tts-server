@@ -654,3 +654,11 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
         ],
     );
 }
+
+#[test]
+fn durations_after_a_preposition() {
+    check(
+        "es",
+        &[("desde 1 h 20 min", "desde una hora y veinte minutos")],
+    );
+}

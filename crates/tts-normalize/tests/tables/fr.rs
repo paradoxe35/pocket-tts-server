@@ -1424,3 +1424,21 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
     );
     keeps_sentences("fr", &["Il est parti le 25 déc. 3 personnes sont restées."]);
 }
+
+#[test]
+fn durations_after_a_preposition() {
+    check(
+        "fr",
+        &[
+            (
+                "Il roule depuis 2 h 30 min.",
+                "Il roule depuis deux heures trente minutes.",
+            ),
+            (
+                "Il a couru 1 h 20 min et 2 h 10 min.",
+                "Il a couru une heure vingt minutes et deux heures dix minutes.",
+            ),
+            ("après 1 h 5 min", "après une heure cinq minutes"),
+        ],
+    );
+}

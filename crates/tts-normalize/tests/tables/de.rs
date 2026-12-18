@@ -817,7 +817,21 @@ fn a_sentence_after_a_day_and_month_and_a_time_in_hours_and_minutes() {
                 "Er kam am 3. Jan. 5 Leute warteten.",
                 "Er kam am drei. Jan. fünf Leute warteten.",
             ),
-            ("Um 14 h 30 min", "Um vierzehn h dreißig Minuten"),
+            ("Um 14 h 30 min", "Um vierzehn Stunden dreißig Minuten"),
+        ],
+    );
+}
+
+#[test]
+fn durations_after_a_preposition() {
+    check(
+        "de",
+        &[
+            (
+                "Nach 1 Std. 30 Min. kam er.",
+                "Nach eine Stunde dreißig Minuten kam er.",
+            ),
+            ("Seit 2 h 10 min", "Seit zwei Stunden zehn Minuten"),
         ],
     );
 }
