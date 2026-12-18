@@ -47,11 +47,6 @@ pub(crate) enum Currency {
     Real,
 }
 
-/// The units read after a number, longest first; `Data::units` follows this order.
-pub(crate) const UNIT_SYMBOLS: [&str; 13] = [
-    "km/h", "m/s", "km²", "m²", "km", "cm", "mm", "mg", "ml", "kg", "m", "g", "l",
-];
-
 /// The table of a language. An empty word or list turns its pattern off: the text stays as written.
 pub(crate) struct Data {
     /// The `n2words` language that spells numbers (`"en"`, `"pt-BR"`), or empty.
@@ -75,10 +70,22 @@ pub(crate) struct Data {
 
     pub(crate) months: [&'static str; 12],
     pub(crate) months_case_sensitive: bool,
+    /// Abbreviated month names and the names they stand for ("Dec" for "December", "déc" for
+    /// "décembre"), as written without their period; read only next to a day ("Dec. 25", "25 déc.
+    /// 2024"), so that "Mar" or "Jan" alone stays a word or a name.
+    pub(crate) short_months: &'static [(&'static str, &'static str)],
+    /// Abbreviated weekday names and the names they stand for ("Mon" for "Monday"); read only
+    /// before a date ("Mon, Jan 6", "lun. 6 janv.").
+    pub(crate) short_weekdays: &'static [(&'static str, &'static str)],
+    /// Abbreviated months that are also words of the language ("set" in Italian), lowercase: read
+    /// only before a year, as those of `short_words` are.
+    pub(crate) short_month_words: &'static [&'static str],
     /// Dates written day first (15/03/2024); otherwise only unambiguous dates are read.
     pub(crate) day_first: bool,
     /// A day next to a month name is an ordinal: "July 4" is "July fourth".
     pub(crate) day_ordinal: bool,
+    /// The word between a day and its month ("3 de agosto"), or empty.
+    pub(crate) day_of: &'static str,
     /// How "1" before a month name is read ("premier mai"), or empty.
     pub(crate) first_of_month: &'static str,
 
@@ -153,11 +160,19 @@ pub(crate) struct Data {
     pub(crate) degrees: [&'static str; 2],
     /// "25°" alone is degrees (elsewhere "1°" may be an ordinal).
     pub(crate) bare_degrees: bool,
-    /// Singular and plural of the units of `UNIT_SYMBOLS`.
-    pub(crate) units: [[&'static str; 2]; 13],
+    /// The units read after a number: the symbol as written, and its singular and plural. The
+    /// hour, minute and second are "h", "min" and "s", which durations need ("1h 20min"). A symbol
+    /// that is also a common word of the language (the English "in") is a unit only after another
+    /// unit ("6 ft 2 in", but "3 in the box").
+    pub(crate) units: &'static [(&'static str, [&'static str; 2])],
+    /// The symbols of `units` written as abbreviations, with a period that does not end a sentence
+    /// before a lowercase word ("5 min. then", "3 ft. long"); other symbols take none ("km").
+    pub(crate) abbreviated_units: &'static [&'static str],
     /// 1/2, 1/3, 2/3, 1/4 and 3/4.
     pub(crate) fractions: [&'static str; 5],
 
+    /// The parts of a duration are joined by `and` before the last ("duas horas e trinta minutos").
+    pub(crate) duration_and: bool,
     /// The words for "&", "+" and "=" between numbers, "#1", "~50", and "§ 53" / "§ 53-55".
     pub(crate) and: &'static str,
     pub(crate) plus: &'static str,
@@ -183,8 +198,12 @@ pub(crate) const BASIC: Data = Data {
     percent: "",
     months: [""; 12],
     months_case_sensitive: false,
+    short_months: &[],
+    short_weekdays: &[],
+    short_month_words: &[],
     day_first: true,
     day_ordinal: false,
+    day_of: "",
     first_of_month: "",
     time_words: &[],
     hours_word: false,
@@ -212,8 +231,10 @@ pub(crate) const BASIC: Data = Data {
     scales: &[],
     degrees: ["", ""],
     bare_degrees: false,
-    units: [["", ""]; 13],
+    units: &[],
+    abbreviated_units: &[],
     fractions: [""; 5],
+    duration_and: false,
     and: "",
     plus: "",
     equals: "",
@@ -230,6 +251,14 @@ impl Data {
             Currency::Real => self.real,
             other => self.currencies[other as usize],
         }
+    }
+
+    /// The singular and plural of the unit written `symbol`.
+    pub(crate) fn unit(&self, symbol: &str) -> Option<[&'static str; 2]> {
+        self.units
+            .iter()
+            .find(|(written, _)| *written == symbol)
+            .map(|(_, words)| *words)
     }
 }
 
@@ -473,19 +502,22 @@ pub(crate) trait Language: Sync {
         Some(self.amount_cents(&main, &self.cardinal_before_noun(cents, false)?, minor))
     }
 
-    /// A number followed by the unit `UNIT_SYMBOLS[unit]`.
-    fn unit(&self, unit: usize, int: &str, fraction: Option<&str>) -> Option<String> {
-        let [one, many] = self.data().units[unit];
-        if one.is_empty() {
-            return None;
+    /// A number followed by a unit of `Data::units` whose singular and plural are `words`, the
+    /// number agreeing with it ("une heure", "eine Stunde"); plural after a decimal ("1.5 hours").
+    fn unit(&self, words: [&'static str; 2], int: &str, fraction: Option<&str>) -> Option<String> {
+        let [one, many] = words;
+        if let Some(fraction) = fraction {
+            return Some(format!("{} {many}", self.decimal(int, fraction)?));
         }
-        Some(match fraction {
-            Some(fraction) => format!("{} {many}", self.decimal(int, fraction)?),
-            None if strip_zeros(int) == "1" => {
-                format!("{} {one}", self.cardinal_before_noun(int, false)?)
-            }
-            None => format!("{} {many}", self.cardinal_before_noun(int, false)?),
-        })
+        let word = if strip_zeros(int) == "1" { one } else { many };
+        Some(format!("{} {word}", self.integer_before_unit(int, word)?))
+    }
+
+    /// An integer before the unit word `word`, agreeing with its first word.
+    fn integer_before_unit(&self, int: &str, word: &str) -> Option<String> {
+        let noun = word.split(' ').next().unwrap_or(word);
+        self.integer_before_word(int, noun, "")
+            .or_else(|| self.cardinal_before_noun(int, false))
     }
 
     /// "1/2", "3/4": halves, thirds and quarters.

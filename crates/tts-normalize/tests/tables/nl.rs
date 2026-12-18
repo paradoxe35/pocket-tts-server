@@ -530,3 +530,76 @@ fn first_name_books_before_a_time_marker() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "nl",
+        &[
+            (
+                "25 dec. 2024",
+                "vijfentwintig december tweeduizend vierentwintig",
+            ),
+            ("ma 6 jan.", "maandag zes januari."),
+            ("3 mrt 2024", "drie maart tweeduizend vierentwintig"),
+        ],
+    );
+    check("nl", &[("Jan 3 keer", "Jan drie keer")]);
+    unchanged("nl", &["Jan komt.", "Ma is thuis."]);
+}
+
+#[test]
+fn durations_and_more_units() {
+    check(
+        "nl",
+        &[
+            ("1 h", "één uur"),
+            ("2 h 30 min", "twee uur dertig minuten"),
+            ("90 min", "negentig minuten"),
+            ("1 min", "één minuut"),
+            ("1,5 s", "één komma vijf seconden"),
+            ("16 GB", "zestien gigabyte"),
+            ("33 cl", "drieëndertig centiliter"),
+            ("1,80 m", "één komma tachtig meter"),
+            ("1,5 miljoen", "één komma vijf miljoen"),
+        ],
+    );
+}
+
+#[test]
+fn a_sentence_after_a_month_and_a_name() {
+    check(
+        "nl",
+        &[
+            (
+                "Ik sprak met Jan. 3 mensen kwamen.",
+                "Ik sprak met Jan. drie mensen kwamen.",
+            ),
+            ("Ik zag Jan 6 jan.", "Ik zag Jan zes januari."),
+            ("5 min 3 is 2", "vijf min drie is twee"),
+        ],
+    );
+    unchanged("nl", &["Ik sprak met Jan. Hij kwam."]);
+}
+
+#[test]
+fn a_sentence_after_a_day_and_month_or_a_unit() {
+    check(
+        "nl",
+        &[
+            (
+                "Hij kwam op 5 dec. 3 mensen wachtten.",
+                "Hij kwam op vijf dec. drie mensen wachtten.",
+            ),
+            (
+                "Hij liep 5 km. daarna rustte hij.",
+                "Hij liep vijf kilometer. daarna rustte hij.",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn durations_after_a_preposition() {
+    check("nl", &[("tot 2 h 30 min", "tot twee uur dertig minuten")]);
+}

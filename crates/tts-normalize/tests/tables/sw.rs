@@ -315,3 +315,20 @@ fn bible_references() {
 fn one_chapter_books() {
     check("sw", &[("3 Yohana 4", "Yohana wa tatu nne")]);
 }
+
+#[test]
+fn abbreviated_months_durations_and_units() {
+    check(
+        "sw",
+        &[
+            (
+                "25 Des. 2024",
+                "ishirini na tano Desemba elfu mbili na ishirini na nne",
+            ),
+            ("45 min", "dakika arobaini na tano"),
+            ("1 min 30 s", "dakika moja sekunde thelathini"),
+            ("2 l", "lita mbili"),
+        ],
+    );
+    unchanged("sw", &["Des", "Jan"]);
+}

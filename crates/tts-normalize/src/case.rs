@@ -57,7 +57,7 @@
 //! language (Italian "IO VI AMO"). A word of Roman numeral letters alone in a normal sentence stays
 //! as written ("MMXXIV", "XXL").
 
-use crate::language::{Abbreviation, AbbreviationKind, Data, Language, UNIT_SYMBOLS};
+use crate::language::{Abbreviation, AbbreviationKind, Data, Language};
 use crate::{CURRENCY_CODES, lang, roman_value};
 use std::borrow::Cow;
 use std::collections::HashMap;
@@ -405,18 +405,26 @@ impl Restorer<'_> {
     }
 
     /// Whether a sentence ends between word `k` and the one before it. Not after initials ("J. R.
-    /// R. TOLKIEN", "U.S.A."), an abbreviation that does not end sentences ("DR. MARTIN"), or
-    /// the period of a German ordinal ("AM 25. JULI", "LUDWIG XIV. WAR").
+    /// R. TOLKIEN", "U.S.A."), an abbreviation that does not end sentences ("DR. MARTIN"), the
+    /// period of a German ordinal ("AM 25. JULI", "LUDWIG XIV. WAR"), or of an abbreviated month
+    /// before its day ("DEC. 25").
     fn sentence_break(&self, k: usize) -> bool {
         let gap = self.gap(k);
         let previous = &self.words[k - 1];
         if gap.first() == Some(&'.') && gap[1..].iter().all(|c| *c == ' ') {
             let next = lower(&self.text(k));
+            let short_month = |word: &str| {
+                self.data
+                    .short_months
+                    .iter()
+                    .any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(word.chars()))
+            };
             let ordinal_noun = self
                 .data
                 .months
                 .iter()
                 .any(|m| !m.is_empty() && lower(m) == next)
+                || short_month(&next)
                 || self
                     .data
                     .ordinal_period_nouns
@@ -447,7 +455,10 @@ impl Restorer<'_> {
                     })
             });
             let initial = self.in_initials(k - 1);
-            if ordinal || title || initial {
+            // "DEC. 25": the period of a month before its day.
+            let month = short_month(&lower(&self.text(k - 1)))
+                && self.chars[self.words[k].start].is_ascii_digit();
+            if ordinal || title || initial || month {
                 return false;
             }
         }
@@ -705,7 +716,7 @@ impl Restorer<'_> {
             && !self.is_numeral(k)
             && (self.suffixed_numeral(k).is_none()
                 || self.data.roman_words.contains(&folded.as_str()))
-            && !(self.after_number(k) && UNIT_SYMBOLS.contains(&folded.as_str()))
+            && !(self.after_number(k) && self.data.unit(&folded).is_some())
     }
 
     /// Whether the words in capitals from `first` to `end`, in a sentence with lowercase words, are
@@ -871,14 +882,21 @@ impl Restorer<'_> {
             .data
             .months
             .iter()
+            .chain(self.data.short_months.iter().map(|(short, _)| short))
             .find(|m| !m.is_empty() && lower(m) == folded);
         let near_number = by_number
             || self
                 .neighbour(k, -1)
                 .and_then(|j| self.neighbour(j, -1))
                 .is_some_and(|j| self.chars[self.words[j].start].is_ascii_digit());
+        // "DEC. 25": an abbreviated month before its day.
+        let before_day = self.words.get(k + 1).is_some_and(|next| {
+            self.sentences[k + 1] == self.sentences[k]
+                && self.gap(k + 1) == ['.', ' ']
+                && self.chars[next.start].is_ascii_digit()
+        });
         if let Some(month) = month
-            && near_number
+            && (near_number || before_day)
         {
             return Action::Word(month);
         }
@@ -927,9 +945,14 @@ impl Restorer<'_> {
         if mode == Mode::Sentence
             && after_number
             && folded.chars().count() >= 2
-            && UNIT_SYMBOLS.contains(&folded.as_str())
+            && let Some((symbol, _)) = self.data.units.iter().find(|(symbol, _)| {
+                symbol
+                    .chars()
+                    .flat_map(char::to_lowercase)
+                    .eq(folded.chars())
+            })
         {
-            return Action::Lower;
+            return Action::Word(symbol);
         }
         let w = &self.words[k];
         if w.letters == 1 {
@@ -981,7 +1004,7 @@ impl Restorer<'_> {
             return self.data.hours_word && suffix == "h" && after.len() == 2;
         }
         (self.data.hours_word && suffix == "h")
-            || (suffix.chars().count() >= 2 && UNIT_SYMBOLS.contains(&suffix.as_str()))
+            || (suffix.chars().count() >= 2 && self.data.unit(&suffix).is_some())
             || self.lang.ordinal_with_suffix(&digits, &suffix).is_some()
     }
 

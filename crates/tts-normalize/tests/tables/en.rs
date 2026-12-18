@@ -1051,3 +1051,279 @@ fn first_name_books_before_a_time_marker() {
         ],
     );
 }
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "en",
+        &[
+            ("Dec. 25, 2024", "December twenty-fifth, twenty twenty-four"),
+            ("Dec 25, 2024", "December twenty-fifth, twenty twenty-four"),
+            ("25 Dec 2024", "twenty-fifth December twenty twenty-four"),
+            ("Mon, Jan 6", "Monday, January sixth"),
+            ("Sun, Jan 6.", "Sunday, January sixth."),
+            (
+                "Thurs. Sept. 11, 2001",
+                "Thursday September eleventh, two thousand one",
+            ),
+            ("on Jan 1st, 2024", "on January first, twenty twenty-four"),
+            ("Jan 6", "January sixth"),
+            ("since Jan 2024", "since January twenty twenty-four"),
+            ("born on 6 Jan. Then", "born on sixth January. Then"),
+            ("born on 6 Jan.", "born on sixth January."),
+            (
+                "Oct. 3, 2024 or Nov. 4",
+                "October third, twenty twenty-four or November fourth",
+            ),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("Jan 6 times", "Jan six times"),
+            ("Sun 6", "Sun six"),
+            ("Wed 6 people", "Wed six people"),
+            ("Mar 3 days", "Mar three days"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "Jan went home.",
+            "Mar is my friend.",
+            "The Sun is hot.",
+            "Sat on the mat.",
+            "Dec",
+            "Jan, Mar and Sun.",
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &[
+            "Born on 6 Jan. Then he left.",
+            "It was on Dec 25. Then 2024.",
+        ],
+    );
+}
+
+#[test]
+fn durations() {
+    check(
+        "en",
+        &[
+            ("1.5 s", "one point five seconds"),
+            ("1 min 30 s", "one minute thirty seconds"),
+            ("90 min", "ninety minutes"),
+            ("1 min", "one minute"),
+            ("3 hrs", "three hours"),
+            ("1 hr", "one hour"),
+            ("2 h", "two hours"),
+            ("1.5 hrs", "one point five hours"),
+            ("30 secs", "thirty seconds"),
+            ("200 ms", "two hundred milliseconds"),
+            ("1h 20min", "one hour twenty minutes"),
+            ("1 h 20 min", "one hour twenty minutes"),
+            ("1h20m30s", "one hour twenty minutes thirty seconds"),
+            ("2 hrs 15 mins", "two hours fifteen minutes"),
+            ("1h30m", "one hour thirty minutes"),
+        ],
+    );
+    check(
+        "en",
+        &[
+            ("at 6:30", "at six thirty"),
+            ("5 m", "five meters"),
+            ("2 min 30", "two minutes thirty"),
+            ("20min 1h", "twenty minutes one hour"),
+        ],
+    );
+    // A decade, a time after "at", and minutes of one digit stay.
+    unchanged(
+        "en",
+        &[
+            "1960s",
+            "the 90s",
+            "at 2h30",
+            "2h30",
+            "Doors open 7h30.",
+            "2h3",
+            "45s",
+            "1m30s",
+        ],
+    );
+}
+
+#[test]
+fn more_units() {
+    check(
+        "en",
+        &[
+            ("6 ft", "six feet"),
+            ("1 ft", "one foot"),
+            ("6 ft 2 in", "six feet two inches"),
+            ("6 ft 2 in.", "six feet two inches."),
+            ("5 lb", "five pounds"),
+            ("1 lb", "one pound"),
+            ("10 lbs", "ten pounds"),
+            ("8 oz", "eight ounces"),
+            ("30 mpg", "thirty miles per gallon"),
+            ("65 mph", "sixty-five miles per hour"),
+            ("5 mi away", "five miles away"),
+            ("500 sq ft", "five hundred square feet"),
+            ("1 sq mi", "one square mile"),
+            ("16 GB", "sixteen gigabytes"),
+            ("16GB", "sixteen gigabytes"),
+            ("512 MB", "five hundred twelve megabytes"),
+            ("2 TB", "two terabytes"),
+            ("64 KB", "sixty-four kilobytes"),
+            ("3.2 GHz", "three point two gigahertz"),
+            ("100 MHz", "one hundred megahertz"),
+            ("2 l", "two liters"),
+            ("33 cl", "thirty-three centiliters"),
+            ("1.5 million", "one point five million"),
+            ("1.0 m", "one point zero meters"),
+        ],
+    );
+    // "in" before a word is the preposition; French symbols are no English units.
+    check(
+        "en",
+        &[
+            ("3 in the box", "three in the box"),
+            ("2 in 10 people", "two in ten people"),
+            ("3, 2, 1 Go!", "three, two, one Go!"),
+            (
+                "John 3:16 in the beginning",
+                "John three, sixteen in the beginning",
+            ),
+            ("John 3:16 in.", "John three, sixteen in."),
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_months_and_units_in_capitals() {
+    check(
+        "en",
+        &[
+            (
+                "ON DEC. 25, 2024 WE MET.",
+                "On December twenty-fifth, twenty twenty-four we met.",
+            ),
+            (
+                "WE MET ON 25 DEC 2024.",
+                "We met on twenty-fifth December twenty twenty-four.",
+            ),
+            ("I HAVE 16 GB OF RAM.", "I have sixteen gigabytes of ram."),
+            ("IT TOOK 90 MIN.", "It took ninety minutes."),
+            ("THE BOX IS 3 IN WIDE.", "The box is three in wide."),
+        ],
+    );
+}
+
+#[test]
+fn a_sentence_after_a_month_and_units_that_are_words() {
+    check(
+        "en",
+        &[
+            (
+                "I spoke with Jan. 3 of us agreed.",
+                "I spoke with Jan. three of us agreed.",
+            ),
+            ("On 5 Dec we met.", "On fifth December we met."),
+            ("On 5 Dec. we met.", "On fifth December we met."),
+            ("put 3 in. of water", "put three in. of water"),
+            ("The goalie let 4 in.", "The goalie let four in."),
+            (
+                "They let 2 in, then scored.",
+                "They let two in, then scored.",
+            ),
+            ("He let 3 in!", "He let three in!"),
+            ("5 ft. 11 in.", "five feet. eleven inches."),
+            ("a 2,000 sq ft. house", "a two thousand square feet house"),
+            (
+                "He waited 5 min. then left.",
+                "He waited five minutes then left.",
+            ),
+            (
+                "It took 5 min. Then he left.",
+                "It took five minutes. Then he left.",
+            ),
+            ("It took 3 h.", "It took three hours."),
+            ("100 m 10 s", "one hundred meters ten s"),
+            (
+                "He ran the 100 m 9 s flat.",
+                "He ran the one hundred meters nine s flat.",
+            ),
+            ("He wore a size 10 L.", "He wore a size ten L."),
+            ("Grade 5 L", "Grade five L"),
+            ("The 2 s were silent", "The two s were silent"),
+            ("page 5 s", "page five s"),
+            ("In the 1920 s", "In the nineteen twenty s"),
+        ],
+    );
+    unchanged("en", &["at 11h", "from 9h30 to 11h"]);
+    keeps_sentences(
+        "en",
+        &[
+            "I spoke with Jan. 3 of us agreed.",
+            "It took 5 min. Then he left.",
+        ],
+    );
+}
+
+#[test]
+fn a_sentence_after_a_day_and_month_or_a_unit() {
+    check(
+        "en",
+        &[
+            (
+                "He left on 5 Dec. 3 people stayed.",
+                "He left on five Dec. three people stayed.",
+            ),
+            (
+                "He left on 5 Dec. 2 days later he came back.",
+                "He left on five Dec. two days later he came back.",
+            ),
+            (
+                "He left on 5 Dec. 2024 was cold.",
+                "He left on fifth December twenty twenty-four was cold.",
+            ),
+            (
+                "He ran 3 km. i was tired.",
+                "He ran three kilometers. i was tired.",
+            ),
+            (
+                "It weighs 3 kg. www.example.com",
+                "It weighs three kilograms. www.example.com",
+            ),
+            (
+                "Speed: 60 mph. after that",
+                "Speed: sixty miles per hour. after that",
+            ),
+            ("It is 3 ft. long", "It is three feet long"),
+            ("at 2 h 30 min", "at two hours thirty minutes"),
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &[
+            "He left on 5 Dec. 3 people stayed.",
+            "He ran 3 km. i was tired.",
+        ],
+    );
+}
+
+#[test]
+fn durations_after_a_preposition() {
+    check(
+        "en",
+        &[
+            (
+                "After 1 h 20 min he stopped.",
+                "After one hour twenty minutes he stopped.",
+            ),
+            ("From 2 h 30 min on", "From two hours thirty minutes on"),
+            ("until 1 h 5 min", "until one hour five minutes"),
+        ],
+    );
+}

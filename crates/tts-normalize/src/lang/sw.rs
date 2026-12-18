@@ -84,6 +84,19 @@ static DATA: Data = Data {
         "Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba",
         "Oktoba", "Novemba", "Desemba",
     ],
+    short_months: &[
+        ("Jan", "Januari"),
+        ("Feb", "Februari"),
+        ("Mac", "Machi"),
+        ("Apr", "Aprili"),
+        ("Jun", "Juni"),
+        ("Jul", "Julai"),
+        ("Ago", "Agosti"),
+        ("Sep", "Septemba"),
+        ("Okt", "Oktoba"),
+        ("Nov", "Novemba"),
+        ("Des", "Desemba"),
+    ],
     // "Saa 12:30" and "Jumatatu 9:00" are times (left as written), not chapter and verse.
     time_words: &[
         "saa", "kuanzia", "tangu", "hadi", "mpaka", "kabla", "baada", "jumatatu", "jumanne",
@@ -110,21 +123,24 @@ static DATA: Data = Data {
         ["faranga CFA", "faranga CFA", "", ""],
     ],
     // The noun comes first: "kilomita tano", "kilomita za mraba mia tano".
-    units: [
-        ["kilomita kwa saa", "kilomita kwa saa"],
-        ["mita kwa sekunde", "mita kwa sekunde"],
-        ["kilomita ya mraba", "kilomita za mraba"],
-        ["mita ya mraba", "mita za mraba"],
-        ["kilomita", "kilomita"],
-        ["sentimita", "sentimita"],
-        ["milimita", "milimita"],
-        ["miligramu", "miligramu"],
-        ["mililita", "mililita"],
-        ["kilogramu", "kilogramu"],
-        ["mita", "mita"],
-        ["gramu", "gramu"],
-        ["lita", "lita"],
+    units: &[
+        ("km/h", ["kilomita kwa saa", "kilomita kwa saa"]),
+        ("m/s", ["mita kwa sekunde", "mita kwa sekunde"]),
+        ("km²", ["kilomita ya mraba", "kilomita za mraba"]),
+        ("m²", ["mita ya mraba", "mita za mraba"]),
+        ("km", ["kilomita", "kilomita"]),
+        ("cm", ["sentimita", "sentimita"]),
+        ("mm", ["milimita", "milimita"]),
+        ("mg", ["miligramu", "miligramu"]),
+        ("ml", ["mililita", "mililita"]),
+        ("kg", ["kilogramu", "kilogramu"]),
+        ("m", ["mita", "mita"]),
+        ("g", ["gramu", "gramu"]),
+        ("l", ["lita", "lita"]),
+        ("min", ["dakika", "dakika"]),
+        ("s", ["sekunde", "sekunde"]),
     ],
+    abbreviated_units: &["min"],
     and: "na",
     number_word: "namba",
     books: BIBLE_BOOKS,
@@ -244,8 +260,8 @@ impl Language for Swahili {
     }
 
     /// "kilomita tano", "mita mbili nukta tano", "kilomita ya mraba moja".
-    fn unit(&self, unit: usize, int: &str, fraction: Option<&str>) -> Option<String> {
-        let [one, many] = self.data().units[unit];
+    fn unit(&self, words: [&'static str; 2], int: &str, fraction: Option<&str>) -> Option<String> {
+        let [one, many] = words;
         let (name, number) = match fraction {
             Some(fraction) => (many, self.decimal(int, fraction)?),
             None if strip_zeros(int) == "1" => (one, self.cardinal(int)?),

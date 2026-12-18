@@ -336,10 +336,10 @@ fn abbreviations() {
             ("Äpfel usw.", "Äpfel und so weiter."),
             ("Äpfel o. Ä.", "Äpfel oder Ähnliches."),
             ("Äpfel etc. Dann", "Äpfel et cetera. Dann"),
-            ("Fr. 3. Mai", "Fr. dritter Mai"),
+            ("Fr. 3. Mai", "Freitag dritter Mai"),
         ],
     );
-    // A title before a word that is no name, and "Fr." before a date (Freitag), stay.
+    // A title before a word that is no name stays; "Fr." before a date is Freitag.
     unchanged(
         "de",
         &["Hr. und", "Dr.", "St. ist", "Nr. eins", "S. ist", "usw.x"],
@@ -722,6 +722,116 @@ fn first_name_books_before_a_time_marker() {
             ("Phil 6:30 Uhr", "Phil sechs Uhr dreißig"),
             ("Phil 4,13", "Phil vier Komma eins drei"),
             ("Tim 2,3", "Tim zwei Komma drei"),
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_months_and_weekdays() {
+    check(
+        "de",
+        &[
+            (
+                "25. Dez. 2024",
+                "fünfundzwanzigster Dezember zweitausendvierundzwanzig",
+            ),
+            (
+                "am 3. Okt. 1990",
+                "am dritten Oktober neunzehnhundertneunzig",
+            ),
+            ("Mo., 6. Jan.", "Montag, sechster Januar."),
+            (
+                "So 6. Jan. 2025",
+                "Sonntag sechster Januar zweitausendfünfundzwanzig",
+            ),
+            ("seit Feb. 2024", "seit Februar zweitausendvierundzwanzig"),
+        ],
+    );
+    unchanged("de", &["So ist es.", "Do it.", "Mi casa.", "Jan kommt."]);
+}
+
+#[test]
+fn durations_and_more_units() {
+    check(
+        "de",
+        &[
+            ("1 h", "eine Stunde"),
+            ("3 h", "drei Stunden"),
+            ("1,5 h", "eins Komma fünf Stunden"),
+            ("90 min", "neunzig Minuten"),
+            ("1 Min.", "eine Minute."),
+            ("1,5 s", "eins Komma fünf Sekunden"),
+            ("1 Std. 20 Min.", "eine Stunde zwanzig Minuten."),
+            ("1 h 20 min", "eine Stunde zwanzig Minuten"),
+            ("2 Std", "zwei Stunden"),
+            ("30 Sek", "dreißig Sekunden"),
+            ("1 GB", "ein Gigabyte"),
+            ("16 GB", "sechzehn Gigabyte"),
+            ("3,2 GHz", "drei Komma zwei Gigahertz"),
+            ("33 cl", "dreiunddreißig Zentiliter"),
+            ("2 l", "zwei Liter"),
+            ("1,80 m", "eins Komma acht null Meter"),
+        ],
+    );
+    check("de", &[("um 12.30 Uhr", "um zwölf Uhr dreißig")]);
+    unchanged("de", &["12h30"]);
+}
+
+#[test]
+fn abbreviated_months_in_capitals() {
+    check(
+        "de",
+        &[(
+            "AM 25. DEZ. 2024 KAM ER.",
+            "Am fünfundzwanzigsten Dezember zweitausendvierundzwanzig kam er.",
+        )],
+    );
+}
+
+#[test]
+fn a_sentence_after_a_month_and_hours_as_a_time() {
+    check(
+        "de",
+        &[
+            (
+                "Ich sprach mit Jan. 3 Leute kamen.",
+                "Ich sprach mit Jan. drei Leute kamen.",
+            ),
+            ("Er hat 1 Min. gewartet.", "Er hat eine Minute gewartet."),
+            (
+                "Er hat 2 Sek. gebraucht.",
+                "Er hat zwei Sekunden gebraucht.",
+            ),
+            ("Um 12 h ist Pause", "Um zwölf h ist Pause"),
+            ("ab 9 h", "ab neun h"),
+        ],
+    );
+}
+
+#[test]
+fn a_sentence_after_a_day_and_month_and_a_time_in_hours_and_minutes() {
+    check(
+        "de",
+        &[
+            (
+                "Er kam am 3. Jan. 5 Leute warteten.",
+                "Er kam am drei. Jan. fünf Leute warteten.",
+            ),
+            ("Um 14 h 30 min", "Um vierzehn Stunden dreißig Minuten"),
+        ],
+    );
+}
+
+#[test]
+fn durations_after_a_preposition() {
+    check(
+        "de",
+        &[
+            (
+                "Nach 1 Std. 30 Min. kam er.",
+                "Nach eine Stunde dreißig Minuten kam er.",
+            ),
+            ("Seit 2 h 10 min", "Seit zwei Stunden zehn Minuten"),
         ],
     );
 }

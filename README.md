@@ -341,7 +341,7 @@ times.
 ## Text normalization
 
 Pocket TTS reads text as written, so "1965", "12h30" or "2,5 %" come out badly or not at all.
-Before speaking, the server writes numbers, dates, times, amounts, units, symbols, Roman
+Before speaking, the server writes numbers, dates, times, amounts, units, durations, symbols, Roman
 numerals and abbreviations out as words in the model's language:
 
 > Le 25 juillet 1965, à 12h30, 1 000 personnes, soit 2,5 %, et/ou Louis XIV, § 53, Apocalypse 1.1-20.
@@ -389,14 +389,14 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 
 | Language | Support | What is read |
 |---|---|---|
-| English (`en`) | full | numbers, decimals, percentages, ordinals ("1st"), years ("nineteen sixty-five"), dates, times, amounts in €, $, £ and CFA francs, units, degrees, ranges, phone numbers, fractions, symbols (§, &, #, ~), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
+| English (`en`) | full | numbers, decimals, percentages, ordinals ("1st"), years ("nineteen sixty-five"), dates, abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, amounts in €, $, £ and CFA francs, units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers, fractions, symbols (§, &, #, ~), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
 | French (`fr`) | full | the same, with "12h30", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs, "Jean 3.16" references; the traditional spelling ("vingt et un") |
 | German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse"), "12.30 Uhr", "eine Person", "Ludwig XIV." |
 | Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "1.º", regnal ordinals ("Felipe II") |
 | Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "primeiro de janeiro" |
 | Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo" |
 | Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers |
-| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano"), shillings, units, dates, ranges, references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
+| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano"), shillings, units, minutes and seconds, dates, ranges, references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
 | Hausa, Yoruba, Amharic, Tigrinya (`hau`, `yor`, `amh`, `tir`) | partial | numbers, decimals and percentages only; Yoruba up to 100 (its counting by twenties has several accepted forms past that) |
 | The other Africa TTS languages | none | text as written |
 
@@ -428,7 +428,24 @@ is read as the language names it ("première Jean", "erster Korinther", "primera
 wa kwanza") only before a known book and its chapter and verse, or a verse alone after 2 and 3 John
 at the end or before punctuation ("3 John 4." is "third John four.", not "2 John 3 times"), so that "I John went", "3 Kings 2 days" and "1 Mar 10:30" stay as
 they are. It never adds or
-removes a sentence end. Case is restored without a dictionary: a sentence in capitals loses its
+removes a sentence end. An abbreviated month is read only next to a day or before a year ("Dec. 25,
+2024", "25 déc. 2024", "on 5 Dec we met", "Jan 2024"); before a day the date must end there or a
+year follow, so that a sentence after it stays one ("I spoke with Jan. 3 of us agreed"), and one
+that is also a word needs a year ("mar", "set", French "sept": "Fuimos al mar. 3 niños", "Il 2 set"
+stay); a capitalized one inside a sentence is a name (Dutch "met Jan 3 keer"). An abbreviated
+weekday is read only before a date ("Mon, Jan 6", "mar. 5 nov." is "martes"). A duration has two
+parts or more, the larger first ("1 h 20 min"), joined by "e" or "y" in Portuguese, Spanish and
+Italian ("duas horas e trinta minutos"); "2h30" stays a time or as written, "m" is minutes only
+after hours ("1h20m", not "100 m 10 s"), and "h" after a word of time stays a time ("at 11h", "um 12
+h"). "s" alone is seconds only after a decimal or in a duration ("1.5 s", "1 min 30 s", not "the
+1920 s"), "L" is no liter (only "l"), and a unit symbol that is also a word is a unit only after
+another unit ("6 ft 2 in", not "3 in the box" or "the goalie let 4 in."), or for a unit of time not
+before a number (Dutch "90 min", not "5 min 3"); the period of a unit written as an
+abbreviation ("min.", "ft.", not "km") before a lowercase word goes
+("5 min. then left"). The units are each language's ("Go" in French, "GB" in every language). After
+a decimal the unit is plural, but singular below two in French, as the Académie française and the
+OQLF have it ("1,80 m" is "un virgule quatre-vingts mètre"); a word after the number such as
+"million" is read as written. Case is restored without a dictionary: a sentence in capitals loses its
 proper nouns' capitals ("PARIS" is "paris") and German nouns are lowercased with it; an acronym of
 five letters or more that reads as a word is written as one ("UNESCO" is "Unesco"), and a word of
 four letters or fewer that is not a common word stays in capitals ("la CÈNE"); a common word alone
