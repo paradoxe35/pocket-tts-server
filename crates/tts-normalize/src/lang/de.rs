@@ -1,6 +1,8 @@
 //! German.
 
-use crate::language::{BASIC, Currency, Data, Language, abbreviations, n2words, strip_zeros};
+use crate::language::{
+    BASIC, Currency, Data, Language, abbreviations, n2words, starts_name, strip_zeros,
+};
 use n2words::FormKind;
 
 pub(crate) struct German;
@@ -71,6 +73,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Petrus",
     "Judas",
     "Offenbarung",
+];
+
+/// Their usual abbreviations, for "Joh 3,16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Dan", "Gen", "Ex", "Lev", "Num", "Dtn", "Mos", "Jos", "Ri", "Sam", "Kön", "Chr", "Esr", "Neh",
+    "Est", "Hi", "Ps", "Spr", "Pred", "Koh", "Hld", "Jes", "Jer", "Klgl", "Hes", "Ez", "Hos",
+    "Obd", "Nah", "Hab", "Zef", "Hag", "Sach", "Mt", "Mk", "Lk", "Joh", "Apg", "Röm", "Kor", "Gal",
+    "Eph", "Phil", "Kol", "Thess", "Tim", "Tit", "Phlm", "Hebr", "Jak", "Petr", "Jud", "Offb",
 ];
 
 static DATA: Data = Data {
@@ -268,6 +278,10 @@ static DATA: Data = Data {
     about: "etwa",
     section: ["Paragraf", "Paragrafen"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Dan", "Sam", "Phil", "Tim"],
+    one_chapter_books: &["Johannes"],
+    time_markers: &["uhr"],
     roman_period: true,
     short_words: &[
         "ich", "ist", "die", "sie", "das", "der", "du", "zu", "es", "er", "in", "und", "ein",
@@ -506,6 +520,17 @@ fn drop_leading_ein(words: String) -> String {
 impl Language for German {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "erster Johannes", "zweiter Petrus", and "erste Mose", "erste Könige", "erste Chronik".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let ordinal = self.ordinal(&number.to_string(), false)?;
+        let ending = if starts_name(book, &["Mose", "Könige", "Chronik"]) {
+            ""
+        } else {
+            "r"
+        };
+        Some(format!("{ordinal}{ending} {book}"))
     }
 
     /// "hundert", "tausendzweihundert": as said, without a leading "ein".

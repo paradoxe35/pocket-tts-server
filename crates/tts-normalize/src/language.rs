@@ -100,6 +100,17 @@ pub(crate) struct Data {
     pub(crate) roman_period: bool,
     /// Books whose chapter and verse follow them ("Jean 3:16", "Jean 3.16"), as written.
     pub(crate) books: &'static [&'static str],
+    /// Their usual abbreviations ("Jn", "Röm"), as written.
+    pub(crate) book_abbreviations: &'static [&'static str],
+    /// Those that are also first names ("Tim", "Jos"): before "2,3" a decimal, and before "6:30" a
+    /// time when a time marker follows or the minutes are "00".
+    pub(crate) book_first_names: &'static [&'static str],
+    /// Words after "6:30" that make it a time after a first name that is also a book ("Phil 6:30
+    /// pm"), lowercase.
+    pub(crate) time_markers: &'static [&'static str],
+    /// The book whose second and third books have one chapter, after which a verse comes alone
+    /// ("3 John 4").
+    pub(crate) one_chapter_books: &'static [&'static str],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
     pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
@@ -183,6 +194,10 @@ pub(crate) const BASIC: Data = Data {
     roman_suffixes: &[],
     roman_period: false,
     books: &[],
+    book_abbreviations: &[],
+    book_first_names: &[],
+    one_chapter_books: &[],
+    time_markers: &[],
     counting_nouns: &[],
     century: "",
     roman_words: &[],
@@ -221,6 +236,17 @@ impl Data {
 pub(crate) fn strip_zeros(digits: &str) -> &str {
     let trimmed = digits.trim_start_matches('0');
     if trimmed.is_empty() { "0" } else { trimmed }
+}
+
+/// Whether `word`, of two letters or more, starts one of `names`, without accents ("Rom" and
+/// "Röm" for "Römer").
+pub(crate) fn starts_name(word: &str, names: &[&str]) -> bool {
+    let start: Vec<char> = crate::case::unaccented(word).collect();
+    start.len() >= 2
+        && names.iter().any(|name| {
+            let mut name = crate::case::unaccented(name);
+            start.iter().all(|c| name.next() == Some(*c))
+        })
 }
 
 /// `text` with its last word `from` replaced by `to` ("vingt et un" → "vingt et une").
@@ -513,10 +539,12 @@ pub(crate) trait Language: Sync {
         self.regnal(value)
     }
 
-    /// Whether `word` names a book whose chapter and verse follow it ("Jean 3:16"); a period
-    /// between its digits is then no decimal point ("Jean 3.16").
-    fn is_book(&self, word: &str) -> bool {
-        self.data().books.contains(&word)
+    /// A book numbered before its name ("1 Jean", "I Jean", "1. Kor"), 1 to 3: "premier Jean".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        Some(format!(
+            "{} {book}",
+            self.ordinal(&number.to_string(), false)?
+        ))
     }
 
     /// `word` with its first letter in capitals.

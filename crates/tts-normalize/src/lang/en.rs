@@ -68,6 +68,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Revelations",
 ];
 
+/// Their usual abbreviations, for "Jn 3:16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Dan", "Sam", "Phil", "Tim", "Gen", "Ex", "Exod", "Lev", "Num", "Deut", "Josh", "Judg", "Kgs",
+    "Chr", "Neh", "Esth", "Ps", "Prov", "Eccl", "Isa", "Jer", "Lam", "Ezek", "Hos", "Obad", "Mic",
+    "Nah", "Hab", "Zeph", "Hag", "Zech", "Mal", "Matt", "Mt", "Mk", "Lk", "Jn", "Rom", "Cor",
+    "Gal", "Eph", "Col", "Thess", "Phlm", "Heb", "Jas", "Pet", "Rev",
+];
+
 static DATA: Data = Data {
     n2words: "en",
     basic: false,
@@ -170,6 +178,19 @@ static DATA: Data = Data {
     about: "about",
     section: ["section", "sections"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Dan", "Sam", "Phil", "Tim", "Josh", "Matt"],
+    one_chapter_books: &["John"],
+    time_markers: &[
+        "a.m.",
+        "p.m.",
+        "a.m",
+        "p.m",
+        "am",
+        "pm",
+        "o'clock",
+        "o’clock",
+    ],
     capitalized: &["i"],
     capitals_after_number: &["am", "pm"],
     short_words: &[

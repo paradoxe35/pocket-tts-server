@@ -97,7 +97,7 @@ pub(crate) fn restore<'a>(text: &'a str, lang: &dyn Language) -> Cow<'a, str> {
 
 /// The common words of a language as written (`Data::short_words`), by their lowercase form and by
 /// their form without accents; of those alike, the one written so, else the most frequent.
-fn common_words(data: &'static Data) -> Option<&'static HashMap<String, &'static str>> {
+pub(crate) fn common_words(data: &'static Data) -> Option<&'static HashMap<String, &'static str>> {
     static WORDS: OnceLock<Vec<(&'static Data, HashMap<String, &'static str>)>> = OnceLock::new();
     let words = WORDS.get_or_init(|| {
         lang::CODES
@@ -157,7 +157,7 @@ fn lower(text: &str) -> String {
     text.replace('İ', "I").to_lowercase()
 }
 
-fn is_vowel(c: char) -> bool {
+pub(crate) fn is_vowel(c: char) -> bool {
     c.to_lowercase().any(|l| VOWELS.contains(l))
 }
 
@@ -281,7 +281,7 @@ fn reads_as_word(word: &str) -> bool {
 
 /// A word in lowercase without its accents, with "ß" as "ss", as capitals are often written ("ETE"
 /// for "été", "ASS" for "aß").
-fn unaccented(word: &str) -> impl Iterator<Item = char> + '_ {
+pub(crate) fn unaccented(word: &str) -> impl Iterator<Item = char> + '_ {
     word.chars().flat_map(char::to_lowercase).flat_map(|c| {
         let (base, second) = match c {
             'à' | 'á' | 'â' | 'ã' | 'ä' | 'å' | 'ā' => ('a', None),
@@ -855,7 +855,12 @@ impl Restorer<'_> {
         }
         let before_reference = self.before_reference(k);
         if before_reference.is_some() {
-            let book = self.data.books.iter().find(|book| lower(book) == folded);
+            let book = self
+                .data
+                .books
+                .iter()
+                .chain(self.data.book_abbreviations)
+                .find(|book| lower(book) == folded);
             if let Some(book) = book {
                 return Action::Word(book);
             }
@@ -1075,6 +1080,7 @@ impl Restorer<'_> {
                 .data
                 .books
                 .iter()
+                .chain(self.data.book_abbreviations)
                 .any(|book| unaccented(book).collect::<String>().starts_with(&word))
         {
             return false;

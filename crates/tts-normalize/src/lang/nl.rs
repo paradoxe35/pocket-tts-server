@@ -79,6 +79,15 @@ const BIBLE_BOOKS: &[&str] = &[
     "Openbaring",
 ];
 
+/// Their usual abbreviations, for "Joh 3:16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gen", "Ex", "Lev", "Num", "Deut", "Joz", "Richt", "Sam", "Kon", "Kron", "Neh", "Est", "Ps",
+    "Spr", "Pred", "Hoogl", "Jes", "Jer", "Klaagl", "Ez", "Dan", "Hos", "Ob", "Jon", "Nah", "Hab",
+    "Sef", "Hag", "Zach", "Mal", "Mat", "Matt", "Mt", "Mc", "Mk", "Luc", "Lc", "Lk", "Joh", "Rom",
+    "Kor", "Gal", "Ef", "Fil", "Kol", "Tess", "Thess", "Tim", "Tit", "Filem", "Hebr", "Heb", "Jak",
+    "Petr", "Pet", "Jud", "Openb",
+];
+
 static DATA: Data = Data {
     n2words: "nl",
     basic: false,
@@ -203,6 +212,10 @@ static DATA: Data = Data {
     about: "ongeveer",
     section: ["paragraaf", "paragrafen"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Luc", "Sam", "Tim"],
+    one_chapter_books: &["Johannes"],
+    time_markers: &["uur"],
     short_words: &[
         "ik", "de", "het", "is", "een", "je", "niet", "dat", "van", "in", "zijn", "hij", "te",
         "ze", "heb", "op", "mijn", "we", "en", "was", "wat", "er", "met", "voor", "om", "aan",

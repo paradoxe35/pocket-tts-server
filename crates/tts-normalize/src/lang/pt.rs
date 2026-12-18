@@ -2,7 +2,7 @@
 
 use crate::lang::es::{amount, is_regnal_name, regnal_gender};
 use crate::lang::it::feminine_ordinal;
-use crate::language::{BASIC, Currency, Data, Language, abbreviations, strip_zeros};
+use crate::language::{BASIC, Currency, Data, Language, abbreviations, starts_name, strip_zeros};
 
 pub(crate) struct Portuguese;
 
@@ -73,6 +73,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pedro",
     "Judas",
     "Apocalipse",
+];
+
+/// Their usual abbreviations, for "Jo 3:16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gn", "Êx", "Ex", "Lv", "Nm", "Dt", "Js", "Jz", "Rt", "Sm", "Rs", "Cr", "Ed", "Ne", "Et", "Sl",
+    "Pv", "Ec", "Ct", "Is", "Jr", "Lm", "Ez", "Dn", "Jl", "Am", "Ob", "Jn", "Mq", "Hc", "Sf", "Ag",
+    "Zc", "Ml", "Mt", "Mc", "Lc", "Jo", "At", "Rm", "Co", "Gl", "Ef", "Fp", "Cl", "Ts", "Tm", "Tt",
+    "Fm", "Hb", "Tg", "Pe", "Jd", "Ap",
 ];
 
 static DATA: Data = Data {
@@ -188,6 +196,10 @@ static DATA: Data = Data {
     about: "cerca de",
     section: ["parágrafo", "parágrafos"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Ed", "Jo"],
+    one_chapter_books: &["João"],
+    time_markers: &["horas", "hora", "h"],
     roman_words: &["vi"],
     short_words: &[
         "de", "que", "não", "eu", "você", "um", "para", "se", "uma", "em", "ele", "com", "do",
@@ -405,6 +417,18 @@ const FEMININE_NOUNS: &[&str] = &[
 impl Language for Portuguese {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "primeira João", "segunda Coríntios", and "primeiro Samuel", "segundo Reis".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let feminine = !starts_name(
+            book,
+            &["Samuel", "Reis", "Crônicas", "Crónicas", "Sm", "Rs", "Cr"],
+        );
+        Some(format!(
+            "{} {book}",
+            self.ordinal(&number.to_string(), feminine)?
+        ))
     }
 
     fn is_regnal_name(&self, word: &str) -> bool {

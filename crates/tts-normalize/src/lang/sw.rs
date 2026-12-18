@@ -128,6 +128,7 @@ static DATA: Data = Data {
     and: "na",
     number_word: "namba",
     books: BIBLE_BOOKS,
+    one_chapter_books: &["Yohana"],
     scales: &["elfu", "milioni", "bilioni"],
     ..BASIC
 };
@@ -206,6 +207,14 @@ pub(crate) fn cardinal(n: u64) -> Option<String> {
 impl Language for Swahili {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "Yohana wa kwanza", "Wakorintho wa pili": the number follows the book.
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        Some(format!(
+            "{book} {}",
+            self.ordinal(&number.to_string(), false)?
+        ))
     }
 
     /// The currency, the scale, then the number: "dola milioni moja nukta tano".

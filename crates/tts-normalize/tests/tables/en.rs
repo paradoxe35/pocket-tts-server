@@ -98,7 +98,7 @@ fn chapter_and_verse_after_a_name() {
         &[
             ("John 3:16", "John three, sixteen"),
             ("Psalm 23:1-6", "Psalm twenty-three, one to six"),
-            ("1 Corinthians 13:4", "one Corinthians thirteen, four"),
+            ("1 Corinthians 13:4", "first Corinthians thirteen, four"),
             ("Genesis 1:1.", "Genesis one, one."),
         ],
     );
@@ -491,7 +491,7 @@ fn words_by_a_number_in_capitals() {
             ("READ GEN 1:1 TONIGHT.", "Read Gen one, one tonight."),
             (
                 "READ 1 COR 13:4 TONIGHT.",
-                "Read one Cor thirteen, four tonight.",
+                "Read first Cor thirteen, four tonight.",
             ),
             ("I MAY GO TOMORROW.", "I may go tomorrow."),
             (
@@ -910,6 +910,144 @@ fn short_sentences_of_common_words_in_capitals() {
             "They came back. US. Nobody else.",
             "It broke. IBM PC. It works now.",
             "They met. FBI, CIA AND NSA. Then they left.",
+        ],
+    );
+}
+
+#[test]
+fn bible_references() {
+    check(
+        "en",
+        &[
+            ("I John 5:18", "first John five, eighteen"),
+            ("II Peter 1:20", "second Peter one, twenty"),
+            ("1 John 5:18; 6:10", "first John five, eighteen; six, ten"),
+            (
+                "John 3:16-18; 4:1",
+                "John three, sixteen to eighteen; four, one",
+            ),
+            ("1 Jn 5:18", "first Jn five, eighteen"),
+            ("3 John 4", "third John four"),
+            ("1 Cor 13:4-7", "first Cor thirteen, four to seven"),
+            (
+                "Rom. 8:28, 31, 35",
+                "Rom. eight, twenty-eight, thirty-one, thirty-five",
+            ),
+            ("John 3:16a", "John three, sixteen"),
+            ("He came at 6:10.", "He came at six ten."),
+            (
+                "Meet at 6:10; leave at 7:20.",
+                "Meet at six ten; leave at seven twenty.",
+            ),
+            ("I Mark 3 pages.", "I Mark three pages."),
+            ("I John 3", "I John three"),
+            (
+                "It costs 3.16 dollars.",
+                "It costs three point one six dollars.",
+            ),
+            ("World War II ended.", "World War two ended."),
+        ],
+    );
+    unchanged("en", &["I John went home.", "John 3,16"]);
+}
+
+#[test]
+fn numbers_and_times_by_a_book_name() {
+    check(
+        "en",
+        &[
+            (
+                "Schedule: Dan 9:30, Sam 10:15, Phil 11:45.",
+                "Schedule: Dan nine, thirty, Sam ten, fifteen, Phil eleven, forty-five.",
+            ),
+            ("Ask Phil 6:30 tomorrow.", "Ask Phil six, thirty tomorrow."),
+            (
+                "Tim 8:15 and Pat 9:00.",
+                "Tim eight, fifteen and Pat nine o'clock.",
+            ),
+            ("DAN 6:10 TONIGHT.", "Dan six, ten tonight."),
+            (
+                "1. John 3:16 shows love.",
+                "one. John three, sixteen shows love.",
+            ),
+            (
+                "I. John 3:16: God so loved.",
+                "I. John three, sixteen: God so loved.",
+            ),
+            (
+                "Points: 1. Romans 8:28 2. John 3:16",
+                "Points: one. Romans eight, twenty-eight two. John three, sixteen",
+            ),
+            (
+                "John 3:16, 99999999999999999999999",
+                "John three, sixteen, nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine nine",
+            ),
+            (
+                "There were 3 Kings 2 days ago.",
+                "There were three Kings two days ago.",
+            ),
+            (
+                "Read Gen 1:1-2:3; Ex 3:14",
+                "Read Gen one, one to two, three; Ex three, fourteen",
+            ),
+            ("Dan. 9:27", "Dan. nine, twenty-seven"),
+            ("Phil. 4:13", "Phil. four, thirteen"),
+            ("1 Tim 3:16", "first Tim three, sixteen"),
+        ],
+    );
+}
+
+#[test]
+fn numbered_books_need_a_book() {
+    check(
+        "en",
+        &[
+            (
+                "The meeting is on 1 Mar 10:30 in room 4.",
+                "The meeting is on one Mar ten thirty in room four.",
+            ),
+            (
+                "Deadline 2 Mar 9:00 sharp.",
+                "Deadline two Mar nine o'clock sharp.",
+            ),
+            ("Week 2 Th 9:30 lab.", "Week two Th nine thirty lab."),
+            ("I Am 6:10 ready.", "I Am six ten ready."),
+            ("Matt 5:10", "Matt five, ten"),
+            ("Matt. 5:10", "Matt. five, ten"),
+            ("2 John 12", "second John twelve"),
+            ("III John 4", "third John four"),
+            ("1 John 4 times", "one John four times"),
+        ],
+    );
+}
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check(
+        "en",
+        &[
+            ("Phil 4:13", "Phil four, thirteen"),
+            ("Matt 6:33", "Matt six, thirty-three"),
+            ("Josh 24:15", "Josh twenty-four, fifteen"),
+            ("Phil 6:30 pm", "Phil six thirty pm"),
+            ("Phil 6:30 p.m. today", "Phil six thirty p.m. today"),
+            ("Phil 6:30 o'clock", "Phil six thirty o'clock"),
+            ("Phil 6:30 o’clock", "Phil six thirty o’clock"),
+            ("Phil 6:30 p.m", "Phil six thirty p.m"),
+            ("Phil 6:30 p.m today", "Phil six thirty p.m today"),
+            ("Phil 6:30 P.M", "Phil six thirty P.M"),
+            ("Phil 6:30 A.M.", "Phil six thirty A.M."),
+            ("Dan 9:00", "Dan nine o'clock"),
+            (
+                "I invited 2 John 3 times.",
+                "I invited two John three times.",
+            ),
+            ("2 John 3 people", "two John three people"),
+            ("Read 3 John 4.", "Read third John four."),
+            (
+                "3 John 5-8; then pray.",
+                "third John five to eight; then pray.",
+            ),
         ],
     );
 }

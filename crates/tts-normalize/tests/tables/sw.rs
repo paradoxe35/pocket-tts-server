@@ -287,3 +287,31 @@ fn clauses_in_capitals_without_function_words() {
         )],
     );
 }
+
+#[test]
+fn bible_references() {
+    check(
+        "sw",
+        &[
+            (
+                "1 Yohana 5:18; 6:10",
+                "Yohana wa kwanza tano, kumi na nane; sita, kumi",
+            ),
+            (
+                "I Wakorintho 13:4",
+                "Wakorintho wa kwanza kumi na tatu, nne",
+            ),
+            ("2 Petro 1:20", "Petro wa pili moja, ishirini"),
+            (
+                "Warumi 8:28, 31, 35",
+                "Warumi nane, ishirini na nane, thelathini na moja, thelathini na tano",
+            ),
+        ],
+    );
+    unchanged("sw", &["Alifika saa 6:10."]);
+}
+
+#[test]
+fn one_chapter_books() {
+    check("sw", &[("3 Yohana 4", "Yohana wa tatu nne")]);
+}

@@ -622,3 +622,106 @@ fn short_sentences_of_common_words_in_capitals() {
         &[("Wer war es? ER! Natürlich.", "Wer war es? Er! Natürlich.")],
     );
 }
+
+#[test]
+fn bible_references() {
+    check(
+        "de",
+        &[
+            ("1 Johannes 5,18", "erster Johannes fünf, achtzehn"),
+            ("I Petrus 1,20", "erster Petrus eins, zwanzig"),
+            (
+                "Joh 3,16-18; 4,1",
+                "Joh drei, sechzehn bis achtzehn; vier, eins",
+            ),
+            ("1. Kor 13,4", "erster Kor dreizehn, vier"),
+            ("Röm 8,28", "Röm acht, achtundzwanzig"),
+            ("Röm 8,28.31", "Röm acht, achtundzwanzig, einunddreißig"),
+            ("2. Mose 20,1-17", "zweite Mose zwanzig, eins bis siebzehn"),
+            ("1. Könige 3,5", "erste Könige drei, fünf"),
+            (
+                "1 Johannes 5:18; 6:10",
+                "erster Johannes fünf, achtzehn; sechs, zehn",
+            ),
+            ("Er kam um 6:10 Uhr.", "Er kam um sechs Uhr zehn."),
+            (
+                "Es kostet 3,16 Euro.",
+                "Es kostet drei Komma eins sechs Euro.",
+            ),
+            ("Am 3,5 Prozent", "Am drei Komma fünf Prozent"),
+            ("Der 1. Mai", "Der erste Mai"),
+        ],
+    );
+    unchanged("de", &["Joh 3,16x"]);
+}
+
+#[test]
+fn numbers_and_times_by_a_book_name() {
+    check(
+        "de",
+        &[
+            (
+                "Ich war zum 1. Mal 3 Tage dort.",
+                "Ich war zum ersten Mal drei Tage dort.",
+            ),
+            ("Beim 3. Mal 7 Tore", "Beim dritten Mal sieben Tore"),
+            (
+                "Das 2. Mal 3,5 Liter.",
+                "Das zweite Mal drei Komma fünf Liter.",
+            ),
+            (
+                "Lies Röm 8,28. 30 Leute kamen.",
+                "Lies Röm acht, achtundzwanzig. dreißig Leute kamen.",
+            ),
+            (
+                "Noten: Markus 2,3 und Lukas 1,7.",
+                "Noten: Markus zwei Komma drei und Lukas eins Komma sieben.",
+            ),
+            (
+                "Lukas 1,85 m groß.",
+                "Lukas eins Komma acht fünf Meter groß.",
+            ),
+            ("Johannes 3,16", "Johannes drei Komma eins sechs"),
+            ("Hi 3,5", "Hi drei Komma fünf"),
+            ("Ri 3,5", "Ri drei Komma fünf"),
+            ("Gen 3,5", "Gen drei Komma fünf"),
+            ("Dan 3,5", "Dan drei Komma fünf"),
+            ("Röm. 3,5 Prozent", "Röm. drei Komma fünf Prozent"),
+            (
+                "Er erhob Klage. 3,5 Millionen Euro fehlen.",
+                "Er erhob Klage. drei Komma fünf Millionen Euro fehlen.",
+            ),
+            ("MAL 3:10 HEUTE.", "Mal drei Uhr zehn heute."),
+            ("1 Gen 3 Tage", "ein Gen drei Tage"),
+        ],
+    );
+}
+
+#[test]
+fn first_names_by_a_number() {
+    check(
+        "de",
+        &[
+            (
+                "Noten: Tim 2,3 und Jan 1,7.",
+                "Noten: Tim zwei Komma drei und Jan eins Komma sieben.",
+            ),
+            ("Johannes 3,16; 4,1", "Johannes drei, sechzehn; vier, eins"),
+            ("1 Tim 3,16", "erster Tim drei, sechzehn"),
+            ("2 Johannes 12", "zweiter Johannes zwölf"),
+        ],
+    );
+    unchanged("de", &["Note Lukas 1,7-2,3 im Schnitt."]);
+}
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check(
+        "de",
+        &[
+            ("Phil 6:30 Uhr", "Phil sechs Uhr dreißig"),
+            ("Phil 4,13", "Phil vier Komma eins drei"),
+            ("Tim 2,3", "Tim zwei Komma drei"),
+        ],
+    );
+}

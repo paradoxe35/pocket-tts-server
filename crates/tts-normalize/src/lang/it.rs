@@ -2,7 +2,7 @@
 
 use crate::lang::es::{amount, is_regnal_name, regnal_gender};
 use crate::language::{
-    BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
+    BASIC, Currency, Data, Language, abbreviations, replace_last_word, starts_name, strip_zeros,
 };
 
 pub(crate) struct Italian;
@@ -67,6 +67,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pietro",
     "Giuda",
     "Apocalisse",
+];
+
+/// Their usual abbreviations, for "Gv 3:16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gn", "Es", "Lv", "Nm", "Dt", "Gs", "Gdc", "Rt", "Sam", "Cr", "Esd", "Est", "Gb", "Sal", "Pr",
+    "Qo", "Ct", "Is", "Ger", "Lam", "Ez", "Dn", "Os", "Gl", "Am", "Abd", "Na", "Ab", "Sof", "Ag",
+    "Zc", "Ml", "Mt", "Mc", "Lc", "Gv", "At", "Rm", "Cor", "Gal", "Ef", "Fil", "Col", "Ts", "Tm",
+    "Tt", "Fm", "Eb", "Gc", "Pt", "Gd", "Ap",
 ];
 
 static DATA: Data = Data {
@@ -173,6 +181,10 @@ static DATA: Data = Data {
     about: "circa",
     section: ["paragrafo", "paragrafi"],
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Sal", "Sam"],
+    one_chapter_books: &["Giovanni"],
+    time_markers: &["ore", "ora"],
     roman_words: &["vi"],
     elisions: &[
         "l", "d", "c", "m", "t", "s", "v", "n", "un", "dell", "dall", "nell", "sull", "all",
@@ -386,6 +398,15 @@ const RANGE_STARTS: &[&str] = &["da", "dal", "dallo", "dalla", "dai", "dagli", "
 impl Language for Italian {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "prima Giovanni", "seconda Corinzi", and "primo Samuele", "secondo Re".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let feminine = !(book == "Re" || starts_name(book, &["Samuele", "Cronache"]));
+        Some(format!(
+            "{} {book}",
+            self.ordinal(&number.to_string(), feminine)?
+        ))
     }
 
     fn is_regnal_name(&self, word: &str) -> bool {

@@ -1,7 +1,7 @@
 //! French.
 
 use crate::language::{
-    BASIC, Currency, Data, Language, abbreviations, replace_last_word, strip_zeros,
+    BASIC, Currency, Data, Language, abbreviations, replace_last_word, starts_name, strip_zeros,
 };
 
 pub(crate) struct French;
@@ -128,6 +128,10 @@ static DATA: Data = Data {
     section: ["paragraphe", "paragraphes"],
     phone_pairs: true,
     books: BIBLE_BOOKS,
+    book_abbreviations: BOOK_ABBREVIATIONS,
+    book_first_names: &["Jon", "Jos"],
+    one_chapter_books: &["Jean"],
+    time_markers: &["heures", "heure", "h"],
     roman_words: &["vie", "vire"],
     elisions: &[
         "l", "d", "j", "m", "n", "s", "t", "c", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu",
@@ -397,7 +401,7 @@ const FEMININE_NOUNS: &[&str] = &[
     "branches",
 ];
 
-/// French names of the books of the Bible and their usual abbreviations, before "3.16".
+/// French names of the books of the Bible, before "3.16".
 const BIBLE_BOOKS: &[&str] = &[
     "Genèse",
     "Exode",
@@ -461,64 +465,14 @@ const BIBLE_BOOKS: &[&str] = &[
     "Pierre",
     "Jude",
     "Apocalypse",
-    "Gn",
-    "Ex",
-    "Lv",
-    "Nb",
-    "Dt",
-    "Jos",
-    "Jg",
-    "Rt",
-    "Sm",
-    "Rs",
-    "Ch",
-    "Esd",
-    "Né",
-    "Est",
-    "Jb",
-    "Ps",
-    "Pr",
-    "Ec",
-    "Ct",
-    "Es",
-    "Is",
-    "Jr",
-    "Lm",
-    "Ez",
-    "Dn",
-    "Os",
-    "Jl",
-    "Am",
-    "Ab",
-    "Jon",
-    "Mi",
-    "Na",
-    "Ha",
-    "So",
-    "Ag",
-    "Za",
-    "Ml",
-    "Mt",
-    "Mc",
-    "Lc",
-    "Jn",
-    "Ac",
-    "Rm",
-    "Co",
-    "Ga",
-    "Ep",
-    "Ph",
-    "Col",
-    "Th",
-    "Tm",
-    "Tt",
-    "Phm",
-    "Hé",
-    "He",
-    "Jc",
-    "Pi",
-    "Jd",
-    "Ap",
+];
+
+/// Their usual abbreviations, for "Jn 3.16".
+const BOOK_ABBREVIATIONS: &[&str] = &[
+    "Gn", "Ex", "Lv", "Nb", "Dt", "Jos", "Jg", "Rt", "Sm", "Rs", "Ch", "Esd", "Né", "Est", "Jb",
+    "Ps", "Pr", "Ec", "Ct", "Es", "Is", "Jr", "Lm", "Ez", "Dn", "Os", "Jl", "Am", "Ab", "Jon",
+    "Mi", "Na", "Ha", "So", "Ag", "Za", "Ml", "Mt", "Mc", "Lc", "Jn", "Ac", "Rm", "Co", "Ga", "Ep",
+    "Ph", "Col", "Th", "Tm", "Tt", "Phm", "Hé", "He", "Jc", "Pi", "Jd", "Ap",
 ];
 
 /// Whether `word` is a feminine noun that a number before it agrees with.
@@ -558,6 +512,16 @@ impl Language for French {
             return None;
         }
         self.spell(n2words::FormKind::Ordinal, digits)
+    }
+
+    /// "première Jean", "deuxième Corinthiens": the epistles; and "premier Samuel", "deuxième
+    /// Rois".
+    fn numbered_book(&self, number: u64, book: &str) -> Option<String> {
+        let feminine = !starts_name(book, &["Samuel", "Rois", "Chroniques", "Sm", "Rs", "Ch"]);
+        Some(format!(
+            "{} {book}",
+            self.ordinal(&number.to_string(), feminine)?
+        ))
     }
 
     /// "1er", "1re", "2nd", "2de", "3e", and their plurals "1ers", "2es".

@@ -523,10 +523,7 @@ fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "pt",
         &[
-            (
-                "veja (ROM. 8:14) hoje.",
-                "veja (Rom. oito e quatorze) hoje.",
-            ),
+            ("veja (ROM. 8:14) hoje.", "veja (Rom. oito, quatorze) hoje."),
             (
                 "veja (ROM. 4: 11-12) hoje.",
                 "veja (Rom. quatro: onze a doze) hoje.",
@@ -562,4 +559,52 @@ fn short_sentences_of_common_words_in_capitals() {
             ("Ele perguntou. NÃO. Nunca.", "Ele perguntou. Não. Nunca."),
         ],
     );
+}
+
+#[test]
+fn bible_references() {
+    check(
+        "pt",
+        &[
+            (
+                "1 João 5:18; 6:10",
+                "primeira João cinco, dezoito; seis, dez",
+            ),
+            ("I Coríntios 13:4", "primeira Coríntios treze, quatro"),
+            ("2 Reis 2:11", "segundo Reis dois, onze"),
+            ("Rm 8,28-30", "Rm oito, vinte e oito a trinta"),
+            ("1 Jo 3,16", "primeira Jo três, dezesseis"),
+            (
+                "Rm 8:28, 31, 35",
+                "Rm oito, vinte e oito, trinta e um, trinta e cinco",
+            ),
+            ("Chegou às 6:10.", "Chegou às seis e dez."),
+            ("Custa 3,16 euros.", "Custa três vírgula dezesseis euros."),
+            ("Os 3,5 milhões", "Os três vírgula cinco milhões"),
+        ],
+    );
+}
+
+#[test]
+fn numbers_by_a_book_name() {
+    check(
+        "pt",
+        &[
+            ("João 7,5", "João sete vírgula cinco"),
+            ("Jo 3,16", "Jo três vírgula dezesseis"),
+            ("1 Sm 3:4", "primeiro Sm três, quatro"),
+            ("1 Rs 2:11", "primeiro Rs dois, onze"),
+            ("2 Rs 2:11", "segundo Rs dois, onze"),
+        ],
+    );
+}
+
+#[test]
+fn one_chapter_books() {
+    check("pt", &[("2 João 12", "segunda João doze")]);
+}
+
+#[test]
+fn first_name_books_before_a_time_marker() {
+    check("pt", &[("Jo 3:16", "Jo três, dezesseis")]);
 }
