@@ -1332,6 +1332,7 @@ fn abbreviated_books_read_with_their_names() {
 
 #[test]
 fn phone_numbers_after_a_country_code() {
+    unchanged("de", &["+1 000 Besucher", "+1.000 Besucher"]);
     check(
         "de",
         &[(

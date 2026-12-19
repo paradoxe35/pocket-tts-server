@@ -255,9 +255,7 @@ static DATA: Data = Data {
     books: BIBLE_BOOKS,
     book_abbreviations: BOOK_ABBREVIATIONS,
     // Names as well, in lists of turns before times ("Zamu: Isa 10:30, Tim 9:15").
-    book_first_names: &[
-        "Isa", "Dan", "Tim", "Sam", "Yak", "Mat", "Mal", "Mik", "Mika", "Yuda",
-    ],
+    book_first_names: &["Isa", "Dan", "Tim", "Sam", "Yak", "Mik", "Mika"],
     first_names_before_times: true,
     one_chapter_books: &["Yohana"],
     // "Yoh 10:30 asubuhi" is a time, not chapter and verse.

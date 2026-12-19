@@ -2077,6 +2077,7 @@ fn the_word_of_the_hour_after_a_clock_time_is_said_once() {
 
 #[test]
 fn phone_numbers_after_a_country_code() {
+    unchanged("fr", &["+1 000 visiteurs", "+5 visiteurs"]);
     check(
         "fr",
         &[(

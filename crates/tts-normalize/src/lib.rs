@@ -360,7 +360,14 @@ impl Scanner<'_> {
             return Match::new(end, format!("{} {spoken}", self.data.minus));
         }
         if c == '+' && self.digit(i + 1) {
-            let (end, spoken) = self.phone(i + 1, true)?;
+            let Some((end, spoken)) = self.phone(i + 1, true) else {
+                // "+5" and "+1 000" stay as written, whole.
+                let number = self.parse_number(i + 1)?;
+                let end = number.end;
+                return (number.grouped && self.is_end(end))
+                    .then(|| self.chars[i..end].iter().collect())
+                    .and_then(|written| Match::new(end, written));
+            };
             let plus = if self.data.plus.is_empty() {
                 "+"
             } else {
@@ -2271,9 +2278,8 @@ impl Scanner<'_> {
         self.book(&word, period)
     }
 
-    /// How `word`, with a `period` after it, names a book; an abbreviated weekday or month, in any
-    /// case, only as a listed abbreviation without a period ("Jue 6:12", but "Mo. 10:30", "Mar.
-    /// 10:30" and "Jue. 10:30" are no books).
+    /// How `word`, with a `period` after it, names a book; never an abbreviated weekday or month,
+    /// in any case ("Mo. 10:30", "Mar. 10:30", "Jue 10:30").
     fn book(&self, word: &str, period: bool) -> Option<Book> {
         let book = if self.data.book_first_names.contains(&word) {
             if period {
@@ -2305,7 +2311,7 @@ impl Scanner<'_> {
             .chain(self.data.short_months);
         let date =
             calendar.any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()));
-        (!date || (!period && book != Book::Start)).then_some(book)
+        (!date).then_some(book)
     }
 
     /// The name of the book that `word`, which names it as `book`, abbreviates: from
@@ -2723,7 +2729,15 @@ impl Scanner<'_> {
             end += 1 + hour_word.chars().count();
         }
         // "10:30 heures" is "dix heures trente", the word of the hour said once.
-        let next = self.next_word(end).to_lowercase();
+        let next: String = if self.char(end).is_some_and(is_space) {
+            self.chars[end + 1..]
+                .iter()
+                .take_while(|c| c.is_alphabetic() || matches!(c, '\'' | '’'))
+                .flat_map(|c| c.to_lowercase())
+                .collect()
+        } else {
+            String::new()
+        };
         let after = end + 1 + next.chars().count();
         if self.data.time_markers.contains(&next.as_str())
             && spoken.split(' ').any(|word| word == next)

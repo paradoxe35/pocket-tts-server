@@ -2465,3 +2465,16 @@ fn phone_numbers_after_a_country_code() {
         )],
     );
 }
+
+#[test]
+fn o_clock_after_a_clock_time_is_said_once() {
+    check(
+        "en",
+        &[
+            ("At 3:00 o'clock", "At three o'clock"),
+            ("at 3 o'clock", "at three o'clock"),
+            ("3:30 o'clock.", "three thirty o'clock."),
+        ],
+    );
+    unchanged("en", &["+1,000 visitors", "+5 points"]);
+}

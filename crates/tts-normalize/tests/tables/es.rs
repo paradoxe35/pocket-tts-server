@@ -991,10 +991,11 @@ fn judges_and_thursday() {
     check(
         "es",
         &[
-            ("Jue 6:12", "Jueces seis, doce"),
-            ("Jue 10:30", "Jueces diez, treinta"),
+            ("Jue 6:12", "Jue seis y doce"),
+            ("Jue 10:30", "Jue diez y treinta"),
             ("Jue. 10:30", "Jue. diez y treinta"),
-            ("Jue 10:00", "Jue diez"),
+            ("Jue 13:5", "Jue trece, cinco"),
+            ("Jueces 6:12", "Jueces seis, doce"),
         ],
     );
 }
