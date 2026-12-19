@@ -834,3 +834,35 @@ fn falling_ranges_after_a_book_are_numbers() {
         &[("Johannes 3,16-18", "Johannes drie, zestien tot achttien")],
     );
 }
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "nl",
+        &[
+            ("(I Petrus 5: 7)", "(eerste Petrus vijf, zeven)"),
+            (
+                "(II Kor 5. 18-19)",
+                "(tweede Korintiërs vijf, achttien tot negentien)",
+            ),
+            ("(I Johannes 1 :9)", "(eerste Johannes één, negen)"),
+            ("(II Tim. 3)", "(tweede Timoteüs drie)"),
+            ("om 6: 10", "om zes: tien"),
+            (
+                "Hoofdstuk 5. 18 mensen kwamen.",
+                "Hoofdstuk vijf. achttien mensen kwamen.",
+            ),
+            (
+                "Lees Johannes 5. 18 mensen kwamen.",
+                "Lees Johannes vijf. achttien mensen kwamen.",
+            ),
+        ],
+    );
+    keeps_sentences(
+        "nl",
+        &[
+            "Hoofdstuk 5. 18 mensen kwamen.",
+            "Lees Johannes 5. 18 mensen kwamen.",
+        ],
+    );
+}

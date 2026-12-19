@@ -859,3 +859,35 @@ fn falling_ranges_after_a_book_are_numbers() {
         ],
     );
 }
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "it",
+        &[
+            ("(I Pietro 5: 7)", "(prima Pietro cinque, sette)"),
+            (
+                "(II Cor 5. 18-19)",
+                "(seconda Corinzi cinque, diciotto a diciannove)",
+            ),
+            ("(I Giovanni 1 :9)", "(prima Giovanni uno, nove)"),
+            ("(II Tim. 3)", "(seconda Timoteo tre)"),
+            ("alle 6: 10", "alle sei: dieci"),
+            (
+                "Capitolo 5. 18 persone vennero.",
+                "Capitolo cinque. diciotto persone vennero.",
+            ),
+            (
+                "Legge Giovanni 5. 18 uomini vennero.",
+                "Legge Giovanni cinque. diciotto uomini vennero.",
+            ),
+        ],
+    );
+    keeps_sentences(
+        "it",
+        &[
+            "Capitolo 5. 18 persone vennero.",
+            "Legge Giovanni 5. 18 uomini vennero.",
+        ],
+    );
+}

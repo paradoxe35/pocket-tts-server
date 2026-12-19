@@ -466,12 +466,18 @@ follows ("Johannes 3,16; 4,1"), or when more verses of the chapter follow ("Röm
 12,5"), running into another chapter after one ("Lukas 1,7-2,3"), and before a unit, a currency or
 a percentage, it stays a number; "3.16" after a book name or abbreviation is a chapter and
 verse there, even glued to an abbreviation ("Jean 3.16", "(Jn.5.24)" is "(Jean cinq, vingt-quatre)"),
-while English keeps it a decimal ("John 3.16"). The number of a book ("1", "I", and "1." in German)
+while English keeps it a decimal ("John 3.16"). With a space at its separator, as some books write
+it ("(I Pierre 5: 7)", "(I Jean 1 :9)", "(II Cor 5. 18-19)", "I Jean 1, 9"), a chapter and verse
+after a book is one before punctuation or the end of the text, and before a word only with a colon
+after a numbered book or an abbreviation ("Lisez I Pierre 5: 7 ce soir"): in "Jean 5. 18 hommes"
+the period may end a sentence, and its numbers are read alone. The number of a book ("1", "I", and "1." in German)
 is read as the language names it ("première Jean", "erster Korinther", "primera de Juan", "Yohana
 wa kwanza") only before a known book, in any of its forms ("I Sam. 15:22" is "premier Samuel
 quinze, vingt-deux", "II Cor.5:10" "deuxième Corinthiens cinq, dix", and up to "5. Mose 6,4"
 "fünfte Mose sechs, vier"), and its chapter and verse, or a verse alone after 2 and 3 John at the
-end or before punctuation ("3 John 4." is "third John four.", not "2 John 3 times"), so that "I
+end or before punctuation ("3 John 4." is "third John four.", not "2 John 3 times"), or a chapter
+alone there ("(II Tim. 3)" is "(deuxième Timothée trois)", but the English "I John 3" stays, as "I"
+is a word), so that "I
 John went", "3 Kings 2 days" and "1 Mar 10:30" stay as they are. A book written as an abbreviated
 weekday or month ("Sam.", "Mo.") is one only with a number of its parts and before no time with
 "00" minutes or a time marker ("3 Sam. 10:30" and "1 Sam. 10:00" stay times, "Lisez 1 Sam. 15:22"

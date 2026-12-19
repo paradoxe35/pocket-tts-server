@@ -722,3 +722,35 @@ fn names_before_times_and_phones_after_a_country_code() {
         ],
     );
 }
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "sw",
+        &[
+            ("(I Petro 5: 7)", "(Petro wa kwanza tano, saba)"),
+            (
+                "(II Kor 5. 18-19)",
+                "(Wakorintho wa pili tano, kumi na nane hadi kumi na tisa)",
+            ),
+            ("(I Yohana 1 :9)", "(Yohana wa kwanza moja, tisa)"),
+            ("(II Tim. 3)", "(Timotheo wa pili tatu)"),
+            ("saa 6: 10", "saa sita: kumi"),
+            (
+                "Sura 5. 18 watu walikuja.",
+                "Sura tano. kumi na nane watu walikuja.",
+            ),
+            (
+                "Soma Yohana 5. 18 watu walikuja.",
+                "Soma Yohana tano. kumi na nane watu walikuja.",
+            ),
+        ],
+    );
+    keeps_sentences(
+        "sw",
+        &[
+            "Sura 5. 18 watu walikuja.",
+            "Soma Yohana 5. 18 watu walikuja.",
+        ],
+    );
+}

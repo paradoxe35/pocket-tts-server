@@ -659,6 +659,7 @@ const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
     ("Ac", "Actes"),
     ("Rm", "Romains"),
     ("Co", "Corinthiens"),
+    ("Cor", "Corinthiens"),
     ("Ga", "Galates"),
     ("Ep", "Éphésiens"),
     ("Ph", "Philippiens"),

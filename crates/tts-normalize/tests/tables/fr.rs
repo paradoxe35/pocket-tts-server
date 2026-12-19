@@ -2171,3 +2171,65 @@ fn falling_ranges_after_a_book_are_numbers() {
     );
     check("fr", &[("Jacques 1,5-7", "Jacques un, cinq à sept")]);
 }
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "fr",
+        &[
+            ("(I Pierre 5: 7)", "(première Pierre cinq, sept)"),
+            (
+                "(1 Thessaloniciens 1: 4-6)",
+                "(première Thessaloniciens un, quatre à six)",
+            ),
+            (
+                "(II Cor 5. 18-19)",
+                "(deuxième Corinthiens cinq, dix-huit à dix-neuf)",
+            ),
+            ("(I Jean 1 :9)", "(première Jean un, neuf)"),
+            ("(I Jean 1\u{a0}:9)", "(première Jean un, neuf)"),
+            ("(I Jean 1\u{202f}:9)", "(première Jean un, neuf)"),
+            ("I Jean 1, 9", "première Jean un, neuf"),
+            ("(II Tim. 3)", "(deuxième Timothée trois)"),
+            (
+                "(I Cor. 10: 1-4; Gen. 3:15)",
+                "(première Corinthiens dix, un à quatre; Genèse trois, quinze)",
+            ),
+            (
+                "(Rom. 8: 28 ; 9: 1)",
+                "(Romains huit, vingt-huit ; neuf, un)",
+            ),
+            (
+                "Lisez I Pierre 5: 7 ce soir.",
+                "Lisez première Pierre cinq, sept ce soir.",
+            ),
+            ("à 6: 10", "à six: dix"),
+            ("Jean a 2: 3 enfants", "Jean a deux: trois enfants"),
+            (
+                "Chapitre 5. 18 personnes sont venues.",
+                "Chapitre cinq. dix-huit personnes sont venues.",
+            ),
+            (
+                "Il cite Jean 5. 18 hommes sont venus.",
+                "Il cite Jean cinq. dix-huit hommes sont venus.",
+            ),
+            (
+                "Lisez Jean 3: 16 ce soir.",
+                "Lisez Jean trois: seize ce soir.",
+            ),
+            ("Il a 2 Jean 3 fois", "Il a deux Jean trois fois"),
+            ("Il est 6 : 10.", "Il est six : dix."),
+            ("Rom. 8. 28 personnes", "Rom. huit. vingt-huit personnes"),
+            ("Il cite Jean 5. 18.", "Il cite Jean cinq, dix-huit."),
+            ("Lisez 1 Jean 3.", "Lisez première Jean trois."),
+        ],
+    );
+    keeps_sentences(
+        "fr",
+        &[
+            "Chapitre 5. 18 personnes sont venues.",
+            "Il cite Jean 5. 18 hommes sont venus.",
+            "Rom. 8. 28 personnes",
+        ],
+    );
+}

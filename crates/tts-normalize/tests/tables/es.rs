@@ -1044,3 +1044,40 @@ fn falling_ranges_after_a_book_are_numbers() {
         &[("Juan 3,16-18", "Juan tres, dieciséis a dieciocho")],
     );
 }
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "es",
+        &[
+            ("(I Pedro 5: 7)", "(primera de Pedro cinco, siete)"),
+            (
+                "(1 Tesalonicenses 1: 4-6)",
+                "(primera de Tesalonicenses uno, cuatro a seis)",
+            ),
+            (
+                "(II Cor 5. 18-19)",
+                "(segunda de Corintios cinco, dieciocho a diecinueve)",
+            ),
+            ("(I Juan 1 :9)", "(primera de Juan uno, nueve)"),
+            ("(II Tim. 3)", "(segunda de Timoteo tres)"),
+            ("a las 6: 10", "a las seis: diez"),
+            ("Juan tiene 2: 3 hijos", "Juan tiene dos: tres hijos"),
+            (
+                "Capítulo 5. 18 personas vinieron.",
+                "Capítulo cinco. dieciocho personas vinieron.",
+            ),
+            (
+                "Lee Juan 5. 18 hombres vinieron.",
+                "Lee Juan cinco. dieciocho hombres vinieron.",
+            ),
+        ],
+    );
+    keeps_sentences(
+        "es",
+        &[
+            "Capítulo 5. 18 personas vinieron.",
+            "Lee Juan 5. 18 hombres vinieron.",
+        ],
+    );
+}
