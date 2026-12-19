@@ -383,7 +383,7 @@ fn ranges_and_references() {
             ("Matthieu 5.3", "Matthieu cinq, trois"),
             ("Jean 3.16.", "Jean trois, seize."),
             ("Ésaïe 53.5", "Ésaïe cinquante-trois, cinq"),
-            ("Ps 23.1", "Ps vingt-trois, un"),
+            ("Ps 23.1", "Psaume vingt-trois, un"),
             ("1 Jean 1.9", "première Jean un, neuf"),
             ("Jean 3.16a", "Jean trois, seize"),
         ],
@@ -1087,16 +1087,19 @@ fn abbreviated_books_before_a_reference_in_capitals() {
         &[
             (
                 "comme le dit MAL. 4:6 dans la Bible.",
-                "comme le dit Mal. quatre, six dans la Bible.",
+                "comme le dit Malachie quatre, six dans la Bible.",
             ),
-            ("Lisez ROM. 8:3 ce soir.", "Lisez Rom. huit, trois ce soir."),
+            (
+                "Lisez ROM. 8:3 ce soir.",
+                "Lisez Romains huit, trois ce soir.",
+            ),
             (
                 "Il arrive À 10:30 demain.",
                 "Il arrive À dix heures trente demain.",
             ),
             (
                 "Lisez APOC. 22:5 ce soir.",
-                "Lisez Apoc. vingt-deux, cinq ce soir.",
+                "Lisez Apocalypse vingt-deux, cinq ce soir.",
             ),
             ("Le PSG 2:1 contre Lyon.", "Le PSG deux, un contre Lyon."),
             (
@@ -1138,13 +1141,16 @@ fn bible_references() {
                 "Lisez 1 Jean 5:18 ; 6:10 ce soir.",
                 "Lisez première Jean cinq, dix-huit ; six, dix ce soir.",
             ),
-            ("1Jn 5.18", "première Jn cinq, dix-huit"),
-            ("2 Co 5:17", "deuxième Co cinq, dix-sept"),
+            ("1Jn 5.18", "première Jean cinq, dix-huit"),
+            ("2 Co 5:17", "deuxième Corinthiens cinq, dix-sept"),
             ("1re Pierre 2:9", "première Pierre deux, neuf"),
-            ("Jn 3:16-18; 4:1", "Jn trois, seize à dix-huit; quatre, un"),
+            (
+                "Jn 3:16-18; 4:1",
+                "Jean trois, seize à dix-huit; quatre, un",
+            ),
             (
                 "Rom. 8:28, 31, 35",
-                "Rom. huit, vingt-huit, trente et un, trente-cinq",
+                "Romains huit, vingt-huit, trente et un, trente-cinq",
             ),
             ("Jean 3,16; 4,1", "Jean trois, seize; quatre, un"),
             ("Jean 3,16", "Jean trois virgule seize"),
@@ -1215,7 +1221,7 @@ fn numbered_books_agree_with_the_book() {
             ("1 Samuel 3:4", "premier Samuel trois, quatre"),
             ("2 Rois 2:11", "deuxième Rois deux, onze"),
             ("1 Chroniques 1:1", "premier Chroniques un, un"),
-            ("1 Sm 3:4", "premier Sm trois, quatre"),
+            ("1 Sm 3:4", "premier Samuel trois, quatre"),
             ("1er Jean 5:18", "premier Jean cinq, dix-huit"),
         ],
     );
@@ -1229,8 +1235,8 @@ fn numbered_books_need_a_book() {
             ("le 1 Ma 9:30", "le un Ma neuf heures trente"),
             ("Groupe 1 Lu 9:30", "Groupe un Lu neuf heures trente"),
             ("1 Éz 3:16", "un Éz trois heures seize"),
-            ("1 Co 13:4", "première Co treize, quatre"),
-            ("1 Tm 3:16", "première Tm trois, seize"),
+            ("1 Co 13:4", "première Corinthiens treize, quatre"),
+            ("1 Tm 3:16", "première Timothée trois, seize"),
             ("3 Jean 4", "troisième Jean quatre"),
         ],
     );
@@ -2005,4 +2011,41 @@ fn numbers_after_an_opening_bracket() {
     );
     unchanged("fr", &["[65-1127M]", "f[2]"]);
     keeps_sentences("fr", &["[7 000 hommes.] Puis."]);
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "fr",
+        &[
+            ("Rom. 8:28", "Romains huit, vingt-huit"),
+            ("Apoc. 13:3", "Apocalypse treize, trois"),
+            ("Héb. 11:1", "Hébreux onze, un"),
+            ("Gn 1:1", "Genèse un, un"),
+            ("Mt 5:3", "Matthieu cinq, trois"),
+            ("És. 53:5", "Ésaïe cinquante-trois, cinq"),
+            ("Ezéch. 37:1", "Ézéchiel trente-sept, un"),
+            ("Ps. 23:1", "Psaume vingt-trois, un"),
+            ("Apocalypse 13.3", "Apocalypse treize, trois"),
+            ("Rom. 8.28", "Romains huit, vingt-huit"),
+            ("(Jn.5.24)", "(Jean cinq, vingt-quatre)"),
+            ("Jean 3.16", "Jean trois, seize"),
+            ("1 Jn 5:18", "première Jean cinq, dix-huit"),
+            ("Éphésiens 5:18;6:10", "Éphésiens cinq, dix-huit; six, dix"),
+            ("Jn 3:16; 4:1", "Jean trois, seize; quatre, un"),
+        ],
+    );
+    unchanged("fr", &["Rev.", "Jn seul", "Mt. Blanc", "Rom.", "Is"]);
+    check(
+        "fr",
+        &[
+            ("Col. 3", "Col. trois"),
+            ("Jo. 3:16", "Jo. trois, seize"),
+            ("Jean 12,5", "Jean douze virgule cinq"),
+        ],
+    );
+    keeps_sentences(
+        "fr",
+        &["Lisez Jn 3:16. Puis priez.", "Voir (Jn.5.24). Puis."],
+    );
 }

@@ -502,8 +502,11 @@ fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "es",
         &[
-            ("Lean AP 22:18 hoy.", "Lean Ap veintidós, dieciocho hoy."),
-            ("Lean ROM. 8:3 hoy.", "Lean Rom. ocho, tres hoy."),
+            (
+                "Lean AP 22:18 hoy.",
+                "Lean Apocalipsis veintidós, dieciocho hoy.",
+            ),
+            ("Lean ROM. 8:3 hoy.", "Lean Romanos ocho, tres hoy."),
             (
                 "El PSG 2:1 contra el Madrid.",
                 "El PSG dos, uno contra el Madrid.",
@@ -523,10 +526,10 @@ fn bible_references() {
             ),
             ("I Corintios 13:4", "primera de Corintios trece, cuatro"),
             ("2 Reyes 2:11", "segundo de Reyes dos, once"),
-            ("Jn 3,16", "Jn tres, dieciséis"),
+            ("Jn 3,16", "Juan tres, dieciséis"),
             (
                 "Ro 8:28, 31, 35",
-                "Ro ocho, veintiocho, treinta y uno, treinta y cinco",
+                "Romanos ocho, veintiocho, treinta y uno, treinta y cinco",
             ),
             ("Juan 3:16a", "Juan tres, dieciséis"),
             ("Llegó a las 6:10.", "Llegó a las seis y diez."),
@@ -559,7 +562,7 @@ fn first_names_by_a_number() {
                 "Notas: Tim 8,5 y Jos 7,5.",
                 "Notas: Tim ocho coma cinco y Jos siete coma cinco.",
             ),
-            ("1 Ti 3:16", "primera de Ti tres, dieciséis"),
+            ("1 Ti 3:16", "primera de Timoteo tres, dieciséis"),
             ("3 Juan 4", "tercera de Juan cuatro"),
         ],
     );
@@ -959,4 +962,21 @@ fn a_half_agrees_with_a_feminine_noun() {
             ("3 1/2 libros", "tres y medio libros"),
         ],
     );
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "es",
+        &[
+            ("Rom. 8:28", "Romanos ocho, veintiocho"),
+            ("Ap 3:20", "Apocalipsis tres, veinte"),
+            ("Mr 10:45", "Marcos diez, cuarenta y cinco"),
+            ("Juan 3.16", "Juan tres, dieciséis"),
+            ("(Jn.5.24)", "(Juan cinco, veinticuatro)"),
+            ("1 Co 13:4", "primera de Corintios trece, cuatro"),
+            ("Ef 5:18;6:10", "Efesios cinco, dieciocho; seis, diez"),
+        ],
+    );
+    unchanged("es", &["Mr. Smith", "Ap.", "Os quiero"]);
 }

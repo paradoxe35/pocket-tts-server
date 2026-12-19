@@ -461,9 +461,12 @@ fn abbreviated_books_before_a_reference_in_capitals() {
         &[
             (
                 "zoals gezegd wordt in MAL. 4:6 en verder.",
-                "zoals gezegd wordt in Mal. vier, zes en verder.",
+                "zoals gezegd wordt in Maleachi vier, zes en verder.",
             ),
-            ("Lees ROM. 8:3 vandaag.", "Lees Rom. acht, drie vandaag."),
+            (
+                "Lees ROM. 8:3 vandaag.",
+                "Lees Romeinen acht, drie vandaag.",
+            ),
             (
                 "Hij komt OM 10:30 thuis.",
                 "Hij komt om tien uur dertig thuis.",
@@ -483,11 +486,11 @@ fn bible_references() {
                 "eerste Johannes vijf, achttien; zes, tien",
             ),
             ("I Korintiërs 13:4", "eerste Korintiërs dertien, vier"),
-            ("2 Kon 2:11", "tweede Kon twee, elf"),
-            ("Joh 3,16", "Joh drie, zestien"),
+            ("2 Kon 2:11", "tweede Koningen twee, elf"),
+            ("Joh 3,16", "Johannes drie, zestien"),
             (
                 "Rom 8:28, 31, 35",
-                "Rom acht, achtentwintig, eenendertig, vijfendertig",
+                "Romeinen acht, achtentwintig, eenendertig, vijfendertig",
             ),
             ("Hij kwam om 6:10.", "Hij kwam om zes uur tien."),
             ("Het kost 3,16 euro.", "Het kost drie komma zestien euro."),
@@ -807,4 +810,17 @@ fn geen_straten_of_domeinen() {
         ],
     );
     unchanged("nl", &["Hij was er.net op tijd"]);
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "nl",
+        &[
+            ("Rom. 8:28", "Romeinen acht, achtentwintig"),
+            ("Hand 2:38", "Handelingen twee, achtendertig"),
+            ("Mk 1:1", "Markus één, één"),
+        ],
+    );
+    unchanged("nl", &["Hand in hand", "Rom."]);
 }

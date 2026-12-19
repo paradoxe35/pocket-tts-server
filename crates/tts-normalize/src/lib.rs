@@ -329,6 +329,7 @@ impl Scanner<'_> {
         if c.is_alphabetic() {
             return self
                 .numbered_book(i)
+                .or_else(|| self.book_reference(i))
                 .or_else(|| self.code_amount(i))
                 .or_else(|| self.local_amount(i))
                 .or_else(|| self.region_postcode(i))
@@ -2123,14 +2124,7 @@ impl Scanner<'_> {
             let minutes = self.digits_at(j + 1);
             let end = j + 1 + minutes.len();
             let previous = self.previous_word(i);
-            let is_reference = !self.data.books.is_empty()
-                && previous.chars().next().is_some_and(char::is_uppercase)
-                && !self.lang.is_time_word(&previous)
-                && (match self.book_before(i) {
-                    Some(Book::FirstName) => minutes != "00" && !self.time_marker(end),
-                    book => book.is_some(),
-                } || self.verse_like(&hours, &minutes, end));
-            if is_reference {
+            if self.chapter_after(&previous, self.book_before(i), &hours, &minutes, end) {
                 return self.reference(i, true, false);
             }
             if self.char(end) == Some(':') {
@@ -2198,6 +2192,27 @@ impl Scanner<'_> {
         book && !self.measure_after(number.end)
     }
 
+    /// Whether "6:30", its minutes ending at `end`, is a chapter and verse after the word
+    /// `previous` that names `book`: after a capitalized word that is no time word, a book that is
+    /// no first name, a first name before minutes that are not "00" and no time marker, or any
+    /// capitalized word before numbers that are no time.
+    fn chapter_after(
+        &self,
+        previous: &str,
+        book: Option<Book>,
+        hours: &str,
+        minutes: &str,
+        end: usize,
+    ) -> bool {
+        !self.data.books.is_empty()
+            && previous.chars().next().is_some_and(char::is_uppercase)
+            && !self.lang.is_time_word(previous)
+            && (match book {
+                Some(Book::FirstName) => minutes != "00" && !self.time_marker(end),
+                book => book.is_some(),
+            } || self.verse_like(hours, minutes, end))
+    }
+
     /// Whether "3:5", "119:105" or "12:10-12" after a name can only be a chapter and verse: no
     /// clock time, or a range whose end is no time.
     fn verse_like(&self, chapter: &str, verse: &str, end: usize) -> bool {
@@ -2242,7 +2257,7 @@ impl Scanner<'_> {
                 Book::FirstName
             });
         }
-        if self.data.book_abbreviations.contains(&word) {
+        if self.data.book_abbreviations.iter().any(|(a, _)| *a == word) {
             let common = case::common_words(self.data)
                 .is_some_and(|words| words.contains_key(&word.to_lowercase()));
             let distinct =
@@ -2252,6 +2267,93 @@ impl Scanner<'_> {
         let start = word.chars().next().is_some_and(char::is_uppercase)
             && starts_name(word, self.data.books);
         (period && start).then_some(Book::Start)
+    }
+
+    /// The name of the book that `word`, which names it as `book`, abbreviates: from
+    /// `Data::book_abbreviations`, or the one book, in its spellings, whose name it starts
+    /// ("Rom." is "Romains", "Apoc." is "Apocalypse"); `None` for a name.
+    fn book_name(&self, word: &str, book: Book) -> Option<&'static str> {
+        if book != Book::Start {
+            let mut abbreviations = self.data.book_abbreviations.iter();
+            return abbreviations
+                .find(|(a, _)| *a == word)
+                .map(|(_, name)| *name);
+        }
+        let plain = |name: &str| case::unaccented(name).collect::<String>();
+        let start = plain(word);
+        let mut names = self
+            .data
+            .books
+            .iter()
+            .filter(|name| plain(name).starts_with(&start));
+        let first = names.next()?;
+        let spelled = plain(first);
+        names
+            .all(|name| {
+                let other = plain(name);
+                other.starts_with(&spelled) || spelled.starts_with(&other)
+            })
+            .then_some(*first)
+    }
+
+    /// An abbreviated book and its chapter and verse, read with the book's name: "Rom. 8:28" is
+    /// "Romains huit, vingt-huit", "Jn 3:16" is "Jean trois, seize", and "Jn.5.24" with its period
+    /// is "Jean cinq, vingt-quatre" in a language with a decimal comma. Without a chapter and verse
+    /// the abbreviation stays as written ("Rev.", "Mt. Everest"), and so does a first name without
+    /// a period ("Phil 4:13", but "Phil. 4:13" is "Philippians four, thirteen").
+    fn book_reference(&self, i: usize) -> Option<Match> {
+        if !self.chars[i].is_uppercase() {
+            return None;
+        }
+        let letters = self.chars[i..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        let after = i + letters;
+        let period = self.char(after) == Some('.');
+        let mut start = after + usize::from(period);
+        let glued = period && self.digit(start);
+        if !glued {
+            if !self.char(start).is_some_and(is_space) || !self.digit(start + 1) {
+                return None;
+            }
+            start += 1;
+        }
+        let word: String = self.chars[i..after].iter().collect();
+        let book = self.book(&word, period)?;
+        if book == Book::FirstName {
+            return None;
+        }
+        let name = self.book_name(&word, book)?;
+        let hours = self.digits_at(start);
+        let j = start + hours.len();
+        if hours.len() > 3 || !self.digit(j + 1) {
+            return None;
+        }
+        let comma = self.data.decimal != '.' || self.data.decimal_comma;
+        let reference = match self.char(j)? {
+            ':' => {
+                let minutes = self.digits_at(j + 1);
+                let end = j + 1 + minutes.len();
+                if !self.chapter_after(&word, Some(book), &hours, &minutes, end) {
+                    return None;
+                }
+                self.reference(start, true, false)?
+            }
+            '.' if comma
+                && !(self.data.decimal_comma
+                    && self.digit_count(j + 1) == 3
+                    && self.sure_point_group(j)) =>
+            {
+                self.reference(start, true, false)?
+            }
+            ',' if comma => {
+                self.reference(start, book == Book::Abbreviation { distinct: true }, false)?
+            }
+            _ => return None,
+        };
+        let gap = if glued { ' ' } else { self.chars[start - 1] };
+        Match::new(reference.end, format!("{name}{gap}{}", reference.spoken))
     }
 
     /// A book numbered before its name, 1 to 3 or I to III, with its chapter and verse: "1 Jean
@@ -2290,10 +2392,8 @@ impl Scanner<'_> {
         let after = j + letters;
         let period = self.char(after) == Some('.');
         let space = after + usize::from(period);
-        if self.book(&book, period).is_none()
-            || !self.char(space).is_some_and(is_space)
-            || !self.digit(space + 1)
-        {
+        let kind = self.book(&book, period)?;
+        if !self.char(space).is_some_and(is_space) || !self.digit(space + 1) {
             return None;
         }
         let reference = match self.reference(space + 1, true, false) {
@@ -2303,8 +2403,10 @@ impl Scanner<'_> {
             }
             None => return None,
         };
-        let mut spoken = self.lang.numbered_book(number, &book)?;
-        spoken.extend(&self.chars[after..space + 1]);
+        let name = self.book_name(&book, kind);
+        let mut spoken = self.lang.numbered_book(number, name.unwrap_or(&book))?;
+        let gap = if name.is_some() { space } else { after };
+        spoken.extend(&self.chars[gap..space + 1]);
         spoken.push_str(&reference.spoken);
         Match::new(reference.end, spoken)
     }
@@ -2394,6 +2496,9 @@ impl Scanner<'_> {
                 break;
             };
             spoken.extend(&self.chars[end..next]);
+            if !self.chars[next - 1].is_whitespace() {
+                spoken.push(' ');
+            }
             spoken.push_str(&more);
             end = more_end;
             chapters = true;

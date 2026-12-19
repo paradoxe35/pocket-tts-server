@@ -391,7 +391,7 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 |---|---|---|
 | English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), decades ("1960s", "the '60s"), ranges of years ("1965-66"), dates ("2024/12/25"), months with a year ("12/2024"), quarters ("Q3 2024"), abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, with seconds ("1:30:45") and the half of the day ("10:30pm", "9am-5pm", "noon-2 p.m."), amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers ("call 555-1234", "(812) 282-1234", "1-800-555-0199 ext. 12"), postal codes ("ZIP 47130", "Jeffersonville, IN 47130"), identifiers digit by digit ("ID 12345", "order No. 12345678", ISBNs, payment cards, IBANs), codes after a word such as "flight" or "gate" ("flight UA123", "Gate B12", "Room 4B"), fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "×2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations, email addresses and links ("first.last@mail.com" is "first dot last at mail dot com", "https://www.example.org/a" is "w w w dot example dot org slash a"), handles and hashtags ("@jane_doe", "#BlackLivesMatter" is "hashtag Black Lives Matter"), versions ("v2.3.1" is "version two point three point one"), file names ("report.pdf" is "report dot PDF"), street types ("123 Main St., Apt. 4", "5th Ave.", "Oak Dr.") |
 | French (`fr`) | full | the same, with "12h30", "midi-14h", "T3 2024", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs ("Tél. : 0612345678"), postal codes by département ("75001 Paris" is "soixante-quinze zéro zéro un Paris"), "Jean 3.16" references, "1,2 M€", "3 Md$" and "2,5 k€", "3 ans 1/2" ("trois ans et demi"), "jean@mail.fr" ("jean arobase mail point fr"), "barre oblique", "tiret bas", "12 av. Foch", "12 bd Voltaire"; the traditional spelling ("vingt et un") |
-| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse", "im dritten Quartal"), "12.30 Uhr", "die 60er Jahre", "1960er-Jahre", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "10115 Berlin" and "030 1234567" digit by digit, "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1"), "max@web.de" ("max at web Punkt de"), "Schrägstrich", "Hauptstr. 5" ("Hauptstraße fünf") |
+| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse", "im dritten Quartal", "am Mo., 6. Jan." is "am Montag, sechsten Januar"), "12.30 Uhr", "die 60er Jahre", "1960er-Jahre", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "10115 Berlin" and "030 1234567" digit by digit, "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1"), "max@web.de" ("max at web Punkt de"), "Schrägstrich", "Hauptstr. 5" ("Hauptstraße fünf") |
 | Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "17 h" and "9h30" ("diecisiete horas"), "T3 2024", "1.º", regnal ordinals ("Felipe II"), "arroba", "barra", "guion bajo", "C/ Mayor" ("calle Mayor"), "Pza.", "Ctra." |
 | Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "1000-001 Lisboa", "CEP 01310-100" and "(11) 91234-5678", "primeiro de janeiro", "T3 2024", "arroba", "barra", "underline" |
 | Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo", "Q3 2024" and "T3 2024", "chiocciola", "trattino basso", "V.le", "P.zza", "P.za", "P.le", "C.so" |
@@ -451,12 +451,21 @@ capitalized word before "9:00" otherwise reads as a time. An abbreviation that i
 a book before a chapter and verse ("Phil 4:13") unless a time marker follows ("Phil 6:30 pm") or the
 minutes are "00", but a decimal stays one after it ("Tim 2,3"). After a book, a reference goes on through
 verse ranges and lists, and more chapters after a semicolon ("1 John 5:18; 6:10" is "first John
-five, eighteen; six, ten"), and the letter of a part of a verse is not read ("3:16a"). In the
+five, eighteen; six, ten", and "5:18;6:10" gets its space), and the letter of a part of a verse is
+not read ("3:16a"). Before its chapter and verse, an abbreviation is read as the book's name, from
+the usual abbreviations of each language (KJV in English, Segond in French, Luther in German,
+Reina-Valera in Spanish, …) or as the one book whose name it starts before a period ("Rom. 8:28" is
+"Romans eight, twenty-eight", "Apoc. 13:3" "Apocalypse treize, trois", "Jn 3:16" "John three,
+sixteen", "1 Cor 13:4" "first Corinthians thirteen, four"); alone ("Rev.", "Mt. Everest"), before
+a number that is no reference ("Col. 3") or as a first name without a period ("Phil 4:13") it
+stays as written, and so does the start of several books ("Jo. 3:16"). In the
 languages with a decimal comma, "3,16" after a book is a chapter and verse only after an
 abbreviation that is no word ("Joh 3,16", "Jn 3,16") or a numbered book, when another chapter
 follows ("Johannes 3,16; 4,1"), or when more verses follow an abbreviation ("Röm 8,28.31"); after a
 name that may be a first name ("Markus 2,3", "Jean 12,5", "Lukas 1,7-2,3"), and before a unit, a
-currency or a percentage, it stays as written. The number of a book ("1", "I", and "1." in German)
+currency or a percentage, it stays as written; "3.16" after a book name or abbreviation is a chapter and
+verse there, even glued to an abbreviation ("Jean 3.16", "(Jn.5.24)" is "(Jean cinq, vingt-quatre)"),
+while English keeps it a decimal ("John 3.16"). The number of a book ("1", "I", and "1." in German)
 is read as the language names it ("première Jean", "erster Korinther", "primera de Juan", "Yohana
 wa kwanza") only before a known book and its chapter and verse, or a verse alone after 2 and 3 John
 at the end or before punctuation ("3 John 4." is "third John four.", not "2 John 3 times"), so that "I John went", "3 Kings 2 days" and "1 Mar 10:30" stay as
@@ -497,7 +506,9 @@ or before a time marker ("Mark 3:1", "at 16:30", "Score 3:30 pm"). A mixed numbe
 up to three digits and a half, a third or a quarter ("2 1/2", "2½"; "In 2020 1/3 of" stays a
 fraction), with a noun or a unit between them in French only ("3 ans 1/2", "3 kg 1/2" is "trois
 kilogrammes et demi", but "3 et 1/2" is not one; "1 1/2 litre" is "un et demi litre", and "demie"
-needs a noun the normalizer knows as feminine). A decimal without its zero is read only with a
+needs a noun the normalizer knows as feminine); in Spanish and Portuguese a half agrees with a
+feminine noun it knows after it ("2 1/2 tazas" is "dos y media tazas", "2 1/2 xícaras" "duas e meia
+xícaras"). A decimal without its zero is read only with a
 decimal point, before the end, punctuation, a unit or a percent sign (".5", ".5 km"; ".22 caliber"
 and a French ",5" stay). A time with seconds ("1:30:45") is a clock time ("at 13:30:45" and "the 13:30:45 train" are
 "thirteen thirty and forty-five seconds", and in Spanish, Italian and Portuguese the hour, then the
