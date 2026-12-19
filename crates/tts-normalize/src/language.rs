@@ -45,6 +45,8 @@ pub(crate) enum Currency {
     Cfa,
     /// The Brazilian real, written "R$ 10".
     Real,
+    /// The currency at this place in `Data::local_currencies`.
+    Local(usize),
 }
 
 /// The table of a language. An empty word or list turns its pattern off: the text stays as written.
@@ -279,6 +281,17 @@ pub(crate) struct Data {
     /// The words after which a street type before the name is another abbreviation ("63 av.
     /// Jésus-Christ", "av. Pâques"), as written.
     pub(crate) street_stops: &'static [&'static str],
+    /// Numbers are written both the English and the French way: a comma before three digits
+    /// separates thousands ("1,000") and before other counts is the decimal point ("2,5"); a point
+    /// separates thousands only where it cannot be one, before more groups ("1.000.000"), a decimal
+    /// comma ("10.000,50") or a group that ends in "00" ("1.000", "2.500"), and is the decimal
+    /// point otherwise ("2.375", "42.195 km"). The groups of a number take one separator.
+    pub(crate) decimal_comma: bool,
+    /// The currencies of the language: their symbols and codes, read before the number ("₦500",
+    /// "NGN 500") or after it ("5000 FC"), and their four words, as in `currencies`.
+    pub(crate) local_currencies: &'static [(&'static [&'static str], [&'static str; 4])],
+    /// The word that joins two chapters and verses after a book ("Yohana 3:16 na 4:12"), or empty.
+    pub(crate) verse_and: &'static str,
 }
 
 /// A language that only reads numbers: start from this and fill what is known.
@@ -378,6 +391,9 @@ pub(crate) const BASIC: Data = Data {
     streets_before: &[],
     street_links: &[],
     street_stops: &[],
+    decimal_comma: false,
+    local_currencies: &[],
+    verse_and: "",
 };
 
 impl Data {
@@ -385,7 +401,11 @@ impl Data {
     pub(crate) fn currency(&self, currency: Currency) -> [&'static str; 4] {
         match currency {
             Currency::Real => self.real,
-            other => self.currencies[other as usize],
+            Currency::Local(index) => self.local_currencies[index].1,
+            Currency::Euro => self.currencies[0],
+            Currency::Dollar => self.currencies[1],
+            Currency::Pound => self.currencies[2],
+            Currency::Cfa => self.currencies[3],
         }
     }
 
@@ -849,5 +869,120 @@ pub(crate) trait Language: Sync {
     fn decade(&self, digits: &str, suffix: &str, previous: &str, sure: bool) -> Option<String> {
         let _ = (digits, suffix, previous, sure);
         None
+    }
+
+    /// A clock time with the text around it: the reading, and how many characters of
+    /// `Clock::after` it takes along ("10:30 pm"). The default reads `time`.
+    fn clock_time(&self, clock: &Clock) -> Option<(String, usize)> {
+        let hours = clock.time().hours;
+        Some((self.time(hours, clock.minutes, clock.hours_word)?, 0))
+    }
+
+    /// The ordinal written with one of `Data::ordinal_suffixes` after the word `previous`.
+    fn ordinal_after(&self, digits: &str, suffix: &str, previous: &str) -> Option<String> {
+        let _ = previous;
+        self.ordinal_with_suffix(digits, suffix)
+    }
+
+    /// "1/2" after the word `previous`; `None` leaves it as written.
+    fn fraction_after(&self, numerator: u32, denominator: u32, previous: &str) -> Option<String> {
+        let _ = previous;
+        self.fraction(numerator, denominator).map(str::to_string)
+    }
+}
+
+/// One time of a range or a list of clock times as written: its hours, whether they have a
+/// leading zero ("08:00"), and the text after it, up to two words.
+pub(crate) struct ClockTime {
+    pub(crate) hours: u64,
+    pub(crate) padded: bool,
+    pub(crate) after: String,
+}
+
+impl ClockTime {
+    /// The word after it, after a space, lowercase and without a period at its end.
+    pub(crate) fn next_word(&self) -> String {
+        self.after
+            .strip_prefix(' ')
+            .map(|rest| {
+                rest.chars()
+                    .take_while(|c| c.is_alphabetic() || *c == '.' || *c == '\'')
+                    .collect::<String>()
+                    .trim_end_matches('.')
+                    .to_lowercase()
+            })
+            .unwrap_or_default()
+    }
+
+    /// "am", "a.m.", "pm" or "p.m." glued to it or after a space: whether it is "pm", and how
+    /// many characters of `after` it takes. The period at the end of "p.m." stays where it may
+    /// end a sentence, at the end or before a capital, as that of "etc." does.
+    pub(crate) fn half(&self) -> Option<(bool, usize)> {
+        let space = usize::from(self.after.starts_with(' '));
+        let rest = &self.after[space..];
+        ["a.m.", "p.m.", "am", "pm"].into_iter().find_map(|half| {
+            let written = rest.get(..half.len())?;
+            let end = &rest[half.len()..];
+            if !written.eq_ignore_ascii_case(half) || end.starts_with(char::is_alphanumeric) {
+                return None;
+            }
+            let keeps_period = half.ends_with('.')
+                && (end.is_empty()
+                    || (end.starts_with(char::is_whitespace)
+                        && end.trim_start().starts_with(char::is_uppercase)));
+            let taken = space + half.len() - usize::from(keeps_period);
+            Some((half.starts_with('p'), taken))
+        })
+    }
+
+    /// Its hour on the 24-hour clock, after "am" or "pm", and whether that clock is sure: a
+    /// leading zero, an hour of 0 or 13 to 24, "am" or "pm". `None` for "14:00 pm".
+    pub(crate) fn hours24(&self) -> Option<(u64, bool)> {
+        match self.half() {
+            Some(_) if !(1..=12).contains(&self.hours) => None,
+            Some((pm, _)) => Some((self.hours % 12 + if pm { 12 } else { 0 }, true)),
+            None => Some((
+                self.hours,
+                self.padded || self.hours == 0 || self.hours > 12,
+            )),
+        }
+    }
+}
+
+/// A clock time and the text around it.
+pub(crate) struct Clock<'a> {
+    pub(crate) minutes: u64,
+    /// The "12h30" notation.
+    pub(crate) hours_word: bool,
+    /// The word before it, and the word before the first time of its range or list.
+    pub(crate) previous: &'a str,
+    pub(crate) first_previous: &'a str,
+    /// The times of its range or list ("9:00-17:00", "8:00, 10:00 na 14:00", "3:00 usiku hadi
+    /// 5:00"), or itself alone, and its place among them.
+    pub(crate) times: &'a [ClockTime],
+    pub(crate) index: usize,
+}
+
+impl Clock<'_> {
+    pub(crate) fn time(&self) -> &ClockTime {
+        &self.times[self.index]
+    }
+
+    /// What `find` reads after each time ("asubuhi"), or else after the nearest time after it,
+    /// or before it: a part of the day written once for a range ("2:00-4:00 asubuhi") or after
+    /// its first time ("3:00 usiku hadi 5:00").
+    pub(crate) fn written<T: Copy>(
+        &self,
+        find: impl Fn(&ClockTime) -> Option<T>,
+    ) -> Vec<Option<T>> {
+        let found: Vec<Option<T>> = self.times.iter().map(&find).collect();
+        (0..found.len())
+            .map(|k| {
+                found[k..]
+                    .iter()
+                    .chain(found[..k].iter().rev())
+                    .find_map(|f| *f)
+            })
+            .collect()
     }
 }

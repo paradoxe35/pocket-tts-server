@@ -1,6 +1,11 @@
 //! Yoruba (Africa TTS). Yoruba counts by twenties with subtraction (45 is "àrùndínláàádọ́ta",
 //! fifty less five) and has several ways to say numbers past a hundred (150 is "àádọ́jọ" or
-//! "ọgọ́rùn ó lé àádọ́ta"): only whole numbers up to 100 are spelled.
+//! "ọgọ́rùn ó lé àádọ́ta"): only whole numbers up to 100 are spelled. Times, dates, amounts and
+//! percentages stay as written: a number after a noun takes another form ("aago mẹ́wàá", ten
+//! o'clock; "ìṣẹ́jú márùn-ún", five minutes), whose tones the sources do not agree on, and years
+//! and amounts are mostly past a hundred.
+//! Sources: https://omniglot.com/language/time/yoruba.htm and
+//! https://africa.uga.edu/Yoruba/unit_11/tellingtime.html ("agogo" and "aago", "ààbọ̀" and "abọ").
 //!
 //! n2words is not used: it reads 60 and 80 "ogóta" and "ogórin" (ọgọ́ta, ọgọ́rin), and splits
 //! the compounds ("ọ̀kan lé lógún" for ọ̀kànlélógún).
