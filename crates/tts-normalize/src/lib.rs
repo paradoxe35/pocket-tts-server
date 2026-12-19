@@ -2184,9 +2184,16 @@ impl Scanner<'_> {
                 _ => {}
             }
         }
-        // "Jean 3: 16", "Jean 5. 18)": a space at the separator after a book.
-        if let Some((.., true)) = self.verse_separator(j)
+        // "Jean 3: 16", "Jean 5. 18)": a space at the separator after a book, before no time
+        // ("Rom. 5: 00").
+        if let Some((separator, verse, true)) = self.verse_separator(j)
             && let Some(book) = self.book_before(i).filter(|b| *b != Book::FirstName)
+            && let minutes = self.digits_at(verse)
+            && let end = verse + minutes.len()
+            && minutes != "00"
+            && !self.time_marker(end)
+            && (separator != ':'
+                || self.chapter_after(&self.previous_word(i), Some(book), &hours, &minutes, end))
             && let Some(m) = self.reference(i, false, book == Book::Name)
         {
             return Some(m);
@@ -2582,7 +2589,7 @@ impl Scanner<'_> {
     ///
     /// With a space at its separator ("5: 7", "1 :9", "5. 18", "1, 9"), it is one only before the
     /// end of the text or punctuation, not before a word ("Jean 5. 18 hommes" may end a sentence),
-    /// unless the separator is a colon and it is `sure`.
+    /// unless the separator is a colon and it is `sure` (see `closed`).
     fn reference(&self, i: usize, sure: bool, name: bool) -> Option<Match> {
         let (separator, verse, spaced) = self.verse_separator(i + self.digits_at(i).len())?;
         let comma = self.data.decimal != '.' || self.data.decimal_comma;
@@ -2626,7 +2633,7 @@ impl Scanner<'_> {
             let Some((more_end, more, ..)) = self.chapter_verse(next, separator, list) else {
                 break;
             };
-            if more_spaced && !(separator == ':' && sure) && !self.closed(more_end) {
+            if more_spaced && !(separator == ':' && sure) && !self.closed(more_end, separator) {
                 break;
             }
             spoken.extend(&self.chars[end..next]);
@@ -2641,7 +2648,7 @@ impl Scanner<'_> {
         if (separator == ',' && !evidence)
             || !self.is_end(end)
             || (end != verse_end && self.measure_after(end))
-            || (spaced && !(separator == ':' && sure) && !self.closed(end))
+            || (spaced && !(separator == ':' && sure) && !self.closed(end, separator))
         {
             return None;
         }
@@ -2664,10 +2671,14 @@ impl Scanner<'_> {
     }
 
     /// Whether the end of the text or punctuation that opens nothing comes at `end`, past a space
-    /// ("5: 7)", "1, 9 ;"), and no word.
-    fn closed(&self, end: usize) -> bool {
-        self.char(self.skip_space(end))
-            .is_none_or(|c| !c.is_alphanumeric() && !c.is_whitespace() && !OPENERS.contains(&c))
+    /// ("5: 7)", "1, 9 ;"), and no word; after a `separator` that is a period, only a closing
+    /// bracket, a semicolon, a comma or a colon ("5. 18)"), as "Jean 5. 18." may be two sentences.
+    fn closed(&self, end: usize, separator: char) -> bool {
+        let next = self.char(self.skip_space(end));
+        if separator == '.' {
+            return next.is_some_and(|c| matches!(c, ')' | ']' | '}' | ';' | ',' | ':'));
+        }
+        next.is_none_or(|c| !c.is_alphanumeric() && !c.is_whitespace() && !OPENERS.contains(&c))
     }
 
     /// Whether a percent sign, a currency, a unit or a scale follows position `end`.
@@ -2726,8 +2737,11 @@ impl Scanner<'_> {
             if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(end + 1) {
                 let (to_end, to) = self.verse(end + 1)?;
                 let to_word = (!self.data.to.is_empty()).then_some(self.data.to)?;
-                if self.char(to_end) == Some(separator) && self.digit(to_end + 1) {
-                    let (verse_end, verse) = self.verse(to_end + 1)?;
+                if let Some((s, verse, spaced)) = self.verse_separator(to_end)
+                    && s == separator
+                    && (!spaced || s == ':')
+                {
+                    let (verse_end, verse) = self.verse(verse)?;
                     spoken = format!(
                         "{spoken} {to_word} {}, {}",
                         self.lang.cardinal(&to)?,

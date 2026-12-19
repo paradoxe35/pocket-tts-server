@@ -93,6 +93,7 @@ const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
     ("Jdg", "Judges"),
     ("Kgs", "Kings"),
     ("Chr", "Chronicles"),
+    ("Chron", "Chronicles"),
     ("Ezr", "Ezra"),
     ("Neh", "Nehemiah"),
     ("Esth", "Esther"),

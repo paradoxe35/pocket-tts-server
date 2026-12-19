@@ -2542,3 +2542,21 @@ fn references_with_a_space_at_the_separator() {
     );
     keeps_sentences("en", &["Chapter 5. 18 people came."]);
 }
+
+#[test]
+fn spaced_references_before_no_time() {
+    check(
+        "en",
+        &[
+            ("Meet Mark 10: 00!", "Meet Mark ten: zero zero!"),
+            ("Mar 5: 30", "March fifth: thirty"),
+            ("Sam 5: 30", "Sam five: thirty"),
+            (
+                "(II Chron 26: 16-21)",
+                "(second Chronicles twenty-six, sixteen to twenty-one)",
+            ),
+            ("Read John 5: 18.", "Read John five, eighteen."),
+        ],
+    );
+    keeps_sentences("en", &["Meet Mark 10: 00!", "Read John 5: 18."]);
+}

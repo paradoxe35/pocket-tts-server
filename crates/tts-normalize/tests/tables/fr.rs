@@ -2220,7 +2220,6 @@ fn references_with_a_space_at_the_separator() {
             ("Il a 2 Jean 3 fois", "Il a deux Jean trois fois"),
             ("Il est 6 : 10.", "Il est six : dix."),
             ("Rom. 8. 28 personnes", "Rom. huit. vingt-huit personnes"),
-            ("Il cite Jean 5. 18.", "Il cite Jean cinq, dix-huit."),
             ("Lisez 1 Jean 3.", "Lisez première Jean trois."),
         ],
     );
@@ -2230,6 +2229,65 @@ fn references_with_a_space_at_the_separator() {
             "Chapitre 5. 18 personnes sont venues.",
             "Il cite Jean 5. 18 hommes sont venus.",
             "Rom. 8. 28 personnes",
+            "Il cite Jean 5. 18.",
+            "Lisez Jean 5. 18.",
+        ],
+    );
+}
+
+#[test]
+fn spaced_references_before_no_time_or_sentence_end() {
+    check(
+        "fr",
+        &[
+            ("Rom. 5: 00.", "Rom. cinq: zéro zéro."),
+            ("Mar 5: 30", "Mar cinq: trente"),
+            ("Sam 5: 30", "Sam cinq: trente"),
+            ("Sam 10:30", "Sam dix heures trente"),
+            ("Il a vu 2 Pierre 3.", "Il a vu deuxième Pierre trois."),
+            ("Tim 3:16 heures", "Tim trois heures seize"),
+            ("Tim 10:00", "Tim dix heures"),
+            ("Rendez-vous Sam 6: 10.", "Rendez-vous Sam six: dix."),
+            ("(Jean 3: 16-4: 2)", "(Jean trois, seize à quatre, deux)"),
+            ("Lisez Jean 5. 18.", "Lisez Jean cinq. dix-huit."),
+            ("Il cite Jean 5. 18.", "Il cite Jean cinq. dix-huit."),
+            ("(Jean 5. 18; 6. 2)", "(Jean cinq, dix-huit; six, deux)"),
+        ],
+    );
+    keeps_sentences(
+        "fr",
+        &[
+            "Rom. 5: 00.",
+            "Rendez-vous Sam 6: 10.",
+            "Il a vu 2 Pierre 3.",
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_numbered_books_of_sermon_texts() {
+    check(
+        "fr",
+        &[
+            ("(II Sam 6: 1-11)", "(deuxième Samuel six, un à onze)"),
+            (
+                "(II Chron 26: 16-21)",
+                "(deuxième Chroniques vingt-six, seize à vingt et un)",
+            ),
+            ("(I Tim 3:16)", "(première Timothée trois, seize)"),
+            (
+                "(II Tim 3.16-17)",
+                "(deuxième Timothée trois, seize à dix-sept)",
+            ),
+            (
+                "(I Thess 5.23)",
+                "(première Thessaloniciens cinq, vingt-trois)",
+            ),
+            ("(I Tess. 4:16)", "(première Thessaloniciens quatre, seize)"),
+            ("(I Thés 4:16)", "(première Thessaloniciens quatre, seize)"),
+            ("(I Pier 1:3)", "(première Pierre un, trois)"),
+            ("(II Roi 2:11)", "(deuxième Rois deux, onze)"),
+            ("(II Thim. 3:16)", "(deuxième Timothée trois, seize)"),
         ],
     );
 }
