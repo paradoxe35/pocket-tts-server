@@ -2147,7 +2147,10 @@ impl Scanner<'_> {
                     return self.reference(i, true, false);
                 }
                 Some(',') if book != Book::FirstName => {
-                    let distinct = book == Book::Abbreviation { distinct: true };
+                    // Where "3,16" is also a decimal ("Yoh 3,16"), only more chapters or verses
+                    // make it a reference.
+                    let distinct =
+                        book == Book::Abbreviation { distinct: true } && !self.data.decimal_comma;
                     if let Some(m) = self.reference(i, distinct, book == Book::Name) {
                         return Some(m);
                     }
@@ -2193,10 +2196,10 @@ impl Scanner<'_> {
     }
 
     /// Whether "6:30", its minutes ending at `end`, is a chapter and verse after the word
-    /// `previous` that names `book`: after a capitalized word that is no time word, a book that is
-    /// no first name, a first name or the start of a name before minutes that are not "00" and no
-    /// time marker ("Phil 6:30 pm", "Kla. 10:00"), or any capitalized word before numbers that are
-    /// no time.
+    /// `previous` that names `book`: after a capitalized word that is no time word, a book's name,
+    /// an abbreviation, a first name or the start of a name before minutes that are not "00" and no
+    /// time marker ("Phil 6:30 pm", "Kla. 10:00", "Yoh 10:30 asubuhi"), or any capitalized word
+    /// before numbers that are no time.
     fn chapter_after(
         &self,
         previous: &str,
@@ -2209,7 +2212,9 @@ impl Scanner<'_> {
             && previous.chars().next().is_some_and(char::is_uppercase)
             && !self.lang.is_time_word(previous)
             && (match book {
-                Some(Book::FirstName | Book::Start) => minutes != "00" && !self.time_marker(end),
+                Some(Book::FirstName | Book::Start | Book::Abbreviation { .. }) => {
+                    minutes != "00" && !self.time_marker(end)
+                }
                 book => book.is_some(),
             } || self.verse_like(hours, minutes, end))
     }
@@ -2361,13 +2366,15 @@ impl Scanner<'_> {
             {
                 let minutes = self.digits_at(j + 1);
                 let end = j + 1 + minutes.len();
-                if book == Book::Start && (minutes == "00" || self.time_marker(end)) {
+                if minutes == "00" || self.time_marker(end) {
                     return None;
                 }
                 self.reference(start, true, false)?
             }
             ',' if comma => {
-                self.reference(start, book == Book::Abbreviation { distinct: true }, false)?
+                let distinct =
+                    book == Book::Abbreviation { distinct: true } && !self.data.decimal_comma;
+                self.reference(start, distinct, false)?
             }
             _ => return None,
         };

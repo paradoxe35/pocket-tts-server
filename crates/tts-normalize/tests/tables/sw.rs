@@ -668,3 +668,27 @@ fn links_stay_as_written() {
         ],
     );
 }
+
+#[test]
+fn thousands_apart_by_a_space_and_abbreviated_books() {
+    check(
+        "sw",
+        &[
+            ("2 500 shilingi", "elfu mbili mia tano shilingi"),
+            ("[2 500 shilingi]", "[elfu mbili mia tano shilingi]"),
+            ("watu 10 000", "watu elfu kumi"),
+            ("Yoh 3:16", "Yohana tatu, kumi na sita"),
+            ("Rum. 8:28", "Warumi nane, ishirini na nane"),
+            ("Mt 5:3", "Mathayo tano, tatu"),
+            ("Mdo 2:38", "Matendo mbili, thelathini na nane"),
+            ("1 Kor 13:4", "Wakorintho wa kwanza kumi na tatu, nne"),
+            ("Ufu. 3:20", "Ufunuo tatu, ishirini"),
+            ("Yoh 3,16; 4,1", "Yohana tatu, kumi na sita; nne, moja"),
+            ("Yoh 10:00", "Yoh saa nne"),
+            ("Yoh 10:30 asubuhi", "Yoh saa nne na nusu asubuhi"),
+            ("Mch. 10:30", "Mch. saa nne na nusu"),
+        ],
+    );
+    check("sw", &[("Mch. Yohana", "Mchungaji Yohana")]);
+    unchanged("sw", &["Yoh 3,16", "Yoh."]);
+}
