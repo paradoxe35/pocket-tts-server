@@ -573,8 +573,10 @@ with no part of digits only and no letter alone but the first of two ("x.com"; "
 "e.g.example.com" stay). Letters stay as written, and a link all in capitals is lowercased
 ("JOHN@MAIL.COM", "HTTPS://EXAMPLE.COM" and "EXAMPLE.COM" are read in lowercase); digits are a
 number up to four of them and digit by digit after a zero or past four ("jo123@mail.com" is "jo one
-hundred twenty-three at …"). A link may start after a bracket, "<" or an apostrophe ("[t](https://x.com)",
-"<a@b.com>", "l'exemple.fr"). A period, comma, question mark, bracket or ">" after a link is
+hundred twenty-three at …"). A link may start after a bracket, "<" or a quote ("[t](https://x.com)", "<a@b.com>",
+"'a@b.com'"), not after an elision ("l'exemple.fr", "Don't.com" stay); a domain ending in a capital
+and lowercase letters is a sentence after a missing space ("hello.Com is", "ended.Info follows"
+stay), and a token of more than 256 characters stays as written. A period, comma, question mark, bracket or ">" after a link is
 punctuation and stays, so a link never takes a sentence end ("Write to user@mail.com." keeps its
 period); a link with any other sign ("a.com/%20", "localhost:8000", "@john.doe", "user@mail")
 stays as written. A handle is "@" and letters, digits and underscores ("meet @ 5" and "@user's"
@@ -600,7 +602,9 @@ after a stem of fewer than three letters or one that ends like a Latin one ("Ins
 "bd", "boul.", Spanish "C/", "Pza.", "Ctra.", Italian "V.le", "P.zza", "P.le", "C.so") is read
 before a capitalized word that is not an acronym, or a word such as "de la" or "della"; one in
 lowercase without a period ("bd", "c/") needs a house number before it or after the name ("12 bd
-Voltaire", "c/ Mayor 5", not "une bd Marvel", "Pagos c/ Tarjeta" or "c/ IVA"), and the French "av."
+Voltaire", "c/ Mayor 5", not "une bd Marvel", "Pagos c/ Tarjeta" or "c/ IVA"), one with a period before a capitalized word needs a house
+number before it, as the period may end the sentence ("12 bd. Voltaire", but "une bd. Elle est
+belle" and "la Pza. Luego comimos" stay), and the French "av."
 stays before an era or a feast ("50 av. J.-C." is "avant Jésus-Christ", "63 av. Jésus-Christ", "50
 av. JC", "av. Pâques" and "50 av. notre ère" stay). "Apt." and "Ste." before a number are
 "apartment" and "suite" in English. State codes ("IL") stay as written, and so do the Portuguese

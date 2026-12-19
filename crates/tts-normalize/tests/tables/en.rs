@@ -2353,6 +2353,8 @@ fn links_and_streets_in_context() {
             ("[t](https://x.com)", "[t](x dot com)"),
             ("Mail <a@b.com>.", "Mail <a at b dot com>."),
             ("x.com", "x dot com"),
+            ("'user@mail.com'", "'user at mail dot com'"),
+            ("Example.com", "Example dot com"),
             (
                 "call 555-1234 or mail a@b.com",
                 "call five five five, one two three four or mail a at b dot com",
@@ -2381,6 +2383,9 @@ fn links_and_streets_in_context() {
             "e.g.example.com",
             "@user's",
             "ASP.NET",
+            "He said hello.Com is a word.",
+            "It ended.Info follows.",
+            "Don't.com",
             "example.com:8080/a",
         ],
     );

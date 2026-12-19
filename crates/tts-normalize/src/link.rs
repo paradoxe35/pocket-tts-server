@@ -12,7 +12,10 @@
 //! lowercase letter, and digits are read as a number up to four of them ("mail2you", "jean1985") or
 //! one by one after a zero or past four ("06123", "1234567"). A period, comma, question mark or
 //! bracket after one is punctuation, never part of it ("example.com." ends a sentence), and
-//! anything else in it ("user@@mail.com", "a.com/%20", "@john.doe") leaves it as written.
+//! anything else in it ("user@@mail.com", "a.com/%20", "@john.doe") leaves it as written. A bare
+//! domain ending in a capital and lowercase letters is a sentence after a missing space ("hello.Com
+//! is"), a label with an apostrophe is no domain ("Don't.com"), and a token of more than `LONGEST`
+//! characters stays as written.
 
 use crate::{Match, Scanner};
 
@@ -34,11 +37,19 @@ pub(crate) fn bare_domain(token: &[char]) -> bool {
     let Some(dot) = token.iter().rposition(|&c| c == '.') else {
         return false;
     };
-    let ending: String = token[dot + 1..]
-        .iter()
-        .flat_map(|c| c.to_lowercase())
-        .collect();
-    dot > 0 && token[dot - 1].is_alphanumeric() && BARE_DOMAINS.contains(&ending.as_str())
+    let ending = &token[dot + 1..];
+    let lowercase: String = ending.iter().flat_map(|c| c.to_lowercase()).collect();
+    dot > 0
+        && token[dot - 1].is_alphanumeric()
+        && !token.iter().any(|c| matches!(c, '\'' | '’'))
+        && one_case(ending)
+        && BARE_DOMAINS.contains(&lowercase.as_str())
+}
+
+/// Whether the letters of `part` are all lowercase or all capitals: a domain ending in
+/// "Com" is a sentence after a missing space ("hello.Com is").
+fn one_case(part: &[char]) -> bool {
+    part.iter().all(|c| !c.is_uppercase()) || part.iter().all(|c| !c.is_lowercase())
 }
 
 /// The file extensions read after a name, in capitals ("report.pdf" is "report dot PDF").
@@ -48,6 +59,10 @@ const FILE_EXTENSIONS: [&str; 26] = [
 ];
 
 const SCHEMES: [&str; 2] = ["https://", "http://"];
+
+/// The most characters of a link, an email address or a file name read; a longer one stays as
+/// written, so that a long text without spaces is read in linear time.
+const LONGEST: usize = 256;
 
 /// The directives of C, written like hashtags ("#include <stdio.h>").
 const DIRECTIVES: [&str; 10] = [
@@ -75,7 +90,15 @@ impl Scanner<'_> {
                 self.version(i, false)
             }
             c if c.is_alphanumeric() => {
-                let stop = self.run_end(i, |c| !c.is_whitespace());
+                let token = self.chars[i..]
+                    .iter()
+                    .take(LONGEST + 1)
+                    .take_while(|c| !c.is_whitespace())
+                    .count();
+                if token > LONGEST {
+                    return None;
+                }
+                let stop = i + token;
                 let token = &self.chars[i..stop];
                 if token.contains(&'@') {
                     self.address(i, stop)
@@ -222,8 +245,10 @@ impl Scanner<'_> {
         if labels < 2 || ending.len() < 2 || !ending.iter().all(|c| c.is_alphabetic()) {
             return None;
         }
+        let cased = one_case(ending);
         let ending: String = ending.iter().flat_map(|c| c.to_lowercase()).collect();
-        let bare = BARE_DOMAINS.contains(&ending.as_str()) && !self.common_word(&ending) && !odd;
+        let bare =
+            BARE_DOMAINS.contains(&ending.as_str()) && cased && !self.common_word(&ending) && !odd;
         if !sure && !bare {
             return None;
         }

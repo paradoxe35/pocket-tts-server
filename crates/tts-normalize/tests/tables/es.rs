@@ -927,6 +927,15 @@ fn con_y_calle() {
             "envío c/ DHL",
             "Pagos c/ Tarjeta",
             "c/ de Alcalá",
+            "Llegamos a la Pza. Luego comimos.",
+            "Tomamos la Ctra. Después paramos.",
+        ],
+    );
+    keeps_sentences(
+        "es",
+        &[
+            "Llegamos a la Pza. Luego comimos.",
+            "Tomamos la Ctra. Después paramos.",
         ],
     );
 }

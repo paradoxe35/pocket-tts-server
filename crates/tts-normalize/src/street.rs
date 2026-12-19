@@ -10,12 +10,14 @@
 //! before the end or a capital past spaces, closing quotes and brackets ("on Oak Ave. Then" is "on
 //! Oak Avenue. Then"), and goes elsewhere. A type at the end of a name (`Data::street_suffixes`)
 //! needs a period, a stem of three letters or more that does not end like a Latin one
-//! ("Bahnhofstr.", "Neustr.", not "Instr.", "Konstr.", "Industr.", "Registr.") and no lowercase word
-//! after it. A type before the name (`Data::streets_before`) is read before a capitalized word that
-//! is not an acronym or a word of `Data::street_stops`, or before a word of `Data::street_links`
-//! ("av. de la Gare", not "50 av. notre ère", "63 av. Jésus-Christ" or "c/ IVA"); one written in
-//! lowercase without a period ("bd", "c/") needs a house number before it or after the name ("12
-//! bd Voltaire", "c/ Mayor 5", not "une bd Marvel" or "Pagos c/ Tarjeta").
+//! ("Bahnhofstr.", "Neustr.", not "Instr.", "Konstr.", "Industr.", "Registr.") and no lowercase
+//! word after it. A type before the name (`Data::streets_before`) is read before a capitalized word
+//! that is not an acronym or a word of `Data::street_stops`, or before a word of
+//! `Data::street_links` ("av. de la Gare", not "50 av. notre ère", "63 av. Jésus-Christ" or "c/
+//! IVA"); one written in lowercase without a period ("bd", "c/") needs a house number before it or
+//! after the name ("12 bd Voltaire", "c/ Mayor 5", not "une bd Marvel" or "Pagos c/ Tarjeta"), and
+//! one ending with a period before a capitalized word needs a house number before it, as the period
+//! may end the sentence ("12 bd. Voltaire", not "une bd. Elle est belle" or "la Pza. Luego").
 
 use crate::language::AbbreviationKind;
 use crate::{Match, Scanner, is_space};
@@ -37,7 +39,11 @@ impl Scanner<'_> {
                 || self.data.street_links.contains(&next.as_str());
             let marked = written.contains('.') || written.starts_with(char::is_uppercase);
             let numbered = self.after_number(i) || self.number_after_name(end);
-            if name && !self.data.street_stops.contains(&next.as_str()) && (marked || numbered) {
+            let ends = written.ends_with('.')
+                && next.starts_with(char::is_uppercase)
+                && !self.after_number(i);
+            let stop = self.data.street_stops.contains(&next.as_str());
+            if name && !stop && !ends && (marked || numbered) {
                 return Match::new(end, spoken.to_string());
             }
         }

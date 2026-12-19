@@ -96,8 +96,9 @@ impl SupportLevel {
 
 const OPENERS: [char; 9] = ['(', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
 const HYPHENS: [char; 2] = ['-', '–'];
-/// The characters after which a link starts even inside a word.
-const LINK_OPENERS: [char; 4] = ['(', '[', '<', '\''];
+/// The characters after which a link starts even inside a word, and the apostrophe of a quote that
+/// starts a word, not of an elision ("d'exemple.fr" stays).
+const LINK_OPENERS: [char; 3] = ['(', '[', '<'];
 
 struct Match {
     end: usize,
@@ -178,7 +179,8 @@ impl Scanner<'_> {
                     continue;
                 }
             } else if i > 0
-                && LINK_OPENERS.contains(&self.chars[i - 1])
+                && (LINK_OPENERS.contains(&self.chars[i - 1])
+                    || (self.chars[i - 1] == '\'' && self.word_start(i - 1)))
                 && let Some(m) = self.link(i)
             {
                 // "[text](https://example.com)", "<user@mail.com>".

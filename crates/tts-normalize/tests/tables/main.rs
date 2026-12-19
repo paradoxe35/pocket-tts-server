@@ -301,6 +301,12 @@ fn links_take_linear_time() {
         ("en", "#Tag @me v1.2 a.pdf "),
         ("en", "on Oak Dr., "),
         ("fr", "12 av. Foch "),
+        ("fr", "d'aaaa"),
+        ("en", "<a"),
+        ("en", "(a.b"),
+        ("en", "[a@"),
+        ("en", "'a.com"),
+        ("en", "a.com/"),
     ] {
         let short = time(language, unit.repeat(1_000));
         let long = time(language, unit.repeat(4_000));

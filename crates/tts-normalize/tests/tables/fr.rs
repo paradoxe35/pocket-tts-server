@@ -1938,7 +1938,8 @@ fn avant_et_avenue() {
             ("300 av. J-C", "trois cents av. J-C"),
             ("200 av. J.C.", "deux cents av. J.C."),
             ("12 bd de Spirou", "douze boulevard de Spirou"),
-            ("l'exemple.fr", "l'exemple point fr"),
+            ("12 bd. Voltaire", "douze boulevard Voltaire"),
+            ("bd. de la Villette", "boulevard de la Villette"),
             (
                 "12 av. Foch, 75016 Paris",
                 "douze avenue Foch, soixante-quinze zéro un six Paris",
@@ -1949,5 +1950,25 @@ fn avant_et_avenue() {
             ),
         ],
     );
-    unchanged("fr", &["av. Pâques", "av. TVA", "av. Noël"]);
+    unchanged(
+        "fr",
+        &[
+            "av. Pâques",
+            "av. TVA",
+            "av. Noël",
+            "Il aime les bd. Moi aussi.",
+            "J'ai acheté une bd. Elle est belle.",
+            "Il roule sur le boul. Ensuite il tourne.",
+            "Aujourd'hui.Fr est rare.",
+            "l'exemple.fr",
+            "d'aaaa.fr",
+        ],
+    );
+    keeps_sentences(
+        "fr",
+        &[
+            "Il aime les bd. Moi aussi.",
+            "J'ai acheté une bd. Elle est belle.",
+        ],
+    );
 }
