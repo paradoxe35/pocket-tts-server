@@ -1006,6 +1006,10 @@ fn roman_numbered_books_and_comma_references() {
         "es",
         &[
             ("I Sam. 15:22", "primero de Samuel quince, veintidós"),
+            (
+                "Lea 1 Sam. 15:22.",
+                "Lea primero de Samuel quince, veintidós.",
+            ),
             ("II Cor.5:10", "segunda de Corintios cinco, diez"),
             ("Hechos 3,19-21", "Hechos tres, diecinueve a veintiuno"),
         ],
@@ -1024,6 +1028,10 @@ fn weekdays_and_months_before_times_are_no_books() {
             ),
             ("el 3 Jue 10:30", "el tres Jue diez y treinta"),
             ("I Sam. 15:22", "primero de Samuel quince, veintidós"),
+            (
+                "Lea 1 Sam. 15:22.",
+                "Lea primero de Samuel quince, veintidós.",
+            ),
         ],
     );
 }

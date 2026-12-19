@@ -2505,6 +2505,10 @@ fn weekdays_and_months_before_times_are_no_books() {
             ("3 Mar. 4:5", "three Mar. four, five"),
             ("I Mar. 10:30", "I Mar. ten thirty"),
             ("On 1 Sam. 15:22", "On first Samuel fifteen, twenty-two"),
+            (
+                "Read 1 Sam. 15:22.",
+                "Read first Samuel fifteen, twenty-two.",
+            ),
         ],
     );
 }

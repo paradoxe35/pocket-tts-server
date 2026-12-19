@@ -2283,18 +2283,17 @@ impl Scanner<'_> {
     /// see `numbered_book`).
     fn book(&self, word: &str, period: bool) -> Option<Book> {
         let book = self.book_kind(word, period)?;
-        (!self.calendar(word)).then_some(book)
+        let date = Self::short(word, self.data.short_weekdays)
+            || Self::short(word, self.data.short_months);
+        (!date).then_some(book)
     }
 
-    /// Whether `word` is an abbreviated weekday or month, in any case.
-    fn calendar(&self, word: &str) -> bool {
+    /// Whether `word` is one of the abbreviated weekdays or months `shorts`, in any case.
+    fn short(word: &str, shorts: &[(&str, &str)]) -> bool {
         let lower = || word.chars().flat_map(char::to_lowercase);
-        let mut calendar = self
-            .data
-            .short_weekdays
+        shorts
             .iter()
-            .chain(self.data.short_months);
-        calendar.any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()))
+            .any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()))
     }
 
     /// How `word`, with a `period` after it, names a book, whatever else it may be.
@@ -2470,7 +2469,10 @@ impl Scanner<'_> {
         let parts = self.data.numbered_books.iter().find(|(b, _)| *b == full);
         let numbered = parts.is_some_and(|(_, parts)| number <= *parts);
         if (number > 3 && !numbered)
-            || (self.calendar(&book) && (!numbered || self.clock_after_date(i, start)))
+            || (Self::short(&book, self.data.short_months)
+                && (!numbered || self.clock_after_date(i, start, true)))
+            || (Self::short(&book, self.data.short_weekdays)
+                && (!numbered || self.clock_after_date(i, start, false)))
         {
             return None;
         }
@@ -2493,11 +2495,11 @@ impl Scanner<'_> {
     }
 
     /// Whether the numbers at `start`, after a number at `i` and a book written as an abbreviated
-    /// weekday or month, are a clock time: with "00" minutes or a time marker ("1 Sam. 10:00"), or
-    /// after a word unless they can be no time ("le 1 Sam. 8:45", "Am 2 Mo. 10:30", but "Lisez 1
-    /// Sam. 15:22-23"). At the start of a text or a clause they are a chapter and verse ("1 Sam.
-    /// 15:22", "(I Sam. 15:22)").
-    fn clock_after_date(&self, i: usize, start: usize) -> bool {
+    /// weekday or `month`, are a clock time: with "00" minutes or a time marker ("1 Sam. 10:00").
+    /// After a month, which may follow its day, also when a word comes before and they can be a
+    /// time ("le 2 Mar. 10:30", "On 2 Mar. 10:30"); at the start of a text or a clause they are a
+    /// chapter and verse. No weekday follows its day ("Lisez 1 Sam. 15:22", "Am 2 Mo. 10:30").
+    fn clock_after_date(&self, i: usize, start: usize, month: bool) -> bool {
         let hours = self.digits_at(start);
         let j = start + hours.len();
         if !matches!(self.char(j), Some(':' | '.')) || !self.digit(j + 1) {
@@ -2507,6 +2509,9 @@ impl Scanner<'_> {
         let end = j + 1 + minutes.len();
         if minutes == "00" || self.time_marker(end) {
             return true;
+        }
+        if !month {
+            return false;
         }
         let after_word = self.chars[..i]
             .iter()

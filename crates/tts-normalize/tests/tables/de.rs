@@ -1363,8 +1363,10 @@ fn weekdays_and_months_before_times_are_no_books() {
         &[
             (
                 "Am 2 Mo. 10:30 kommt er.",
-                "Am zwei Mo. zehn Uhr dreißig kommt er.",
+                "Am zweite Mose zehn, dreißig kommt er.",
             ),
+            ("Am 2 Mär. 10:30", "Am zwei Mär. zehn Uhr dreißig"),
+            ("Lies 1 Mo. 3,15", "Lies erste Mose drei, fünfzehn"),
             ("Am 2. Mo. 10:00 Uhr", "Am zwei. Mo. zehn Uhr"),
             ("1 Mo. 3,15", "erste Mose drei, fünfzehn"),
             ("2. Mo. 20,3", "zweite Mose zwanzig, drei"),
