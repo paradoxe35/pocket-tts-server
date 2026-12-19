@@ -2320,7 +2320,9 @@ impl Scanner<'_> {
             }
         } else if self.data.books.contains(&word) {
             return Some(Book::Name);
-        } else if self.data.book_abbreviations.iter().any(|(a, _)| *a == word) {
+        } else if self.data.book_abbreviations.iter().any(|(a, _)| *a == word)
+            || (period && self.book_abbreviation_with_period(word).is_some())
+        {
             let common = case::common_words(self.data)
                 .is_some_and(|words| words.contains_key(&word.to_lowercase()));
             let distinct =
@@ -2337,6 +2339,15 @@ impl Scanner<'_> {
         Some(book)
     }
 
+    /// The name of the book of an abbreviation of `Data::book_abbreviations` written with its
+    /// period, `word` without it ("Phil" for "Phil.").
+    fn book_abbreviation_with_period(&self, word: &str) -> Option<&'static str> {
+        let mut abbreviations = self.data.book_abbreviations.iter();
+        abbreviations
+            .find(|(a, _)| a.strip_suffix('.') == Some(word))
+            .map(|(_, name)| *name)
+    }
+
     /// The name of the book that `word`, which names it as `book`, abbreviates: from
     /// `Data::book_abbreviations`, or the one book, in its spellings, whose name it starts
     /// ("Rom." is "Romains", "Apoc." is "Apocalypse"); `None` for a name.
@@ -2345,7 +2356,8 @@ impl Scanner<'_> {
             let mut abbreviations = self.data.book_abbreviations.iter();
             return abbreviations
                 .find(|(a, _)| *a == word)
-                .map(|(_, name)| *name);
+                .map(|(_, name)| *name)
+                .or_else(|| self.book_abbreviation_with_period(word));
         }
         let plain = |name: &str| case::unaccented(name).collect::<String>();
         let start = plain(word);
@@ -2368,7 +2380,9 @@ impl Scanner<'_> {
     /// "Romains huit, vingt-huit", "Jn 3:16" is "Jean trois, seize", and "Jn.5.24" with its period
     /// is "Jean cinq, vingt-quatre" in a language with a decimal comma. Without a chapter and verse
     /// the abbreviation stays as written ("Rev.", "Mt. Everest"), and so does a first name without
-    /// a period ("Phil 4:13", but "Phil. 4:13" is "Philippians four, thirteen").
+    /// a period ("Phil 4:13", but "Phil. 4:13" is "Philippians four, thirteen"). A book's name
+    /// keeps its period, which may end a sentence ("Voir Tite. 3:16"), unless it opens a bracket
+    /// ("(Tite. 3:16)" is "(Tite trois, seize)").
     fn book_reference(&self, i: usize) -> Option<Match> {
         if !self.chars[i].is_uppercase() {
             return None;
@@ -2394,7 +2408,13 @@ impl Scanner<'_> {
         if book == Book::FirstName {
             return None;
         }
-        let name = self.book_name(&word, book)?;
+        // "(Tite. 3:16)": no sentence ends at the period of a name that opens a bracket.
+        let opens = i > 0 && matches!(self.chars[i - 1], '(' | '[');
+        let name = match self.book_name(&word, book) {
+            Some(name) => name.to_string(),
+            None if book == Book::Name && period && opens => word.clone(),
+            None => return None,
+        };
         let hours = self.digits_at(start);
         let j = start + hours.len();
         if hours.len() > 3 {

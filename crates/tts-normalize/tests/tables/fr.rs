@@ -2344,3 +2344,31 @@ fn spaced_period_references_before_quotes_and_after_verse_ranges() {
         ],
     );
 }
+
+#[test]
+fn abbreviations_of_sermon_texts_with_their_period() {
+    check(
+        "fr",
+        &[
+            ("(Phil. 3:16)", "(Philippiens trois, seize)"),
+            ("Voir Phil. 4:13.", "Voir Philippiens quatre, treize."),
+            ("PHIL. 3:16", "Philippiens trois, seize"),
+            ("(Ro. 3:16)", "(Romains trois, seize)"),
+            ("(Math. 3:16)", "(Matthieu trois, seize)"),
+            ("(Tess. 3:16)", "(Thessaloniciens trois, seize)"),
+            ("(I Sam. 3:16)", "(premier Samuel trois, seize)"),
+            ("(Tite. 3:16)", "(Tite trois, seize)"),
+            ("[Jean. 3.16]", "[Jean trois, seize]"),
+            ("Voir Tite. 3:16", "Voir Tite. trois, seize"),
+            ("(Sam. 3:16)", "(Sam. trois heures seize)"),
+            ("Phil 10:30", "Phil dix heures trente"),
+            ("Ro 10:30", "Ro dix heures trente"),
+            ("Math 10:30", "Math dix heures trente"),
+            ("Tess 5:30", "Tess cinq heures trente"),
+            ("Phil. 10:00", "Phil. dix heures"),
+            ("Math. 10:00", "Math. dix heures"),
+            ("Tess. 10:00", "Tess. dix heures"),
+        ],
+    );
+    keeps_sentences("fr", &["Voir Tite. 3:16"]);
+}
