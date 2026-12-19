@@ -451,6 +451,7 @@ static DATA: Data = Data {
         "quarto",
         "terminal",
     ],
+    list_words: &["ou"],
     phone_words: &["tel", "telefone", "telemóvel", "celular", "fax", "ligue"],
     link_words: ["arroba", "ponto", "barra", "underline", "hífen"],
     hashtag: "hashtag",

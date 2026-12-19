@@ -12,6 +12,8 @@ pub(crate) enum AbbreviationKind {
     Title,
     /// Before a number: "No. 10".
     Number,
+    /// A currency before an amount: "TSh 5,000".
+    Currency,
     /// Inside a sentence: "e.g.". The period goes.
     Phrase,
     /// May end a sentence, whose period then stays: "etc.".
@@ -281,6 +283,9 @@ pub(crate) struct Data {
     /// Words before a code of capitals and digits ("flight UA123", "Gate B12", "Room 4B"),
     /// lowercase.
     pub(crate) code_words: &'static [&'static str],
+    /// Words other than `and` and `to` that join the numbers of a list ("No. 12A or 12B",
+    /// "No. 12A through 12C"), lowercase.
+    pub(crate) list_words: &'static [&'static str],
     /// Words before a phone number of any shape ("phone", "tél"), lowercase.
     pub(crate) phone_words: &'static [&'static str],
     /// The abbreviations of the extension after a phone number ("ext.", "x"), longest first, and
@@ -416,6 +421,7 @@ pub(crate) const BASIC: Data = Data {
     id_words: &[],
     number_words: &[],
     code_words: &[],
+    list_words: &[],
     phone_words: &[],
     extensions: &[],
     extension: "",

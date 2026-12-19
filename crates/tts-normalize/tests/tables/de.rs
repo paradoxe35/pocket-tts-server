@@ -1124,6 +1124,20 @@ fn postal_codes_identifiers_codes_and_phones() {
 }
 
 #[test]
+fn numbers_with_a_letter() {
+    check(
+        "de",
+        &[
+            ("Nr. 132A", "Nummer hundertzweiunddreißig A"),
+            ("Kapitel 3A", "Kapitel drei A"),
+            ("S. 12A", "Seite zwölf A"),
+            ("Nr. 12A oder 12B", "Nummer zwölf A oder zwölf B"),
+        ],
+    );
+    unchanged("de", &["132A", "64-0206B", "S 12A", "Nr 12A"]);
+}
+
+#[test]
 fn identifiers_phones_and_postal_codes_next_to_counts() {
     check(
         "de",

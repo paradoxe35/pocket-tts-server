@@ -547,6 +547,7 @@ static DATA: Data = Data {
     ],
     number_words: &["no", "number"],
     code_words: &["flight", "room", "gate", "seat", "platform", "terminal"],
+    list_words: &["or", "through", "thru"],
     phone_words: &[
         "phone",
         "tel",

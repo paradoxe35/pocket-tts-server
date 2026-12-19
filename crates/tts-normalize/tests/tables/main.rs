@@ -363,6 +363,30 @@ fn a_long_list_of_scores_takes_linear_time() {
     );
 }
 
+/// A list of numbers with a letter takes time in proportion to its length, with a cue or none.
+#[test]
+fn a_long_list_of_numbers_with_a_letter_takes_linear_time() {
+    let time = |language: &str, input: String| {
+        let started = std::time::Instant::now();
+        std::hint::black_box(tts_normalize::normalize(&input, language));
+        started.elapsed()
+    };
+    for (language, cue, unit) in [
+        ("fr", "", "1A, "),
+        ("fr", "n° ", "1A, "),
+        ("en", "No. ", "1A and "),
+        ("fr", "n° ", "1A,"),
+        ("fr", "n° ", "1A-"),
+    ] {
+        let short = time(language, format!("{cue}{}", unit.repeat(10_000)));
+        let long = time(language, format!("{cue}{}", unit.repeat(40_000)));
+        assert!(
+            long < short * 8 + std::time::Duration::from_millis(50),
+            "[{language}] {cue}{unit:?}: {short:?} for 10,000, {long:?} for 40,000"
+        );
+    }
+}
+
 /// A range of times ends at its second time, so a long chain of them ("9:00-9:00-…") reads in
 /// constant stack, on a thread of 2 MB.
 #[test]

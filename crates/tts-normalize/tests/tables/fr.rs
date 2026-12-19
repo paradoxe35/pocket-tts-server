@@ -1808,6 +1808,71 @@ fn postal_codes_identifiers_codes_and_phones() {
 }
 
 #[test]
+fn numbers_with_a_letter() {
+    check(
+        "fr",
+        &[
+            ("n° 132A", "numéro cent trente-deux A"),
+            (
+                "Pierre de construction spirituelle N°38A, tirée de",
+                "Pierre de construction spirituelle numéro trente-huit A, tirée de",
+            ),
+            ("numéro 132A.", "numéro cent trente-deux A."),
+            ("#12A", "numéro douze A"),
+            ("n° 0132A", "numéro zéro un trois deux A"),
+            ("page 12B", "page douze B"),
+            ("p. 12B", "page douze B"),
+            ("pp. 12A-13B", "pages douze A à treize B"),
+            ("chapitre 3A", "chapitre trois A"),
+            ("tome 2B", "tome deux B"),
+            ("n° 101A/101B", "numéro cent un A et cent un B"),
+            ("N° 12A, 12B et 13A", "numéro douze A, douze B et treize A"),
+            ("n° 12A à 13B", "numéro douze A à treize B"),
+            ("n° 12A ou 13B", "numéro douze A ou treize B"),
+            ("n° 12A, 12B, et 12C", "numéro douze A, douze B, et douze C"),
+            ("n° 12A,13B", "numéro douze A, treize B"),
+            ("n° 9A, 10A", "numéro neuf A, dix A"),
+            ("n° 12A, 4K", "numéro douze A, 4K"),
+            ("n° 132A et 4G", "numéro cent trente-deux A et 4G"),
+            ("n 12A", "n 12A"),
+            ("n. 12A", "n. 12A"),
+            ("salle 4B", "salle quatre B"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "132A",
+            "la maison 4B",
+            "le 12A et 12B",
+            "57-0908M",
+            "(64-0206B), par.",
+            "un écran 4K",
+            "220V",
+            "4x4",
+            "A4",
+            "MP3",
+            "3D",
+        ],
+    );
+    check(
+        "fr",
+        &[
+            ("n° 132AB", "numéro 132AB"),
+            ("n° 132a", "numéro 132a"),
+            ("n° 12345A", "numéro 12345A"),
+            ("63-1110E", "63-1110E"),
+            ("Apocalypse 2.10b", "Apocalypse deux, dix"),
+            ("Ézéchiel 28.13a", "Ézéchiel vingt-huit, treize"),
+            ("I Pierre 2.8-9a", "première Pierre deux, huit à neuf"),
+            ("3e et 1er", "troisième et premier"),
+            ("10h, 5km", "dix heures, cinq kilomètres"),
+        ],
+    );
+    keeps_sentences("fr", &["Voir le n° 132A. Puis la page 12B."]);
+}
+
+#[test]
 fn identifiers_phones_and_postal_codes_next_to_counts() {
     check(
         "fr",

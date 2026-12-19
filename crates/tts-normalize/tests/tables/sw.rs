@@ -762,3 +762,16 @@ fn a_verse_may_start_with_a_zero_after_a_book_name() {
         &[("Zaburi 119:05", "Zaburi mia moja kumi na tisa, tano")],
     );
 }
+
+#[test]
+fn numbers_with_a_letter() {
+    check(
+        "sw",
+        &[
+            ("sura 3A", "sura tatu A"),
+            ("Sh 12A", "shilingi 12A"),
+            ("TSh 12A", "shilingi za Tanzania 12A"),
+            ("TSh 2,000/=", "shilingi za Tanzania elfu mbili"),
+        ],
+    );
+}

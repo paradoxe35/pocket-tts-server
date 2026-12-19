@@ -496,6 +496,7 @@ static DATA: Data = Data {
     code_words: &[
         "vlucht", "zaal", "lokaal", "gate", "stoel", "spoor", "perron", "kamer", "terminal",
     ],
+    list_words: &["of"],
     phone_words: &["tel", "telefoon", "mobiel", "fax", "bel"],
     link_words: [
         "apenstaartje",

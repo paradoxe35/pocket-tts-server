@@ -896,3 +896,15 @@ fn references_with_a_space_at_the_separator() {
 fn references_glued_or_after_a_first_name_with_a_period() {
     check("it", &[("Sal 23.1", "Sal ventitré, uno")]);
 }
+
+#[test]
+fn numbers_with_a_letter() {
+    check(
+        "it",
+        &[
+            ("n. 132A", "numero centotrentadue A"),
+            ("n. 12A o 12B", "numero dodici A o dodici B"),
+        ],
+    );
+    unchanged("it", &["132A", "n 12A"]);
+}

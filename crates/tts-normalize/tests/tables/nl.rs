@@ -871,3 +871,16 @@ fn references_with_a_space_at_the_separator() {
 fn a_verse_may_start_with_a_zero_after_a_book_name() {
     check("nl", &[("Psalm 119:05", "Psalm honderdnegentien, vijf")]);
 }
+
+#[test]
+fn numbers_with_a_letter() {
+    check(
+        "nl",
+        &[
+            ("nr. 132A", "nummer honderdtweeëndertig A"),
+            ("Nr. 12A tot 13B", "nummer twaalf A tot dertien B"),
+            ("nr. 12A of 12B", "nummer twaalf A of twaalf B"),
+        ],
+    );
+    unchanged("nl", &["132A", "nr 12A"]);
+}

@@ -844,6 +844,21 @@ fn postal_codes_identifiers_codes_and_phones() {
 }
 
 #[test]
+fn numbers_with_a_letter() {
+    check(
+        "es",
+        &[
+            ("n.º 132A", "número ciento treinta y dos A"),
+            ("núm. 12B", "número doce B"),
+            ("N.º 132A", "número ciento treinta y dos A"),
+            ("Nº 132A", "número ciento treinta y dos A"),
+            ("n.º 12A o 12B", "número doce A o doce B"),
+        ],
+    );
+    unchanged("es", &["132A"]);
+}
+
+#[test]
 fn identifiers_phones_and_postal_codes_next_to_counts() {
     check(
         "es",

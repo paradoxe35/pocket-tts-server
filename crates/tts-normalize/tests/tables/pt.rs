@@ -979,3 +979,15 @@ fn a_verse_of_three_digits_after_a_period() {
         &[("Sl 119.105.", "Salmo cento e dezenove, cento e cinco.")],
     );
 }
+
+#[test]
+fn numbers_with_a_letter() {
+    check(
+        "pt",
+        &[
+            ("nº 132A", "número cento e trinta e dois A"),
+            ("nº 12A ou 12B", "número doze A ou doze B"),
+        ],
+    );
+    unchanged("pt", &["132A"]);
+}
