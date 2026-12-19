@@ -285,9 +285,7 @@ fn false_positives() {
     unchanged(
         "pt",
         &[
-            "v1.2.3",
             "x86_64",
-            "https://exemplo.com.br/1965",
             "COVID-19",
             "MP3",
             "3D",
@@ -849,4 +847,47 @@ fn identifiers_phones_and_postal_codes_next_to_counts() {
             ),
         ],
     );
+}
+
+#[test]
+fn emails_links_usuarios_e_hashtags() {
+    check(
+        "pt",
+        &[
+            (
+                "Escreva para joao@email.com.br.",
+                "Escreva para joao arroba email ponto com ponto br.",
+            ),
+            (
+                "ana_silva-2@mail.com",
+                "ana underline silva hífen dois arroba mail ponto com",
+            ),
+            (
+                "https://exemplo.com.br/1965",
+                "exemplo ponto com ponto br barra mil novecentos e sessenta e cinco",
+            ),
+            ("@usuario", "arroba usuario"),
+            ("#Brasil", "hashtag Brasil"),
+        ],
+    );
+    unchanged("pt", &["C#", "eu.eu"]);
+}
+
+#[test]
+fn versoes_arquivos_e_enderecos() {
+    check(
+        "pt",
+        &[
+            ("versão 2.3.1", "versão dois ponto três ponto um"),
+            ("v1.2.3", "versão um ponto dois ponto três"),
+            ("o arquivo nota.pdf", "o arquivo nota ponto PDF"),
+            ("Av. Paulista, 1000", "avenida Paulista, mil"),
+        ],
+    );
+    unchanged("pt", &["R. Augusta", "R. de Souza"]);
+}
+
+#[test]
+fn com_e_uma_palavra() {
+    unchanged("pt", &["Ele saiu.com ela"]);
 }

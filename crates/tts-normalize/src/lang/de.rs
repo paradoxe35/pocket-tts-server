@@ -504,6 +504,11 @@ static DATA: Data = Data {
         "terminal",
     ],
     phone_words: &["tel", "telefon", "fax", "handy", "mobil"],
+    link_words: ["at", "Punkt", "Schrägstrich", "Unterstrich", "Bindestrich"],
+    hashtag: "Hashtag",
+    version: ["Version", "Punkt"],
+    streets_after: &[("Str", "Straße")],
+    street_suffixes: &[("str", "straße")],
     ..BASIC
 };
 

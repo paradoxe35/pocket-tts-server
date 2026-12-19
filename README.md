@@ -342,7 +342,7 @@ times.
 
 Pocket TTS reads text as written, so "1965", "12h30" or "2,5 %" come out badly or not at all.
 Before speaking, the server writes numbers, dates, times, amounts, units, durations, symbols, Roman
-numerals and abbreviations out as words in the model's language:
+numerals, abbreviations, email addresses and links out as words in the model's language:
 
 > Le 25 juillet 1965, à 12h30, 1 000 personnes, soit 2,5 %, et/ou Louis XIV, § 53, Apocalypse 1.1-20.
 >
@@ -389,14 +389,14 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 
 | Language | Support | What is read |
 |---|---|---|
-| English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), decades ("1960s", "the '60s"), ranges of years ("1965-66"), dates ("2024/12/25"), months with a year ("12/2024"), quarters ("Q3 2024"), abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, with seconds ("1:30:45") and the half of the day ("10:30pm", "9am-5pm", "noon-2 p.m."), amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers ("call 555-1234", "(812) 282-1234", "1-800-555-0199 ext. 12"), postal codes ("ZIP 47130", "Jeffersonville, IN 47130"), identifiers digit by digit ("ID 12345", "order No. 12345678", ISBNs, payment cards, IBANs), codes after a word such as "flight" or "gate" ("flight UA123", "Gate B12", "Room 4B"), fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "×2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
-| French (`fr`) | full | the same, with "12h30", "midi-14h", "T3 2024", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs ("Tél. : 0612345678"), postal codes by département ("75001 Paris" is "soixante-quinze zéro zéro un Paris"), "Jean 3.16" references, "1,2 M€", "3 Md$" and "2,5 k€", "3 ans 1/2" ("trois ans et demi"); the traditional spelling ("vingt et un") |
-| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse", "im dritten Quartal"), "12.30 Uhr", "die 60er Jahre", "1960er-Jahre", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "10115 Berlin" and "030 1234567" digit by digit, "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1") |
-| Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "17 h" and "9h30" ("diecisiete horas"), "T3 2024", "1.º", regnal ordinals ("Felipe II") |
-| Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "1000-001 Lisboa", "CEP 01310-100" and "(11) 91234-5678", "primeiro de janeiro", "T3 2024" |
-| Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo", "Q3 2024" and "T3 2024" |
-| Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers, "2 1/2" ("tweeënhalf"), "Q3 2024", "1012 AB Amsterdam" and "06-12345678" |
-| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings, units, minutes and seconds, dates and months with a year ("12/2024"), ranges, mixed numbers ("mbili na nusu"), references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks) |
+| English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), decades ("1960s", "the '60s"), ranges of years ("1965-66"), dates ("2024/12/25"), months with a year ("12/2024"), quarters ("Q3 2024"), abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, with seconds ("1:30:45") and the half of the day ("10:30pm", "9am-5pm", "noon-2 p.m."), amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers ("call 555-1234", "(812) 282-1234", "1-800-555-0199 ext. 12"), postal codes ("ZIP 47130", "Jeffersonville, IN 47130"), identifiers digit by digit ("ID 12345", "order No. 12345678", ISBNs, payment cards, IBANs), codes after a word such as "flight" or "gate" ("flight UA123", "Gate B12", "Room 4B"), fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "×2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations, email addresses and links ("first.last@mail.com" is "first dot last at mail dot com", "https://www.example.org/a" is "w w w dot example dot org slash a"), handles and hashtags ("@jane_doe", "#BlackLivesMatter" is "hashtag Black Lives Matter"), versions ("v2.3.1" is "version two point three point one"), file names ("report.pdf" is "report dot PDF"), street types ("123 Main St., Apt. 4", "5th Ave.", "Oak Dr.") |
+| French (`fr`) | full | the same, with "12h30", "midi-14h", "T3 2024", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs ("Tél. : 0612345678"), postal codes by département ("75001 Paris" is "soixante-quinze zéro zéro un Paris"), "Jean 3.16" references, "1,2 M€", "3 Md$" and "2,5 k€", "3 ans 1/2" ("trois ans et demi"), "jean@mail.fr" ("jean arobase mail point fr"), "barre oblique", "tiret bas", "12 av. Foch", "12 bd Voltaire"; the traditional spelling ("vingt et un") |
+| German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse", "im dritten Quartal"), "12.30 Uhr", "die 60er Jahre", "1960er-Jahre", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "10115 Berlin" and "030 1234567" digit by digit, "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1"), "max@web.de" ("max at web Punkt de"), "Schrägstrich", "Hauptstr. 5" ("Hauptstraße fünf") |
+| Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "17 h" and "9h30" ("diecisiete horas"), "T3 2024", "1.º", regnal ordinals ("Felipe II"), "arroba", "barra", "guion bajo", "C/ Mayor" ("calle Mayor"), "Pza.", "Ctra." |
+| Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "1000-001 Lisboa", "CEP 01310-100" and "(11) 91234-5678", "primeiro de janeiro", "T3 2024", "arroba", "barra", "underline" |
+| Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo", "Q3 2024" and "T3 2024", "chiocciola", "trattino basso", "V.le", "P.zza", "P.le", "C.so" |
+| Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers, "2 1/2" ("tweeënhalf"), "Q3 2024", "1012 AB Amsterdam" and "06-12345678", "apenstaartje", "schuine streep", "Kerkstr. 12" ("Kerkstraat twaalf") |
+| Swahili (`swh`) | partial | numbers, decimals, percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings, units, minutes and seconds, dates and months with a year ("12/2024"), ranges, mixed numbers ("mbili na nusu"), references, abbreviations; times stay as written (Swahili hours count from 6 a.m. and texts mix both clocks), and so do links |
 | Hausa, Yoruba, Amharic, Tigrinya (`hau`, `yor`, `amh`, `tir`) | partial | numbers, decimals and percentages only; Yoruba up to 100 (its counting by twenties has several accepted forms past that) |
 | The other Africa TTS languages | none | text as written |
 
@@ -408,8 +408,8 @@ is no reviewed source of number words to test against. A wrong reading is worse 
 so they are left as written.
 
 **Limits.** The normalizer only rewrites what it recognizes and leaves everything it is unsure of
-exactly as written: tokens that do not end on a word boundary ("v1.2.3", "COVID-19", "x86_64",
-URLs), ambiguous dates (an English "03/04/2024"), times in languages without a clock reading. It
+exactly as written: tokens that do not end on a word boundary ("v1.2.3-beta", "COVID-19", "x86_64"),
+ambiguous dates (an English "03/04/2024"), times in languages without a clock reading. It
 reads one sentence at a time without parsing it, so agreement and case come from short word lists: a
 noun missing from them gets the default form ("eins" for a German "1" before an unknown word). A
 chapter and verse ("John 3:16") needs a known book name or abbreviation, or the start of one before
@@ -564,6 +564,48 @@ only there ("XIE JINPING" and "LE PRÉSIDENT XIE" stay names, "LA FILLE DE XIE J
 onzième jinping"), and a word after a title is capitalized as a name, so a numeral-like one is read
 as a number ("MME VE ROUSSEAU" is "Madame cinquième Rousseau").
 
+**Links and addresses.** A link drops its scheme, its query and its fragment, which a listener
+cannot type back ("https://example.com/a?b=1#top" is "example dot com slash a"), and keeps "www" as
+letters ("w w w"); a domain alone needs a scheme, "www.", an "@" or an ending that is no word of
+the languages nor a common word of the text's language ("example.com", "service-public.fr",
+"post.nl", but "did it.it was", "github.io", Portuguese "saiu.com ela" and Dutch "er.net op" stay),
+with no part of digits only and no letter alone but the first of two ("x.com"; "10.30.com" and
+"e.g.example.com" stay). Letters stay as written, and a link all in capitals is lowercased
+("JOHN@MAIL.COM", "HTTPS://EXAMPLE.COM" and "EXAMPLE.COM" are read in lowercase); digits are a
+number up to four of them and digit by digit after a zero or past four ("jo123@mail.com" is "jo one
+hundred twenty-three at …"). A link may start after a bracket, "<" or an apostrophe ("[t](https://x.com)",
+"<a@b.com>", "l'exemple.fr"). A period, comma, question mark, bracket or ">" after a link is
+punctuation and stays, so a link never takes a sentence end ("Write to user@mail.com." keeps its
+period); a link with any other sign ("a.com/%20", "localhost:8000", "@john.doe", "user@mail")
+stays as written. A handle is "@" and letters, digits and underscores ("meet @ 5" and "@user's"
+stay), and a hashtag "#" and a letter, then letters and digits, other than a colour ("#fff",
+"#FF5733") or a directive of C ("#include", "#define"); "#1" is "number one", "C#" and "# Title"
+stay; both are split before a capital after a lowercase letter ("#JeSuisLà" is "hashtag Je Suis
+Là"). A version is "v" and two numbers or more joined by periods, or numbers joined by periods
+after the word for a version ("version 2.3", "Version 2.0.1"; "v2" and "V2.3" stay), unless they
+are a date ("Die Version 1.12.2024" is a date). A file name needs a known extension in lowercase or
+capitals, read in capitals as letters ("txt", "pdf", "docx", "jpg", "mp3", "html", "js", …:
+"Node.js" is "Node dot JS"; "archive.tar.gz" and "file.xyz" stay). A street type after the name
+("St.", "Ave.", "Blvd.", "Rd.", "Dr.", "Ln.", "Ct.", "Pkwy.", German "Str.") is read after an
+ordinal or a capitalized word that does not start the sentence, before punctuation or the end
+("123 Main St.,", "5th Ave.", "on Oak Dr."; "Elm St. was" at the start, "the 3 Dr. visits" and
+"Hartford Ct and" stay); "St." and "Dr." before a capitalized word stay "Saint" and "Doctor" ("St.
+John", "on Oak Dr. Smith"), and its period stays where it may end the sentence, before the end or a
+capital past spaces, closing quotes and brackets ("on Sunset Blvd. Then we" is "on Sunset
+Boulevard. Then we", "(on Main St.) Then" keeps it too), and goes before a number, a comma or a
+lowercase word. German "-str." and Dutch "-str." at the end of a name, with their period and no
+lowercase word after them, are "-straße" and "-straat" ("Bahnhofstr. 12", "Neustr. 3"), but not
+after a stem of fewer than three letters or one that ends like a Latin one ("Instr.", "Konstr.",
+"Demonstr.", "Industr.", "Registr.", "Adminstr."). A street type before the name (French "av.",
+"bd", "boul.", Spanish "C/", "Pza.", "Ctra.", Italian "V.le", "P.zza", "P.le", "C.so") is read
+before a capitalized word that is not an acronym, or a word such as "de la" or "della"; one in
+lowercase without a period ("bd", "c/") needs a house number before it or after the name ("12 bd
+Voltaire", "c/ Mayor 5", not "une bd Marvel", "Pagos c/ Tarjeta" or "c/ IVA"), and the French "av."
+stays before an era or a feast ("50 av. J.-C." is "avant Jésus-Christ", "63 av. Jésus-Christ", "50
+av. JC", "av. Pâques" and "50 av. notre ère" stay). "Apt." and "Ste." before a number are
+"apartment" and "suite" in English. State codes ("IL") stay as written, and so do the Portuguese
+"R." (also an initial: "R. de Souza") and the French "r.".
+
 **Sources.** Number words come from [`n2words`](https://crates.io/crates/n2words) where they are
 right, and are spelled by the normalizer where they are not: Swahili after
 [Wikiversity](https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time),
@@ -574,6 +616,11 @@ Hausa after [omniglot](https://omniglot.com/language/numbers/hausa.htm) and
 Yoruba after [Wikipedia](https://en.wikipedia.org/wiki/Yoruba_numerals); Amharic after
 [languagesandnumbers.com](https://www.languagesandnumbers.com/how-to-count-in-amharic/en/amh/);
 Tigrinya after Gaim and Tesfamariam, [*Tigrinya Number Verbalization*](https://arxiv.org/abs/2601.03403).
+The words of links follow how each language reads them aloud: French after the
+[OQLF](https://vitrinelinguistique.oqlf.gouv.qc.ca/23538/la-prononciation/prononciation-de-mots-particuliers/prononciation-des-adresses-web-et-des-adresses-de-courriel)
+("point", "barre oblique", "arobase"; "tiret" and "tiret bas" as said in France), Dutch
+"apenstaartje" after [Onze Taal](https://dbnl.org/tekst/_taa014200101_01/_taa014200101_01_0079.php),
+the others as said in each language ("at" and "Punkt", "arroba", "chiocciola").
 Each language has table tests in `crates/tts-normalize/tests/tables/`.
 
 </details>

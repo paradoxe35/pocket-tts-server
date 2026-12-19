@@ -34,7 +34,7 @@ fn basics() {
             ("§ 5", "Paragraf fünf"),
         ],
     );
-    unchanged("de", &["2.5", "12.30", "Version 2.0.1", "x86_64"]);
+    unchanged("de", &["2.5", "12.30", "x86_64"]);
 }
 
 #[test]
@@ -74,10 +74,7 @@ fn cardinals() {
             ("(42)", "(zweiundvierzig)"),
         ],
     );
-    unchanged(
-        "de",
-        &["COVID-19", "x86_64", "v1.2.3", "A4", "3D", "1.000.00"],
-    );
+    unchanged("de", &["COVID-19", "x86_64", "A4", "3D", "1.000.00"]);
 }
 
 #[test]
@@ -1061,7 +1058,7 @@ fn postal_codes_identifiers_codes_and_phones() {
         &[
             (
                 "Hauptstr. 5, 10115 Berlin",
-                "Hauptstr. fünf, eins null eins eins fünf Berlin",
+                "Hauptstraße fünf, eins null eins eins fünf Berlin",
             ),
             ("10115 Berlin", "eins null eins eins fünf Berlin"),
             (
@@ -1160,5 +1157,116 @@ fn identifiers_phones_and_postal_codes_next_to_counts() {
             "Zwischen 450-1750 Menschen.",
             "030/1234567",
         ],
+    );
+}
+
+#[test]
+fn adressen_links_handles_und_hashtags() {
+    check(
+        "de",
+        &[
+            ("Schreib an max@web.de.", "Schreib an max at web Punkt de."),
+            (
+                "max_mustermann@gmx.net",
+                "max Unterstrich mustermann at gmx Punkt net",
+            ),
+            (
+                "www.beispiel.de/kontakt",
+                "w w w Punkt beispiel Punkt de Schrägstrich kontakt",
+            ),
+            (
+                "https://bahn.de/a-b",
+                "bahn Punkt de Schrägstrich a Bindestrich b",
+            ),
+            ("@handle", "at handle"),
+            ("#Bundestag", "Hashtag Bundestag"),
+        ],
+    );
+    unchanged("de", &["C#", "beispiel.de", "Ende.De nada"]);
+}
+
+#[test]
+fn versionen_und_dateinamen() {
+    check(
+        "de",
+        &[
+            ("Version 2.3", "Version zwei Punkt drei"),
+            ("Version 2.0.1", "Version zwei Punkt null Punkt eins"),
+            ("v1.2.3", "Version eins Punkt zwei Punkt drei"),
+            ("datei.txt", "datei Punkt TXT"),
+        ],
+    );
+    check(
+        "de",
+        &[(
+            "am 25.07.1965",
+            "am fünfundzwanzigsten Juli neunzehnhundertfünfundsechzig",
+        )],
+    );
+}
+
+#[test]
+fn strassen() {
+    check(
+        "de",
+        &[
+            ("Hauptstr. 5", "Hauptstraße fünf"),
+            ("Bahnhofstr. 12, Berlin", "Bahnhofstraße zwölf, Berlin"),
+            ("in der Hauptstr., wo", "in der Hauptstraße, wo"),
+            ("in der Hauptstr. Dann", "in der Hauptstraße. Dann"),
+            ("in der Berliner Str. 5", "in der Berliner Straße fünf"),
+            ("St. Peter", "Sankt Peter"),
+        ],
+    );
+    unchanged(
+        "de",
+        &[
+            "Instr.",
+            "Str.",
+            "hauptstr.",
+            "Hauptstr",
+            "Hauptstr.5",
+            "Str. Peter",
+        ],
+    );
+    check(
+        "de",
+        &[
+            ("Instr. 5", "Instr. fünf"),
+            ("Str. 5", "Str. fünf"),
+            ("hauptstr. 5", "hauptstr. fünf"),
+        ],
+    );
+}
+
+#[test]
+fn strassen_und_andere_abkuerzungen() {
+    check(
+        "de",
+        &[
+            ("Neustr. 3", "Neustraße drei"),
+            ("Steinstr. 4", "Steinstraße vier"),
+            (
+                "Die Lindenstr.\n\nDann gingen wir.",
+                "Die Lindenstraße.\n\nDann gingen wir.",
+            ),
+            (
+                "Die Version 1.12.2024",
+                "Die Version erster Dezember zweitausendvierundzwanzig",
+            ),
+        ],
+    );
+    unchanged(
+        "de",
+        &[
+            "Konstr. von",
+            "Demonstr. am",
+            "Die Industr. wächst",
+            "Die Registr. ist",
+        ],
+    );
+    keeps_sentences(
+        "de",
+        &["Die Lindenstr.\n\nDann gingen wir.", "In der Hauptstr."],
     );
 }

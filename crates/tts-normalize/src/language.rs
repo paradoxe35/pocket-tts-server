@@ -256,6 +256,29 @@ pub(crate) struct Data {
     /// its word.
     pub(crate) extensions: &'static [&'static str],
     pub(crate) extension: &'static str,
+
+    /// The words of "@", ".", "/", "_" and "-" in an email address, a link, a handle or a file name
+    /// ("user at mail dot com"), or empty to leave those as written.
+    pub(crate) link_words: [&'static str; 5],
+    /// The word before a hashtag ("#Paris" is "hashtag Paris").
+    pub(crate) hashtag: &'static str,
+    /// The word of a version ("v2.3.1", and the word before "version 2.3.1") and the word between
+    /// its numbers ("version two point three point one").
+    pub(crate) version: [&'static str; 2],
+    /// Street types written after the name, without their period, and their words ("Main St." is
+    /// "Main Street", "5th Ave." is "fifth Avenue").
+    pub(crate) streets_after: &'static [(&'static str, &'static str)],
+    /// Street types written at the end of the name before a period, lowercase, and their words
+    /// ("Hauptstr. 5" is "Hauptstraße fünf").
+    pub(crate) street_suffixes: &'static [(&'static str, &'static str)],
+    /// Street types written before the name, as written, and their words ("12 av. Foch", "C/
+    /// Mayor", "P.zza della Repubblica").
+    pub(crate) streets_before: &'static [(&'static str, &'static str)],
+    /// The lowercase words that may start a street name after its type ("av. de la Gare").
+    pub(crate) street_links: &'static [&'static str],
+    /// The words after which a street type before the name is another abbreviation ("63 av.
+    /// Jésus-Christ", "av. Pâques"), as written.
+    pub(crate) street_stops: &'static [&'static str],
 }
 
 /// A language that only reads numbers: start from this and fill what is known.
@@ -347,6 +370,14 @@ pub(crate) const BASIC: Data = Data {
     phone_words: &[],
     extensions: &[],
     extension: "",
+    link_words: [""; 5],
+    hashtag: "",
+    version: ["", ""],
+    streets_after: &[],
+    street_suffixes: &[],
+    streets_before: &[],
+    street_links: &[],
+    street_stops: &[],
 };
 
 impl Data {

@@ -391,6 +391,9 @@ static DATA: Data = Data {
         "terminal",
     ],
     phone_words: &["tel", "telefone", "telemóvel", "celular", "fax", "ligue"],
+    link_words: ["arroba", "ponto", "barra", "underline", "hífen"],
+    hashtag: "hashtag",
+    version: ["versão", "ponto"],
     ..BASIC
 };
 

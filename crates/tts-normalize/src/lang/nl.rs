@@ -431,6 +431,16 @@ static DATA: Data = Data {
         "vlucht", "zaal", "lokaal", "gate", "stoel", "spoor", "perron", "kamer", "terminal",
     ],
     phone_words: &["tel", "telefoon", "mobiel", "fax", "bel"],
+    link_words: [
+        "apenstaartje",
+        "punt",
+        "schuine streep",
+        "underscore",
+        "streepje",
+    ],
+    hashtag: "hashtag",
+    version: ["versie", "punt"],
+    street_suffixes: &[("str", "straat")],
     ..BASIC
 };
 

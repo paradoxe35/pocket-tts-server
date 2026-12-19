@@ -277,9 +277,7 @@ fn false_positives() {
     unchanged(
         "it",
         &[
-            "v1.2.3",
             "x86_64",
-            "https://esempio.it/1965",
             "COVID-19",
             "MP3",
             "3D",
@@ -775,4 +773,59 @@ fn identifiers_phones_and_postal_codes_next_to_counts() {
             ),
         ],
     );
+}
+
+#[test]
+fn indirizzi_link_utenti_e_hashtag() {
+    check(
+        "it",
+        &[
+            (
+                "Scrivi a mario@posta.it.",
+                "Scrivi a mario chiocciola posta punto it.",
+            ),
+            (
+                "mario.rossi@mail.com",
+                "mario punto rossi chiocciola mail punto com",
+            ),
+            (
+                "https://esempio.it/1965",
+                "esempio punto it barra millenovecentosessantacinque",
+            ),
+            (
+                "www.esempio.it/a_b",
+                "w w w punto esempio punto it barra a trattino basso b",
+            ),
+            ("@utente", "chiocciola utente"),
+            ("#Roma", "hashtag Roma"),
+        ],
+    );
+    unchanged("it", &["C#", "esempio.it", "io.io"]);
+}
+
+#[test]
+fn versioni_e_file() {
+    check(
+        "it",
+        &[
+            ("versione 2.3", "versione due punto tre"),
+            ("v1.2.3", "versione uno punto due punto tre"),
+            ("il file nota.txt", "il file nota punto TXT"),
+        ],
+    );
+}
+
+#[test]
+fn indirizzi_stradali() {
+    check(
+        "it",
+        &[
+            ("V.le Europa 5", "viale Europa cinque"),
+            ("P.zza della Repubblica", "piazza della Repubblica"),
+            ("P.le Roma", "piazzale Roma"),
+            ("C.so Vittorio Emanuele", "corso Vittorio Emanuele"),
+            ("S. Pietro", "San Pietro"),
+        ],
+    );
+    unchanged("it", &["V.le", "P.zza e", "C.so alto"]);
 }

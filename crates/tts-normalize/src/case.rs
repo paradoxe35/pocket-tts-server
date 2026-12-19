@@ -39,10 +39,10 @@
 //!   is "IBM Research".
 //! - A short word alone that is not a common word ("ONU", "NATO", "OECD"), a word without a vowel
 //!   ("SNCF", "HTML") or that starts like no word ("FBI", "DNA"), with a digit ("MP3", "COVID-19")
-//!   or with lowercase letters ("PDFs", "iPhone"), a single letter, and a URL or an email address
-//!   stay as written: they are acronyms, codes or initials. The voices read acronyms of four
-//!   letters better in capitals, and words of five letters better in lowercase. In a sentence in
-//!   capitals, a single letter is lowercased ("IL Y A") unless it is an initial ("J. R. R.
+//!   or with lowercase letters ("PDFs", "iPhone"), a single letter, and a URL, a domain or an email
+//!   address stay as written: they are acronyms, codes or initials. The voices read acronyms of
+//!   four letters better in capitals, and words of five letters better in lowercase. In a sentence
+//!   in capitals, a single letter is lowercased ("IL Y A") unless it is an initial ("J. R. R.
 //!   TOLKIEN").
 //!
 //! Words the language knows get their written form back: abbreviations ("MR. SMITH" is "Mr.
@@ -242,7 +242,8 @@ fn words(chars: &[char], data: &Data) -> Vec<Word> {
     words
 }
 
-/// Whether each character is part of a URL or an email address, kept as written.
+/// Whether each character is part of a URL, a domain ("EXAMPLE.COM") or an email address, kept
+/// as written.
 fn links(chars: &[char]) -> Vec<bool> {
     let mut links = vec![false; chars.len()];
     let mut first = 0;
@@ -255,7 +256,7 @@ fn links(chars: &[char]) -> Vec<bool> {
             && token[..3].iter().all(|c| matches!(c, 'w' | 'W'))
             && token[3] == '.';
         let scheme = token.windows(3).any(|w| w == [':', '/', '/']);
-        if www || scheme || token.contains(&'@') {
+        if www || scheme || token.contains(&'@') || crate::link::bare_domain(token) {
             links[first..end].fill(true);
         }
         first = end + 1;

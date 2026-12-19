@@ -339,6 +339,21 @@ static DATA: Data = Data {
         "vol", "salle", "porte", "siège", "quai", "voie", "terminal", "chambre",
     ],
     phone_words: &["tél", "téléphone", "portable", "mobile", "fax", "appelez"],
+    link_words: ["arobase", "point", "barre oblique", "tiret bas", "tiret"],
+    hashtag: "hashtag",
+    version: ["version", "point"],
+    streets_before: &[
+        ("av.", "avenue"),
+        ("Av.", "avenue"),
+        ("bd.", "boulevard"),
+        ("Bd.", "boulevard"),
+        ("bd", "boulevard"),
+        ("Bd", "boulevard"),
+        ("boul.", "boulevard"),
+        ("Boul.", "boulevard"),
+    ],
+    street_links: &["de", "des", "du", "d", "la", "le", "les"],
+    street_stops: &["J", "Jésus", "Pâques", "Noël"],
     ..BASIC
 };
 
