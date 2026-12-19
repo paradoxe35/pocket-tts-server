@@ -188,6 +188,10 @@ pub struct Config {
     pub append_terminal_punctuation: bool,
     #[serde(default = "default_true")]
     pub capitalize_first_letter: bool,
+    /// Lowercase the capitalized words inside a sentence that the tokenizer splits but knows whole
+    /// in lowercase ("dans ce Corps" -> "dans ce corps"), so their silent letters stay silent.
+    #[serde(default)]
+    pub lowercase_split_capitals: bool,
     /// Per-character rewrites applied before tokenization, `None` or "" deletes.
     #[serde(default)]
     pub replace_characters: BTreeMap<String, Option<String>>,
