@@ -702,8 +702,8 @@ fn months_with_years_quarters_and_decades() {
         "it",
         &[
             ("Nel 12/2024.", "Nel dicembre duemilaventiquattro."),
-            ("Q1 2024", "primo trimestre duemilaventiquattro"),
-            ("T2 2024", "secondo trimestre duemilaventiquattro"),
+            ("Q1 2024", "Primo trimestre duemilaventiquattro"),
+            ("T2 2024", "Secondo trimestre duemilaventiquattro"),
             ("Gli anni 60.", "Gli anni sessanta."),
             ("Aperto 9:00-17:00.", "Aperto nove a diciassette."),
         ],
@@ -715,4 +715,15 @@ fn months_with_years_quarters_and_decades() {
 fn ratios_of_three_numbers() {
     unchanged("it", &["concime 10:10:10"]);
     check("it", &[("un T3 2024", "un T3 duemilaventiquattro")]);
+}
+
+#[test]
+fn clock_times_before_a_preposition() {
+    check(
+        "it",
+        &[(
+            "Alle 13:30:45 in Roma.",
+            "Alle tredici, trenta minuti e quarantacinque secondi in Roma.",
+        )],
+    );
 }

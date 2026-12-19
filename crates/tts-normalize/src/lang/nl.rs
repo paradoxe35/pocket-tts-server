@@ -405,6 +405,7 @@ static DATA: Data = Data {
     duration_words: &[
         "in", "na", "duur", "duurde", "duurt", "tijd", "liep", "record",
     ],
+    durations_after: &["record"],
     indefinite_articles: &["een"],
     ..BASIC
 };

@@ -469,9 +469,11 @@ decimal point, before the end, punctuation, a unit or a percent sign (".5", ".5 
 and a French ",5" stay). A time with seconds ("1:30:45") is a clock time ("at 13:30:45" and "the 13:30:45 train" are
 "thirteen thirty and forty-five seconds", and in Spanish, Italian and Portuguese the hour, then the
 minutes and seconds as a duration: "a las trece, treinta minutos y cuarenta y cinco segundos"),
-and a duration, without its parts at zero, next to a word of duration or past 23 hours ("ran it in
-2:05:00" and "It took 2:00:00" are "two hours five minutes" and "two hours", "1:02:33 long", "en
-2:05:30", "lasted 25:10:00"); past 24 hours after a word of time it stays ("at 25:00:00"), and
+and a duration, without its parts at zero, after a word of duration, before a word such as "long",
+or past 23 hours ("ran it in 2:05:00" and "It took 2:00:00" are "two hours five minutes" and "two
+hours", "1:02:33 long", "en 2:05:30", "lasted 25:10:00"), but never after a word of time ("at
+13:30:45 in London", "um 13:30:45 nach Hamburg"); past 24 hours after a word of time it stays ("at
+25:00:00"), and
 next to a word of ratios it stays ("ratio 1:10:20", "10:10:10 fertilizer", "NPK 20:20:20"). A
 range of times ends at its second time ("9:00-17:00-18:00" stays). "am" and "pm" after an hour of 1
 to 12 are written "AM" and "PM", which the voices read letter by letter ("10:30pm" is "ten thirty
@@ -480,10 +482,11 @@ PM", "9am-5pm" is "nine AM to five PM"), and "a.m." and "p.m." stay as written (
 not after a first name ("Phil 6:30 pm"). In Spanish, "h" after an hour is "horas" ("de 9 a 17 h",
 "a las 17:00 h"). A month with its year needs the month in two digits and a year from 1000 to 2099
 ("12/2024", not "1/2024", which may be a fraction, nor "12/25"); a quarter needs a year ("Q3 2024",
-"T3 2024" in French, Spanish, Italian and Portuguese, not "Q3" or "un T3"), is read "the third
-quarter of" in English unless a determiner comes before it ("this Q3 2024"), and is a name after a
-capitalized word inside a sentence or an indefinite article ("the Audi Q3 2024", "un T3 2024 à
-louer"). An English decade of four digits runs from 1100 to 2090 ("1960s", not "1000s of people"),
+"T3 2024" in French, Spanish, Italian and Portuguese, not "Q3" or "un T3"), is capitalized at the
+start of a sentence ("Third quarter of twenty twenty-four"), takes "the" in English after a
+preposition ("in the third quarter", but "Apple's third quarter"), and is a name after a capitalized
+word other than a common word that starts the sentence, or after an indefinite article ("the Audi
+Q3 2024", "Tesla Q3 2024", "un T3 2024 à louer", but "In Q3 2024"). An English decade of four digits runs from 1100 to 2090 ("1960s", not "1000s of people"),
 and one of two digits needs an apostrophe, a word such as "the", "her" or "late" before it, or
 another decade ("the 90s", "'60s", "the mid-60s", "the 50s and 60s", "1960s-70s" is "nineteen
 sixties to seventies"; not "wait 30s" or "45s"); the German "60er", "1960ern" and "5er" are read

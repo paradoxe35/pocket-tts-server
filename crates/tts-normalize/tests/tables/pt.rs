@@ -762,7 +762,7 @@ fn months_with_years_quarters_and_decades() {
         "pt",
         &[
             ("Em 12/2024.", "Em dezembro de dois mil e vinte e quatro."),
-            ("T4 2024", "quarto trimestre de dois mil e vinte e quatro"),
+            ("T4 2024", "Quarto trimestre de dois mil e vinte e quatro"),
             ("Os anos 60.", "Os anos sessenta."),
             ("Aberto 9h-17h.", "Aberto nove horas a dezessete horas."),
         ],
@@ -774,4 +774,15 @@ fn months_with_years_quarters_and_decades() {
 fn ratios_of_three_numbers() {
     unchanged("pt", &["adubo 10:10:10"]);
     check("pt", &[("um T3 2024", "um T3 dois mil e vinte e quatro")]);
+}
+
+#[test]
+fn clock_times_before_a_preposition() {
+    check(
+        "pt",
+        &[(
+            "Às 13:30:45 em Lisboa.",
+            "Às treze, trinta minutos e quarenta e cinco segundos em Lisboa.",
+        )],
+    );
 }

@@ -473,6 +473,7 @@ static DATA: Data = Data {
     duration_words: &[
         "in", "nach", "dauer", "zeit", "lief", "dauerte", "dauert", "rekord", "für", "binnen",
     ],
+    durations_after: &["rekord"],
     indefinite_articles: &["ein", "eine", "einen", "einem", "einer", "eines"],
     ..BASIC
 };

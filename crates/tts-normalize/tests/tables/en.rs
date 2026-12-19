@@ -1721,7 +1721,7 @@ fn months_with_years_quarters_and_decades() {
                 "In Q3 2024 sales rose.",
                 "In the third quarter of twenty twenty-four sales rose.",
             ),
-            ("Q1 1999.", "the first quarter of nineteen ninety-nine."),
+            ("Q1 1999.", "First quarter of nineteen ninety-nine."),
             ("in the 1960s", "in the nineteen sixties"),
             ("the 1960's", "the nineteen sixties"),
             ("the 1900s", "the nineteen hundreds"),
@@ -1780,7 +1780,7 @@ fn quarters_names_clock_times_ratios_and_decades_in_context() {
         &[
             (
                 "Q3 2024 results.",
-                "the third quarter of twenty twenty-four results.",
+                "Third quarter of twenty twenty-four results.",
             ),
             (
                 "In the Q3 2024 report.",
@@ -1838,6 +1838,64 @@ fn quarters_names_clock_times_ratios_and_decades_in_context() {
             "mid-45s",
             "pre-60s",
             "mid-2024",
+        ],
+    );
+}
+
+#[test]
+fn clock_times_before_a_preposition_and_quarters_after_names() {
+    check(
+        "en",
+        &[
+            (
+                "At 13:30:45 in London the alarm rang.",
+                "At thirteen thirty and forty-five seconds in London the alarm rang.",
+            ),
+            (
+                "At 10:15:00 for the team meeting.",
+                "At ten fifteen for the team meeting.",
+            ),
+            (
+                "The meeting at 09:00:00 after breakfast.",
+                "The meeting at nine o'clock after breakfast.",
+            ),
+            (
+                "Kickoff 20:45:00 in Paris.",
+                "Kickoff twenty forty-five in Paris.",
+            ),
+            (
+                "Logged 2024-12-25 13:30:45 in the log.",
+                "Logged December twenty-fifth, twenty twenty-four thirteen thirty and forty-five seconds in the log.",
+            ),
+            (
+                "He finished in 2:05:30.",
+                "He finished in two hours five minutes thirty seconds.",
+            ),
+            (
+                "Apple's Q3 2024 results",
+                "Apple's third quarter of twenty twenty-four results",
+            ),
+            (
+                "Tesla's Q3 2024.",
+                "Tesla's third quarter of twenty twenty-four.",
+            ),
+            (
+                "Tesla Q3 2024 deliveries rose.",
+                "Tesla Q3 twenty twenty-four deliveries rose.",
+            ),
+            ("Audi Q3 2024 models.", "Audi Q3 twenty twenty-four models."),
+            (
+                "Sales rose. Q3 2024 was strong.",
+                "Sales rose. Third quarter of twenty twenty-four was strong.",
+            ),
+            (
+                "during Q3 2024",
+                "during the third quarter of twenty twenty-four",
+            ),
+            (
+                "The Q3 2024 report.",
+                "The third quarter of twenty twenty-four report.",
+            ),
         ],
     );
 }

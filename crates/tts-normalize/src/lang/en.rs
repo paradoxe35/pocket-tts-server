@@ -4,10 +4,10 @@ use crate::language::{BASIC, Data, Language, abbreviations, strip_zeros};
 
 pub(crate) struct English;
 
-/// The words before a quarter that leave out its "the" ("in the Q3 2024 report").
-const DETERMINERS: &[&str] = &[
-    "the", "a", "an", "this", "that", "each", "every", "its", "their", "our", "his", "her", "my",
-    "your", "last", "next",
+/// The prepositions after which a quarter takes "the" ("in the third quarter").
+const QUARTER_PREPOSITIONS: &[&str] = &[
+    "in", "during", "for", "by", "since", "until", "from", "of", "over", "through", "before",
+    "after",
 ];
 
 /// The books of the Bible, for "John 3:16".
@@ -446,8 +446,9 @@ static DATA: Data = Data {
     ],
     duration_words: &[
         "in", "took", "takes", "take", "ran", "run", "runs", "finished", "finish", "for", "after",
-        "lasted", "lasts", "time", "times", "long", "record",
+        "lasted", "lasts", "time", "times", "record",
     ],
+    durations_after: &["long", "record"],
     indefinite_articles: &["a", "an"],
     ..BASIC
 };
@@ -548,18 +549,18 @@ impl Language for English {
         })
     }
 
-    /// "the third quarter of twenty twenty-four", without "the" after a determiner ("this Q3
-    /// 2024").
+    /// "third quarter of twenty twenty-four", and "the third quarter" after a preposition ("in Q3
+    /// 2024"), not after a determiner or a name ("this Q3 2024", "Apple's Q3 2024").
     fn quarter(&self, number: u64, year: &str, previous: &str) -> Option<String> {
         let quarter = format!(
             "{} quarter of {}",
             self.ordinal(&number.to_string(), false)?,
             self.year(year)?
         );
-        if DETERMINERS.contains(&previous.to_lowercase().as_str()) {
-            Some(quarter)
-        } else {
+        if QUARTER_PREPOSITIONS.contains(&previous.to_lowercase().as_str()) {
             Some(format!("the {quarter}"))
+        } else {
+            Some(quarter)
         }
     }
 

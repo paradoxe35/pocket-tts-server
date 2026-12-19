@@ -1635,7 +1635,7 @@ fn months_with_years_quarters_and_decades() {
                 "Au T3 2024, les ventes.",
                 "Au troisième trimestre deux mille vingt-quatre, les ventes.",
             ),
-            ("T1 2024", "premier trimestre deux mille vingt-quatre"),
+            ("T1 2024", "Premier trimestre deux mille vingt-quatre"),
             ("Les années 60.", "Les années soixante."),
             (
                 "De 1965-66 il travailla.",
@@ -1674,4 +1674,21 @@ fn quarters_names_clock_times_and_ratios_in_context() {
         ],
     );
     unchanged("fr", &["engrais 10:10:10", "NPK 15:15:15"]);
+}
+
+#[test]
+fn clock_times_before_a_preposition() {
+    check(
+        "fr",
+        &[
+            (
+                "À 13:30:45 en France.",
+                "À treize heures trente et quarante-cinq secondes en France.",
+            ),
+            (
+                "à 13:30:45 après un retard",
+                "à treize heures trente et quarante-cinq secondes après un retard",
+            ),
+        ],
+    );
 }

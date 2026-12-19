@@ -226,9 +226,10 @@ pub(crate) struct Data {
     /// The words before a decade of two digits ("the 90s", "in her 30s"), lowercase; those of
     /// them joined to it by a hyphen are read before it ("mid-60s").
     pub(crate) decade_words: &'static [&'static str],
-    /// Words before or after a time with seconds that make it a duration ("ran it in 1:30:45",
-    /// "1:02:33 long"), lowercase.
+    /// Words before a time with seconds that make it a duration ("ran it in 1:30:45"), lowercase.
     pub(crate) duration_words: &'static [&'static str],
+    /// Words after a time with seconds that make it a duration ("1:02:33 long"), lowercase.
+    pub(crate) durations_after: &'static [&'static str],
     /// The indefinite articles, lowercase: a quarter after one is a name ("un T3 2024").
     pub(crate) indefinite_articles: &'static [&'static str],
 }
@@ -312,6 +313,7 @@ pub(crate) const BASIC: Data = Data {
     decade_suffixes: &[],
     decade_words: &[],
     duration_words: &[],
+    durations_after: &[],
     indefinite_articles: &[],
 };
 

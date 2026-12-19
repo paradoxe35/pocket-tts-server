@@ -991,7 +991,7 @@ fn months_with_years_quarters_and_decades() {
             ),
             (
                 "Q4 2023 war gut",
-                "viertes Quartal zweitausenddreiundzwanzig war gut",
+                "Viertes Quartal zweitausenddreiundzwanzig war gut",
             ),
             ("im 4. Quartal", "im vierten Quartal"),
             ("Die 60er Jahre.", "Die sechziger Jahre."),
@@ -1031,4 +1031,25 @@ fn quarters_names_clock_times_and_ratios_in_context() {
         ],
     );
     unchanged("de", &["Dünger 10:10:10", "NPK 20:20:20"]);
+}
+
+#[test]
+fn clock_times_before_a_preposition() {
+    check(
+        "de",
+        &[
+            (
+                "Der Zug fährt um 13:30:45 nach Hamburg.",
+                "Der Zug fährt um dreizehn Uhr dreißig und fünfundvierzig Sekunden nach Hamburg.",
+            ),
+            (
+                "Um 13:30:45 in Berlin.",
+                "Um dreizehn Uhr dreißig und fünfundvierzig Sekunden in Berlin.",
+            ),
+            (
+                "Q3 2024 war gut",
+                "Drittes Quartal zweitausendvierundzwanzig war gut",
+            ),
+        ],
+    );
 }

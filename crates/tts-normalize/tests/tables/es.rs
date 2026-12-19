@@ -767,8 +767,8 @@ fn months_with_years_quarters_and_decades() {
                 "El T3 2024.",
                 "El tercer trimestre de dos mil veinticuatro.",
             ),
-            ("T1 2024", "primer trimestre de dos mil veinticuatro"),
-            ("T2 2024", "segundo trimestre de dos mil veinticuatro"),
+            ("T1 2024", "Primer trimestre de dos mil veinticuatro"),
+            ("T2 2024", "Segundo trimestre de dos mil veinticuatro"),
             ("Los años 60.", "Los años sesenta."),
         ],
     );
@@ -779,4 +779,15 @@ fn months_with_years_quarters_and_decades() {
 fn ratios_of_three_numbers() {
     unchanged("es", &["fertilizante 10:10:10"]);
     check("es", &[("un T3 2024", "un T3 dos mil veinticuatro")]);
+}
+
+#[test]
+fn clock_times_before_a_preposition() {
+    check(
+        "es",
+        &[(
+            "A las 13:30:45 en Madrid.",
+            "A las trece, treinta minutos y cuarenta y cinco segundos en Madrid.",
+        )],
+    );
 }

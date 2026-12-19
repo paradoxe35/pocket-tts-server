@@ -395,6 +395,7 @@ static DATA: Data = Data {
     duration_words: &[
         "en", "tras", "durante", "duró", "dura", "tiempo", "récord", "corrió", "marca",
     ],
+    durations_after: &["récord"],
     indefinite_articles: &["un", "una", "uno"],
     ..BASIC
 };

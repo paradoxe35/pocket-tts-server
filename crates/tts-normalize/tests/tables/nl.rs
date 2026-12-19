@@ -679,7 +679,7 @@ fn months_with_years_quarters_and_decades() {
         "nl",
         &[
             ("In 12/2024.", "In december tweeduizend vierentwintig."),
-            ("Q2 2024", "tweede kwartaal van tweeduizend vierentwintig"),
+            ("Q2 2024", "Tweede kwartaal van tweeduizend vierentwintig"),
             ("K2 2024", "K2 tweeduizend vierentwintig"),
             ("De jaren 60.", "De jaren zestig."),
             ("Van 9-17 uur.", "Van negen tot zeventien uur."),
@@ -698,4 +698,15 @@ fn quarters_as_names() {
         ],
     );
     unchanged("nl", &["kunstmest 10:10:10"]);
+}
+
+#[test]
+fn clock_times_before_a_preposition() {
+    check(
+        "nl",
+        &[(
+            "Om 13:30:45 in Amsterdam.",
+            "Om dertien uur dertig en vijfenveertig seconden in Amsterdam.",
+        )],
+    );
 }

@@ -1569,8 +1569,9 @@ impl Scanner<'_> {
 
     /// "1:30:45", hours, minutes and seconds, with the colon after the minutes at `colon`: a time
     /// ("at 13:30:45", "um 13:30:45 Uhr", "The 13:30:45 train"), or a duration whose parts at zero
-    /// are not read next to a word of `Data::duration_words` or past 23 hours ("ran it in 2:05:00",
-    /// "1:02:33 long", "lasted 25:10:00"), but never past 24 after a word of time; next to a word
+    /// are not read after a word of `Data::duration_words`, before one of `Data::durations_after`,
+    /// or past 23 hours ("ran it in 2:05:00", "1:02:33 long", "lasted 25:10:00"), but never after a
+    /// word of time ("at 13:30:45 in London"), where it does not go past 24 hours; next to a word
     /// of `Data::ratio_words` it is a ratio of three numbers and stays ("ratio 1:10:20", "10:10:10
     /// fertilizer").
     fn seconds_time(&self, i: usize, hours: &str, minutes: &str, colon: usize) -> Option<Match> {
@@ -1592,13 +1593,14 @@ impl Scanner<'_> {
         }
         let hour_word = self.data.hour_word_after;
         let hour_word_after = !hour_word.is_empty() && self.next_word(end) == hour_word;
-        let duration = |word: &String| self.data.duration_words.contains(&word.as_str());
-        let lasts = duration(&previous) || duration(&next);
+        let time_word = self.lang.is_time_word(&previous);
+        let lasts = !time_word
+            && (self.data.duration_words.contains(&previous.as_str())
+                || self.data.durations_after.contains(&next.as_str()));
         let clock = hour_word_after || (h <= 23 && !lasts);
         if hour_word_after {
             end += 1 + hour_word.chars().count();
         }
-        let time_word = self.lang.is_time_word(&previous) && !lasts;
         if !self.is_end(end) || ((clock || time_word) && h > 24) {
             return None;
         }
@@ -1781,8 +1783,10 @@ impl Scanner<'_> {
         Match::new(end, format!("{word} {spoken}"))
     }
 
-    /// A quarter of a year: "Q3 2024", "T3 2024"; not after a capitalized word inside a sentence
-    /// ("the Audi Q3 2024") or an indefinite article ("un T3 2024"), where it is a name.
+    /// A quarter of a year: "Q3 2024", "T3 2024", capitalized at the start of a sentence; not after
+    /// a capitalized word other than a common word that starts the sentence ("the Audi Q3 2024",
+    /// "Tesla Q3 2024", but "In Q3 2024") or after an indefinite article ("un T3 2024"), where it
+    /// is a name.
     fn quarter_year(&self, i: usize) -> Option<Match> {
         let letter = self.data.quarters.iter().find(|q| self.starts_with(i, q))?;
         let digit = i + letter.chars().count();
@@ -1790,14 +1794,20 @@ impl Scanner<'_> {
         if !(1..=4).contains(&number) || !self.year_after(digit + 1) {
             return None;
         }
-        let previous = self.previous_word(i);
+        let first = self.sentence_start(i);
+        let previous = if first {
+            String::new()
+        } else {
+            self.previous_word(i)
+        };
         let mut start = i;
         while start > 0 && self.chars[start - 1].is_whitespace() {
             start -= 1;
         }
         let start = start.saturating_sub(previous.chars().count());
-        let name =
-            previous.chars().next().is_some_and(char::is_uppercase) && !self.sentence_start(start);
+        // "the Audi Q3 2024", "Tesla Q3 2024", but "In Q3 2024".
+        let name = previous.chars().next().is_some_and(char::is_uppercase)
+            && !(self.sentence_start(start) && self.common_word(&previous));
         if name
             || self
                 .data
@@ -1808,6 +1818,11 @@ impl Scanner<'_> {
         }
         let year = self.digits_at(digit + 2);
         let spoken = self.lang.quarter(number.into(), &year, &previous)?;
+        let spoken = if first {
+            self.lang.capitalize(&spoken)
+        } else {
+            spoken
+        };
         Match::new(digit + 6, spoken)
     }
 
