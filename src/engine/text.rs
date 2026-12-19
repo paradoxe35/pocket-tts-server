@@ -5,7 +5,7 @@
 //! regrouped into chunks that fit `max_tokens`.
 
 use anyhow::{Result, bail};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub trait TextTokenizer {
     fn encode(&self, text: &str) -> Result<Vec<u32>>;
@@ -30,6 +30,7 @@ pub struct TextOptions {
     pub append_terminal_punctuation: bool,
     pub capitalize_first_letter: bool,
     pub lowercase_split_capitals: bool,
+    pub keep_capitals: BTreeSet<String>,
     pub replace_characters: BTreeMap<char, String>,
 }
 
@@ -51,6 +52,7 @@ impl TextOptions {
             append_terminal_punctuation: config.append_terminal_punctuation,
             capitalize_first_letter: config.capitalize_first_letter,
             lowercase_split_capitals: config.lowercase_split_capitals,
+            keep_capitals: config.keep_capitals.iter().cloned().collect(),
             replace_characters,
         }
     }
@@ -192,12 +194,54 @@ fn word_pieces(
         .collect())
 }
 
-/// Lowercase the capitalized words inside a sentence that the tokenizer splits but knows as one
-/// token in lowercase: "dans ce Corps" -> "dans ce corps", where "Corps" would be read with its
-/// "s". The tokenizer is the dictionary, so names ("Christ", "Jésus") and capitalized words it
-/// knows whole ("Dieu") are kept.
-/// Words joined to a neighbour ("Saint-Esprit", "l'Agneau") are kept too.
-fn lowercase_split_capitals(text: &str, tokenizer: &dyn TextTokenizer) -> Result<String> {
+/// `pieces` without a leading bare space marker ("esprit" -> ['▁', 'esprit'] -> ['esprit']).
+fn without_bare_space(tokenizer: &dyn TextTokenizer, pieces: &[u32]) -> Result<Vec<u32>> {
+    if pieces.len() > 1 && tokenizer.decode(&pieces[..1])?.trim().is_empty() {
+        return Ok(pieces[1..].to_vec());
+    }
+    Ok(pieces.to_vec())
+}
+
+/// Whether the tokenizer reads `word` better in lowercase: it knows the lowercase word as one
+/// token and splits the capitalized one ("Corps" -> ['▁Cor', 'p', 's'], "corps" -> ['▁corps']),
+/// or it spells the capital as a lone letter and splits the lowercase word in fewer pieces
+/// ("Naissance" -> ['▁N', 'ai', 'ssance'], "naissance" -> ['▁', 'naiss', 'ance']). A capital
+/// spelled in bytes counts as one piece ("Ève" -> ['▁', '<0xC3>', '<0x88>', 've']).
+fn reads_better_in_lowercase(
+    tokenizer: &dyn TextTokenizer,
+    word: &str,
+    special_tokens: &HashSet<u32>,
+) -> Result<bool> {
+    let capitalized = word_pieces(tokenizer, word, special_tokens)?;
+    let lowercase = word_pieces(tokenizer, &word.to_lowercase(), special_tokens)?;
+    if lowercase.len() == 1 && capitalized.len() > 1 {
+        return Ok(true);
+    }
+    let capitalized = without_bare_space(tokenizer, &capitalized)?;
+    let lowercase = without_bare_space(tokenizer, &lowercase)?;
+    // A partial UTF-8 sequence may fail to decode: the capital is not complete yet.
+    let Some((first_pieces, first)) = (1..=capitalized.len()).find_map(|end| {
+        let first = tokenizer.decode(&capitalized[..end]).ok()?;
+        let first = first.trim();
+        (!first.is_empty() && !first.contains('\u{fffd}')).then(|| (end, first.to_string()))
+    }) else {
+        return Ok(false);
+    };
+    let mut letters = first.chars();
+    let lone_letter = letters.next().is_some_and(char::is_alphabetic) && letters.next().is_none();
+    Ok(lone_letter && lowercase.len() + first_pieces - 1 < capitalized.len())
+}
+
+/// Lowercase the capitalized words inside a sentence that the tokenizer reads better in lowercase
+/// (see `reads_better_in_lowercase`): "dans ce Corps" -> "dans ce corps", where "Corps" would be
+/// read with its "s". The tokenizer is the dictionary, so names it knows ("Christ", "Jésus") and
+/// capitalized words it knows whole ("Dieu") are kept, and so are the words of `keep`, names whose
+/// lowercase is another word ("Lot"), and words joined to a neighbour ("Saint-Esprit", "l'Agneau").
+fn lowercase_split_capitals(
+    text: &str,
+    tokenizer: &dyn TextTokenizer,
+    keep: &BTreeSet<String>,
+) -> Result<String> {
     let chars: Vec<char> = text.chars().collect();
     let special_tokens: HashSet<u32> = tokenizer.encode("")?.into_iter().collect();
     let mut decisions: HashMap<String, bool> = HashMap::new();
@@ -230,8 +274,10 @@ fn lowercase_split_capitals(text: &str, tokenizer: &dyn TextTokenizer) -> Result
                 || CLOSERS.contains(c) && !matches!(c, '\'' | '\u{2019}')
                 || matches!(c, ',' | ';' | ':'))
         });
-        let candidate =
-            capitalized && !joined && before.is_some_and(|before| !starts_sentence(&chars, before));
+        let candidate = capitalized
+            && !joined
+            && !keep.contains(&word)
+            && before.is_some_and(|before| !starts_sentence(&chars, before));
         if !candidate {
             out.push_str(&word);
             continue;
@@ -240,8 +286,7 @@ fn lowercase_split_capitals(text: &str, tokenizer: &dyn TextTokenizer) -> Result
         let split = match decisions.get(&word) {
             Some(&split) => split,
             None => {
-                let split = word_pieces(tokenizer, &lower, &special_tokens)?.len() == 1
-                    && word_pieces(tokenizer, &word, &special_tokens)?.len() > 1;
+                let split = reads_better_in_lowercase(tokenizer, &word, &special_tokens)?;
                 decisions.insert(word.clone(), split);
                 split
             }
@@ -387,7 +432,7 @@ pub fn split_into_best_sentences(
 ) -> Result<Vec<String>> {
     let lowercased;
     let text_to_generate = if options.lowercase_split_capitals {
-        lowercased = lowercase_split_capitals(text_to_generate, tokenizer)?;
+        lowercased = lowercase_split_capitals(text_to_generate, tokenizer, &options.keep_capitals)?;
         &lowercased
     } else {
         text_to_generate
@@ -499,46 +544,79 @@ mod tests {
             append_terminal_punctuation: true,
             capitalize_first_letter: true,
             lowercase_split_capitals: false,
+            keep_capitals: BTreeSet::new(),
             replace_characters: BTreeMap::new(),
         }
     }
 
-    /// `CharTokenizer` with a vocabulary: a known word alone is one token, or the bare space
-    /// marker and one token when it is listed with a leading '▁'.
-    struct VocabTokenizer(&'static [&'static str]);
+    /// `CharTokenizer` with a vocabulary: a listed word alone is encoded as its pieces, where '▁'
+    /// is the space marker and "<0xC3>" a byte.
+    struct VocabTokenizer(&'static [(&'static str, &'static [&'static str])]);
+
+    const PIECES: u32 = 0x20_0000;
 
     impl TextTokenizer for VocabTokenizer {
         fn encode(&self, text: &str) -> Result<Vec<u32>> {
             if text.is_empty() {
                 return Ok(Vec::new());
             }
-            if self.0.contains(&text) {
-                return Ok(vec![1]);
+            match self.0.iter().position(|(word, _)| *word == text) {
+                Some(entry) => Ok((0..self.0[entry].1.len() as u32)
+                    .map(|piece| PIECES + entry as u32 * 16 + piece)
+                    .collect()),
+                None => CharTokenizer.encode(text),
             }
-            if self.0.contains(&format!("\u{2581}{text}").as_str()) {
-                return Ok(vec![0, 1]);
-            }
-            CharTokenizer.encode(text)
         }
 
         fn decode(&self, tokens: &[u32]) -> Result<String> {
-            CharTokenizer.decode(tokens)
+            let mut bytes = Vec::new();
+            for &token in tokens {
+                if token < PIECES {
+                    bytes.extend(CharTokenizer.decode(&[token])?.bytes());
+                    continue;
+                }
+                let index = (token - PIECES) as usize;
+                let piece = self.0[index / 16].1[index % 16];
+                match piece
+                    .strip_prefix("<0x")
+                    .and_then(|hex| hex.strip_suffix('>'))
+                {
+                    Some(hex) => bytes.push(u8::from_str_radix(hex, 16)?),
+                    None => bytes.extend(piece.replace('\u{2581}', " ").bytes()),
+                }
+            }
+            Ok(String::from_utf8_lossy(&bytes).into_owned())
         }
     }
 
     const VOCAB: VocabTokenizer = VocabTokenizer(&[
-        "corps",
-        "sang",
-        "Pierre",
-        "pierre",
-        "épée",
-        "\u{2581}esprit",
-        "\u{2581}Christ",
-        "\u{2581}lot",
+        ("corps", &["\u{2581}corps"]),
+        ("sang", &["\u{2581}sang"]),
+        ("épée", &["\u{2581}épée"]),
+        ("Pierre", &["\u{2581}Pierre"]),
+        ("pierre", &["\u{2581}pierre"]),
+        ("esprit", &["\u{2581}", "esprit"]),
+        ("Christ", &["\u{2581}", "Christ"]),
+        ("christ", &["\u{2581}ch", "ris", "t"]),
+        ("Lot", &["\u{2581}L", "ot"]),
+        ("lot", &["\u{2581}", "lot"]),
+        ("Naissance", &["\u{2581}N", "ai", "ssance"]),
+        ("naissance", &["\u{2581}", "naiss", "ance"]),
+        ("Marc", &["\u{2581}Ma", "r", "c"]),
+        ("marc", &["\u{2581}mar", "c"]),
+        ("Job", &["\u{2581}J", "ob"]),
+        ("job", &["\u{2581}j", "ob"]),
+        ("Ève", &["\u{2581}", "<0xC3>", "<0x88>", "ve"]),
+        ("ève", &["\u{2581}", "ève"]),
+        ("Œuvrant", &["\u{2581}", "<0xC5>", "<0x92>", "uvrant"]),
+        ("œuvrant", &["\u{2581}œuvr", "ant"]),
     ]);
 
     /// `VOCAB` with a start and an end token around every encoding.
     struct SpecialTokenizer;
+
+    const START: u32 = u32::MAX - 1;
+    const END: u32 = u32::MAX;
 
     impl TextTokenizer for SpecialTokenizer {
         fn encode(&self, text: &str) -> Result<Vec<u32>> {
@@ -547,18 +625,23 @@ mod tests {
             } else {
                 VOCAB.encode(text)?
             };
-            Ok([vec![0xE000], tokens, vec![0xE001]].concat())
+            Ok([vec![START], tokens, vec![END]].concat())
         }
 
         fn decode(&self, tokens: &[u32]) -> Result<String> {
-            let tokens: Vec<u32> = tokens.iter().copied().filter(|&t| t < 0xE000).collect();
+            let tokens: Vec<u32> = tokens
+                .iter()
+                .copied()
+                .filter(|&t| t != START && t != END)
+                .collect();
             VOCAB.decode(&tokens)
         }
     }
 
     #[test]
     fn split_capitals_are_lowercased_inside_sentences() {
-        let lower = |text| lowercase_split_capitals(text, &VOCAB).unwrap();
+        let keep = BTreeSet::from(["Lot".to_string()]);
+        let lower = |text| lowercase_split_capitals(text, &VOCAB, &keep).unwrap();
         assert_eq!(
             lower("Et quand vous êtes dans ce Corps."),
             "Et quand vous êtes dans ce corps."
@@ -571,7 +654,20 @@ mod tests {
         assert_eq!(lower("une Épée et l'Esprit"), "une épée et l'Esprit");
         assert_eq!(
             lower("par le Saint Esprit et Christ avec Lot"),
-            "par le Saint Esprit et Christ avec Lot"
+            "par le Saint esprit et Christ avec Lot"
+        );
+        assert_eq!(
+            lower("la Naissance du Jourdain"),
+            "la naissance du Jourdain"
+        );
+        assert_eq!(lower("Naissance du Fils"), "Naissance du Fils");
+        assert_eq!(
+            lower("avec Ève, Marc, Job et Œuvrant"),
+            "avec ève, Marc, Job et Œuvrant"
+        );
+        assert_eq!(
+            lowercase_split_capitals("avec Lot", &VOCAB, &BTreeSet::new()).unwrap(),
+            "avec lot"
         );
         assert_eq!(lower("Corps du Christ."), "Corps du Christ.");
         assert_eq!(
@@ -617,8 +713,13 @@ mod tests {
     #[test]
     fn split_capitals_ignore_special_tokens() {
         assert_eq!(
-            lowercase_split_capitals("dans ce Corps et cet Esprit", &SpecialTokenizer).unwrap(),
-            "dans ce corps et cet Esprit"
+            lowercase_split_capitals(
+                "dans ce Corps et cet Esprit",
+                &SpecialTokenizer,
+                &BTreeSet::new()
+            )
+            .unwrap(),
+            "dans ce corps et cet esprit"
         );
     }
 
