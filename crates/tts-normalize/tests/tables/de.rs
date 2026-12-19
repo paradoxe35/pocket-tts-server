@@ -1116,3 +1116,49 @@ fn postal_codes_identifiers_codes_and_phones() {
     unchanged("de", &["MP3 und COVID-19", "2010-11", "Gleis B"]);
     keeps_sentences("de", &["Telefon: 030 1234567. Danke."]);
 }
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "de",
+        &[
+            (
+                "Kundennummer 123456 bitte angeben.",
+                "Kundennummer eins zwei drei vier fünf sechs bitte angeben.",
+            ),
+            (
+                "Konto 12345678 ist leer.",
+                "Konto eins zwei drei vier fünf sechs sieben acht ist leer.",
+            ),
+            (
+                "(2024) 12 345 Menschen.",
+                "(zweitausendvierundzwanzig) zwölftausenddreihundertfünfundvierzig Menschen.",
+            ),
+            (
+                "Tel. (030) 1234567",
+                "Telefon null drei null, eins zwei drei vier fünf sechs sieben",
+            ),
+            (
+                "Im Jahr 2024, 12345 Menschen, die kamen.",
+                "Im Jahr zweitausendvierundzwanzig, zwölftausenddreihundertfünfundvierzig Menschen, die kamen.",
+            ),
+            (
+                "Damals, 12345 Besucher, also viele.",
+                "Damals, zwölftausenddreihundertfünfundvierzig Besucher, also viele.",
+            ),
+            (
+                "10117 Berlin, Deutschland",
+                "zehntausendeinhundertsiebzehn Berlin, Deutschland",
+            ),
+        ],
+    );
+    unchanged(
+        "de",
+        &[
+            "Er verlor 250-1450 Euro.",
+            "Von 250-1450 Metern.",
+            "Zwischen 450-1750 Menschen.",
+            "030/1234567",
+        ],
+    );
+}

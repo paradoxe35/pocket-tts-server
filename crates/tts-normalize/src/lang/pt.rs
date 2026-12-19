@@ -371,14 +371,14 @@ static DATA: Data = Data {
     id_words: &[
         "n",
         "número",
-        "pedido",
-        "conta",
-        "fatura",
         "referência",
         "ref",
         "id",
         "isbn",
-        "processo",
+        "Pedido",
+        "Conta",
+        "Fatura",
+        "Processo",
     ],
     code_words: &[
         "voo",

@@ -804,8 +804,8 @@ fn postal_codes_identifiers_codes_and_phones() {
                 "código postal cero ocho cero cero uno",
             ),
             (
-                "pedido 12345678",
-                "pedido uno dos tres cuatro cinco seis siete ocho",
+                "Pedido 12345678",
+                "Pedido uno dos tres cuatro cinco seis siete ocho",
             ),
             ("n.º 00123", "número cero cero uno dos tres"),
             (
@@ -835,4 +835,25 @@ fn postal_codes_identifiers_codes_and_phones() {
     );
     unchanged("es", &["MP3 y COVID-19", "2010-11"]);
     keeps_sentences("es", &["Teléfono 612 345 678. Gracias."]);
+}
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "es",
+        &[
+            (
+                "La ciudad cuenta 12345 habitantes.",
+                "La ciudad cuenta doce mil trescientos cuarenta y cinco habitantes.",
+            ),
+            (
+                "pedido n.º 12345678",
+                "pedido número uno dos tres cuatro cinco seis siete ocho",
+            ),
+            (
+                "912 345 678",
+                "novecientos doce millones trescientos cuarenta y cinco mil seiscientos setenta y ocho",
+            ),
+        ],
+    );
 }

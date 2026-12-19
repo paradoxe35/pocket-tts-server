@@ -1705,8 +1705,8 @@ fn postal_codes_identifiers_codes_and_phones() {
             ),
             ("75001 Paris", "soixante-quinze zéro zéro un Paris"),
             (
-                "Paris, 75015 Paris",
-                "Paris, soixante-quinze zéro un cinq Paris",
+                "12 rue de la Paix, 75002 Paris",
+                "douze rue de la Paix, soixante-quinze zéro zéro deux Paris",
             ),
             (
                 "01000 Bourg-en-Bresse",
@@ -1727,8 +1727,8 @@ fn postal_codes_identifiers_codes_and_phones() {
                 "commande numéro un deux trois quatre cinq six sept huit",
             ),
             (
-                "compte 12345678",
-                "compte un deux trois quatre cinq six sept huit",
+                "Compte 12345678",
+                "Compte un deux trois quatre cinq six sept huit",
             ),
             (
                 "réf. 2024-00123",
@@ -1782,4 +1782,38 @@ fn postal_codes_identifiers_codes_and_phones() {
         "fr",
         &["Téléphone : 06 12 34 56 78. Merci.", "75001 Paris. Merci."],
     );
+}
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "fr",
+        &[
+            (
+                "Facture 123456 payée.",
+                "Facture un deux trois quatre cinq six payée.",
+            ),
+            (
+                "N° 123456 du dossier.",
+                "numéro un deux trois quatre cinq six du dossier.",
+            ),
+            (
+                "La commune compte 12345 habitants.",
+                "La commune compte douze mille trois cent quarante-cinq habitants.",
+            ),
+            (
+                "Population (2021) 12 345 habitants.",
+                "Population (deux mille vingt et un) douze mille trois cent quarante-cinq habitants.",
+            ),
+            (
+                "En 2024, 12345 Français, surtout jeunes.",
+                "En deux mille vingt-quatre, douze mille trois cent quarante-cinq Français, surtout jeunes.",
+            ),
+            (
+                "Paris, 75015 Paris",
+                "Paris, soixante-quinze mille quinze Paris",
+            ),
+        ],
+    );
+    unchanged("fr", &["De 250-1450 euros."]);
 }

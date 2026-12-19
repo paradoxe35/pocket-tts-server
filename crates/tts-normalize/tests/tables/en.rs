@@ -2076,3 +2076,55 @@ fn postal_codes_identifiers_codes_and_phones() {
         ],
     );
 }
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "en",
+        &[
+            (
+                "Order 12345 shipped.",
+                "Order one two three four five shipped.",
+            ),
+            (
+                "Account 12345678 has $5.",
+                "Account one two three four five six seven eight has five dollars.",
+            ),
+            (
+                "Policy 12345 covers it.",
+                "Policy one two three four five covers it.",
+            ),
+            (
+                "Ticket 123456 is valid.",
+                "Ticket one two three four five six is valid.",
+            ),
+            (
+                "Please order 12345 units.",
+                "Please order twelve thousand three hundred forty-five units.",
+            ),
+            ("Dial 555-1234.", "Dial five five five, one two three four."),
+            (
+                "In (2024) 10 000 people came.",
+                "In (twenty twenty-four) ten zero zero zero people came.",
+            ),
+            (
+                "IBAN FR76 3000 6000 0112 3456 7890 189 EUR.",
+                "Iban FR seven six, three zero zero zero, six zero zero zero, zero one one two, three four five six, seven eight nine zero, one eight nine EUR.",
+            ),
+            (
+                "Call (812) 282 1234.",
+                "Call eight one two, two eight two, one two three four.",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "It has 250-1450 calories.",
+            "From 800-1066 AD.",
+            "Between 450-1750 people came.",
+            "Pages 345-1234.",
+            "Years 865-1066.",
+        ],
+    );
+}

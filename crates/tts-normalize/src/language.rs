@@ -242,7 +242,10 @@ pub(crate) struct Data {
     /// The abbreviations of the regions written after a comma and before a postal code
     /// ("Jeffersonville, IN 47130"), in capitals.
     pub(crate) regions: &'static [&'static str],
-    /// Words before an identifier read digit by digit ("ID 12345", "order 2024-00123"), lowercase.
+    /// Words before an identifier read digit by digit ("ID 12345", "ref. 2024-00123"), lowercase;
+    /// one that is also a verb before a count is written with its capital and is one only with it
+    /// ("Order 12345 shipped", not "order 12345 units"; "Compte 12345678", not "La commune compte
+    /// 12345 habitants").
     pub(crate) id_words: &'static [&'static str],
     /// Words before a code of capitals and digits ("flight UA123", "Gate B12", "Room 4B"),
     /// lowercase.

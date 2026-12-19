@@ -751,3 +751,8 @@ fn postal_codes_identifiers_codes_and_phones() {
     unchanged("nl", &["MP3 en COVID-19", "2010-11"]);
     keeps_sentences("nl", &["Telefoon 06-12345678. Dank je."]);
 }
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check("nl", &[("1012 AB", "duizend twaalf AB")]);
+}

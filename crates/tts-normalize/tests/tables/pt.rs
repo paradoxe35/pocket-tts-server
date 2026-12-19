@@ -829,3 +829,24 @@ fn postal_codes_identifiers_codes_and_phones() {
     unchanged("pt", &["MP3 e COVID-19", "2010-11"]);
     keeps_sentences("pt", &["Telefone 912 345 678. Obrigado."]);
 }
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "pt",
+        &[
+            (
+                "A cidade conta 12345 habitantes.",
+                "A cidade conta doze mil trezentos e quarenta e cinco habitantes.",
+            ),
+            (
+                "Em (2024) 12 345 pessoas.",
+                "Em (dois mil e vinte e quatro) doze mil trezentos e quarenta e cinco pessoas.",
+            ),
+            (
+                "Pedido 123456 enviado.",
+                "Pedido um dois três quatro cinco seis enviado.",
+            ),
+        ],
+    );
+}

@@ -741,8 +741,8 @@ fn postal_codes_identifiers_codes_and_phones() {
                 "ordine numero uno due tre quattro cinque",
             ),
             (
-                "conto 12345678",
-                "conto uno due tre quattro cinque sei sette otto",
+                "Conto 12345678",
+                "Conto uno due tre quattro cinque sei sette otto",
             ),
             ("volo AZ 610", "volo AZ sei uno zero"),
             ("binario 9B", "binario nove B"),
@@ -758,4 +758,21 @@ fn postal_codes_identifiers_codes_and_phones() {
     );
     unchanged("it", &["MP3 e COVID-19", "2010-11"]);
     keeps_sentences("it", &["Telefono 333 123 4567. Grazie."]);
+}
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "it",
+        &[
+            (
+                "conto n. 12345678",
+                "conto numero uno due tre quattro cinque sei sette otto",
+            ),
+            (
+                "Il negozio conto 12345 pezzi.",
+                "Il negozio conto dodicimilatrecentoquarantacinque pezzi.",
+            ),
+        ],
+    );
 }

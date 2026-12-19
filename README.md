@@ -389,7 +389,7 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 
 | Language | Support | What is read |
 |---|---|---|
-| English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), decades ("1960s", "the '60s"), ranges of years ("1965-66"), dates ("2024/12/25"), months with a year ("12/2024"), quarters ("Q3 2024"), abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, with seconds ("1:30:45") and the half of the day ("10:30pm", "9am-5pm", "noon-2 p.m."), amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers ("555-1234", "(812) 282-1234", "1-800-555-0199 ext. 12"), postal codes ("ZIP 47130", "Jeffersonville, IN 47130"), identifiers digit by digit ("ID 12345", "order No. 12345678", ISBNs, payment cards, IBANs), codes after a word such as "flight" or "gate" ("flight UA123", "Gate B12", "Room 4B"), fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "×2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
+| English (`en`) | full | numbers, decimals (".5" is "point five"), percentages, ordinals ("1st"), years ("nineteen sixty-five"), decades ("1960s", "the '60s"), ranges of years ("1965-66"), dates ("2024/12/25"), months with a year ("12/2024"), quarters ("Q3 2024"), abbreviated months and weekdays next to a date ("Mon, Dec. 25"), times, with seconds ("1:30:45") and the half of the day ("10:30pm", "9am-5pm", "noon-2 p.m."), amounts in €, $, £ and CFA francs, with a scale or a code ("$1.2M", "€2.5k", "$5-10", "USD 100", "1,99 €"), units (metric, "ft", "in", "lb", "mph", "GB", "GHz", …), durations ("1h 20min", "1 h 20 min"), degrees, ranges, phone numbers ("call 555-1234", "(812) 282-1234", "1-800-555-0199 ext. 12"), postal codes ("ZIP 47130", "Jeffersonville, IN 47130"), identifiers digit by digit ("ID 12345", "order No. 12345678", ISBNs, payment cards, IBANs), codes after a word such as "flight" or "gate" ("flight UA123", "Gate B12", "Room 4B"), fractions and mixed numbers ("2 1/2" is "two and a half"), symbols (§, &, #, ~, ±, and +, -, =, ×, <, >, ≤, ≥, ≠ between numbers), multipliers ("5x", "×2"), "24/7" and "50/50", scores and ratios ("won 3-1", "aspect ratio 16:9", "2:1 odds"), Roman numerals ("Henry VIII", "19th century"), Bible references ("John 3:16"), abbreviations |
 | French (`fr`) | full | the same, with "12h30", "midi-14h", "T3 2024", agreement with feminine nouns ("vingt et une personnes"), ordinals ("1er", "XIXe"), phone numbers by pairs ("Tél. : 0612345678"), postal codes by département ("75001 Paris" is "soixante-quinze zéro zéro un Paris"), "Jean 3.16" references, "1,2 M€", "3 Md$" and "2,5 k€", "3 ans 1/2" ("trois ans et demi"); the traditional spelling ("vingt et un") |
 | German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse", "im dritten Quartal"), "12.30 Uhr", "die 60er Jahre", "1960er-Jahre", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "10115 Berlin" and "030 1234567" digit by digit, "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1") |
 | Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "17 h" and "9h30" ("diecisiete horas"), "T3 2024", "1.º", regnal ordinals ("Felipe II") |
@@ -495,25 +495,29 @@ cannot be a month ("1965-66", "2024-25", "1999-00"; "2010-11" may be November 20
 last as its two digits in English ("nineteen sixty-five to sixty-six") and as the whole year in the
 other languages. A postal code is read only after a word such as "ZIP", "code postal", "PLZ", "CAP"
 or "CEP", after a US state and a comma ("Jeffersonville, IN 47130", the state in capitals, which
-the voices read letter by letter), or, in the other languages, at the start of a line or after a
-comma before a city that ends the line or comes before a comma ("75001 Paris", "Hauptstr. 5, 10115
-Berlin", "1012 AB Amsterdam"; not "Es kamen, 12345 Menschen." nor a round thousand, "20000
-Ajaccio"): digit by digit with its letters as written, and in French the département as a number
+the voices read letter by letter), or, in the other languages, at the start of a line or after the
+comma after a street with its number, before a city that ends the line ("75001 Paris", "Hauptstr.
+5, 10115 Berlin", "12 rue de la Paix, 75002 Paris", "1012 AB Amsterdam"; not "Im Jahr 2024, 12345
+Menschen, die kamen", "10117 Berlin, Deutschland", nor a round thousand, "20000 Ajaccio"): digit by digit with its letters as written, and in French the département as a number
 and then the digits ("soixante-quinze zéro zéro un"); a number alone stays one ("47130 people"). An
 identifier is read digit by digit, a pause between its groups, after a word such as "ID", "No.",
-"order", "account", "n°", "compte", "Konto" or "pedido" when it has five digits or more ("ID
-12345", "Ref: 2024-00123"; "ID 1234" and "order 66" stay numbers), and without one as an ISBN with
+"account", "n°", "Konto", "#", or, written with its capital, a word that is also a verb before a
+count ("Order", "Compte", "Pedido"), when it has five digits or more ("ID 12345", "Ref: 2024-00123",
+"Order 12345 shipped"; "ID 1234", "order 12345 units" and "la commune compte 12345 habitants"
+stay numbers), and without one as an ISBN with
 its hyphens ("978-3-16-148410-0"), a payment card in groups ("4111 1111 1111 1111", but not four
-years) or an IBAN by groups of four ("FR76 3000 …" is "FR seven six, three zero zero zero, …"). A
+years) or an IBAN by groups of four ("FR76 3000 …" is "FR seven six, three zero zero zero, …", and
+a word in capitals after it stays one: "… 189 EUR"). A
 code of capitals and digits is read only after a word such as "flight", "gate", "room", "seat",
 "vol", "Gleis" or "vuelo" ("flight UA123" is "flight UA one two three", "Gate B12" is "Gate B
 twelve"), its number digit by digit past two digits, so "MP3", "COVID-19", "G7" and "A4" stay as
 written, and so does a number alone ("Room 101", "flight 2490"). A phone number has three groups
 or more ("555-123-4567", "06 12 34 56 78", "06.12.34.56.78"), two after a leading zero ("030
-1234567", "06-12345678"), its area code in brackets ("(812) 282-1234"), a leading "1"
-("1-800-555-0199"), or the shape of a local one ("555-1234", but "200-1000" may be a range), and
-any shape after a plus sign or a word such as "phone", "Tel." or "teléfono" ("Tel. 612 345 678",
-which alone is a number written with spaces); its extension is read in English ("ext. 12" and
+1234567", "06-12345678"), its area code in brackets before two groups or a number after a zero
+("(812) 282-1234", "(030) 1234567"; not a year, "(2024) 12 345 people"), or a leading "1"
+("1-800-555-0199"), and any shape after a plus sign or a word such as "call", "phone", "Tel." or
+"teléfono" ("call 555-1234", "Tel. 612 345 678"; alone, "250-1450 calories" is a range and "612
+345 678" a number written with spaces); its extension is read in English ("ext. 12" and
 "x12" are "extension twelve"), and "Tel." and "Tél." are read as the word.
 The units are each language's ("Go" in French, "GB" in every language). After
 a decimal the unit is plural, but singular below two in French, as the Académie française and the
