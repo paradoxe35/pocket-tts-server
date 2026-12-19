@@ -822,10 +822,14 @@ fn indirizzi_stradali() {
         &[
             ("V.le Europa 5", "viale Europa cinque"),
             ("P.zza della Repubblica", "piazza della Repubblica"),
+            ("P.za Garibaldi", "piazza Garibaldi"),
             ("P.le Roma", "piazzale Roma"),
             ("C.so Vittorio Emanuele", "corso Vittorio Emanuele"),
             ("S. Pietro", "San Pietro"),
         ],
     );
-    unchanged("it", &["V.le", "P.zza e", "C.so alto"]);
+    unchanged(
+        "it",
+        &["V.le", "P.zza e", "C.so alto", "P.za", "p.za", "S.ch"],
+    );
 }

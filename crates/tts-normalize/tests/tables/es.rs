@@ -806,6 +806,11 @@ fn postal_codes_identifiers_codes_and_phones() {
                 "Pedido uno dos tres cuatro cinco seis siete ocho",
             ),
             ("n.º 00123", "número cero cero uno dos tres"),
+            ("n.º 12345", "número doce mil trescientos cuarenta y cinco"),
+            (
+                "Pedido n.º 12345",
+                "Pedido número uno dos tres cuatro cinco",
+            ),
             (
                 "ISBN 978-84-376-0494-7",
                 "ISBN nueve siete ocho, ocho cuatro, tres siete seis, cero cuatro nueve cuatro, siete",

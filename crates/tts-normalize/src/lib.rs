@@ -97,7 +97,7 @@ impl SupportLevel {
     }
 }
 
-const OPENERS: [char; 9] = ['(', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
+const OPENERS: [char; 10] = ['(', '[', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
 const HYPHENS: [char; 2] = ['-', '–'];
 /// The characters after which a link starts even inside a word, and the apostrophe of a quote that
 /// starts a word, not of an elision ("d'exemple.fr" stays).
@@ -2708,21 +2708,29 @@ impl Scanner<'_> {
     /// Whether one of `words` ends right before position `i`, past spaces and the punctuation
     /// between a word and a number ("Tél. : 06", "n° 12", "ID: 00123", "C.P. 28001"), in any case.
     fn after_words(&self, i: usize, words: &[&str]) -> bool {
+        self.cue_start(i, words, false).is_some()
+    }
+
+    /// Where the word of `words` that `after_words` finds before position `i` starts; with
+    /// `any_case`, a word written with its capital is also found in lowercase.
+    fn cue_start(&self, i: usize, words: &[&str], any_case: bool) -> Option<usize> {
         let mut end = i;
         while end > 0 && (is_space(self.chars[end - 1]) || ".:°º#".contains(self.chars[end - 1]))
         {
             end -= 1;
         }
-        words.iter().any(|word| {
-            let length = word.chars().count();
-            let Some(start) = end.checked_sub(length) else {
-                return false;
-            };
-            (start == 0 || !self.chars[start - 1].is_alphanumeric())
+        words.iter().find_map(|word| {
+            let start = end.checked_sub(word.chars().count())?;
+            let found = (start == 0 || !self.chars[start - 1].is_alphanumeric())
                 && self.chars[start..end]
                     .iter()
                     .zip(word.chars())
-                    .all(|(&c, w)| c == w || c.to_lowercase().eq([w]))
+                    .all(|(&c, w)| {
+                        c == w
+                            || c.to_lowercase().eq([w])
+                            || (any_case && c.to_lowercase().eq(w.to_lowercase()))
+                    });
+            found.then_some(start)
         })
     }
 
@@ -2909,8 +2917,8 @@ impl Scanner<'_> {
     }
 
     /// An identifier read digit by digit, a pause between its groups: after a word of
-    /// `Data::id_words` or "#", with five digits or more, alone or in groups joined by hyphens
-    /// ("ID 12345", "#12345", "ref. 2024-00123", "ISBN 0-306-40615-2"); an ISBN of four or five
+    /// `Data::id_words`, "#" or, as `Data::number_words` tells, a word for "number", with five
+    /// digits or more, alone or in groups joined by hyphens ("ID 12345", "#12345", "ref. 2024-00123", "ISBN 0-306-40615-2"); an ISBN of four or five
     /// groups and 10 or 13 digits ending with its check digit ("978-3-16-148410-0",
     /// "0-8044-2957-X"); or a payment card's number in four groups of four digits or 4, 6 and 5
     /// ("4111 1111 1111 1111"), unless they are all years.
@@ -2928,9 +2936,18 @@ impl Scanner<'_> {
         let digits: usize = groups.iter().map(String::len).sum();
         let lengths: Vec<usize> = groups.iter().map(String::len).collect();
         let cue = || {
+            let long = digits > 5 || groups.len() > 1 || groups[0].starts_with('0');
+            let number = || {
+                self.cue_start(i, self.data.number_words, false)
+                    .is_some_and(|start| {
+                        long || self.cue_start(start, self.data.id_words, true).is_some()
+                    })
+            };
             separator != Some(' ')
                 && digits >= 5
-                && ((i > 0 && self.chars[i - 1] == '#') || self.after_words(i, self.data.id_words))
+                && ((i > 0 && self.chars[i - 1] == '#')
+                    || self.after_words(i, self.data.id_words)
+                    || number())
         };
         let isbn = separator == Some('-')
             && (4..=5).contains(&groups.len())

@@ -369,8 +369,6 @@ static DATA: Data = Data {
     postcodes: &["#####-###", "####-###"],
     postcode_words: &["cep", "código postal"],
     id_words: &[
-        "n",
-        "número",
         "referência",
         "ref",
         "id",
@@ -380,6 +378,7 @@ static DATA: Data = Data {
         "Fatura",
         "Processo",
     ],
+    number_words: &["n", "número"],
     code_words: &[
         "voo",
         "sala",

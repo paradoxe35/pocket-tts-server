@@ -1715,6 +1715,23 @@ fn postal_codes_identifiers_codes_and_phones() {
             ("CP 13001", "CP treize zéro zéro un"),
             ("n° 00123", "numéro zéro zéro un deux trois"),
             (
+                "au numéro 13104 de la 125e Rue",
+                "au numéro treize mille cent quatre de la cent vingt-cinquième Rue",
+            ),
+            ("cantique numéro 125", "cantique numéro cent vingt-cinq"),
+            ("N° 12345", "numéro douze mille trois cent quarante-cinq"),
+            ("n° 0123", "numéro zéro un deux trois"),
+            ("n° 123456", "numéro un deux trois quatre cinq six"),
+            (
+                "commande n° 12345",
+                "commande numéro un deux trois quatre cinq",
+            ),
+            (
+                "Facture n° 12345",
+                "Facture numéro un deux trois quatre cinq",
+            ),
+            ("#12345", "numéro un deux trois quatre cinq"),
+            (
                 "commande n° 12345678",
                 "commande numéro un deux trois quatre cinq six sept huit",
             ),
@@ -1971,4 +1988,21 @@ fn avant_et_avenue() {
             "J'ai acheté une bd. Elle est belle.",
         ],
     );
+}
+
+#[test]
+fn numbers_after_an_opening_bracket() {
+    check(
+        "fr",
+        &[
+            ("[2 500 kilomètres", "[deux mille cinq cents kilomètres"),
+            ("[7 000 hommes]", "[sept mille hommes]"),
+            ("(2 500 kilomètres)", "(deux mille cinq cents kilomètres)"),
+            ("« 7 000 hommes »", "« sept mille hommes »"),
+            ("\"7 000 hommes\"", "\"sept mille hommes\""),
+            ("[12]", "[douze]"),
+        ],
+    );
+    unchanged("fr", &["[65-1127M]", "f[2]"]);
+    keeps_sentences("fr", &["[7 000 hommes.] Puis."]);
 }

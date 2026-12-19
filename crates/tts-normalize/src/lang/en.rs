@@ -462,8 +462,6 @@ static DATA: Data = Data {
     ],
     id_words: &[
         "id",
-        "no",
-        "number",
         "account",
         "ref",
         "reference",
@@ -478,6 +476,7 @@ static DATA: Data = Data {
         "customer",
         "Order",
     ],
+    number_words: &["no", "number"],
     code_words: &["flight", "room", "gate", "seat", "platform", "terminal"],
     phone_words: &[
         "phone",

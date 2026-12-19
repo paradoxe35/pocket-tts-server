@@ -249,6 +249,11 @@ pub(crate) struct Data {
     /// ("Order 12345 shipped", not "order 12345 units"; "Compte 12345678", not "La commune compte
     /// 12345 habitants").
     pub(crate) id_words: &'static [&'static str],
+    /// The words for "number" ("No.", "n°", "Nr."), lowercase: after one, a number of five digits
+    /// or more is an identifier when it has six digits or more, a leading zero or a hyphen, or
+    /// when a word of `id_words` in any case comes before the word ("commande n° 12345"); else a
+    /// cardinal ("au numéro 13104", "cantique numéro 125").
+    pub(crate) number_words: &'static [&'static str],
     /// Words before a code of capitals and digits ("flight UA123", "Gate B12", "Room 4B"),
     /// lowercase.
     pub(crate) code_words: &'static [&'static str],
@@ -379,6 +384,7 @@ pub(crate) const BASIC: Data = Data {
     postcode_words: &[],
     regions: &[],
     id_words: &[],
+    number_words: &[],
     code_words: &[],
     phone_words: &[],
     extensions: &[],

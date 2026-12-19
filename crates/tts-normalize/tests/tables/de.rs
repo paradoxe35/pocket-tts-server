@@ -1070,7 +1070,13 @@ fn postal_codes_identifiers_codes_and_phones() {
                 "sechs null drei eins eins Frankfurt am Main",
             ),
             ("PLZ 10115", "PLZ eins null eins eins fünf"),
-            ("Nr. 12345", "Nummer eins zwei drei vier fünf"),
+            ("Nr. 12345", "Nummer zwölftausenddreihundertfünfundvierzig"),
+            ("Nr. 123456", "Nummer eins zwei drei vier fünf sechs"),
+            (
+                "Bestellung Nr. 12345",
+                "Bestellung Nummer eins zwei drei vier fünf",
+            ),
+            ("[7 000 Mann]", "[siebentausend Mann]"),
             (
                 "Konto 12345678",
                 "Konto eins zwei drei vier fünf sechs sieben acht",

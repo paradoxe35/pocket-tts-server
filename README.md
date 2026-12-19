@@ -394,7 +394,7 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 | German (`de`) | full | the same, with "25. Juli" and declined ordinals ("am fünfzehnten", "fünfte Klasse", "im dritten Quartal"), "12.30 Uhr", "die 60er Jahre", "1960er-Jahre", "eine Person", "Ludwig XIV.", "1 Mio. €" ("eine Million Euro"), "10115 Berlin" and "030 1234567" digit by digit, "2 1/2" ("zweieinhalb"), scores with a colon ("gewann 3:1"), "max@web.de" ("max at web Punkt de"), "Schrägstrich", "Hauptstr. 5" ("Hauptstraße fünf") |
 | Spanish (`es`) | full | the same, with agreement ("una casa", "veintiún dólares"), "17 h" and "9h30" ("diecisiete horas"), "T3 2024", "1.º", regnal ordinals ("Felipe II"), "arroba", "barra", "guion bajo", "C/ Mayor" ("calle Mayor"), "Pza.", "Ctra." |
 | Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "1000-001 Lisboa", "CEP 01310-100" and "(11) 91234-5678", "primeiro de janeiro", "T3 2024", "arroba", "barra", "underline" |
-| Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo", "Q3 2024" and "T3 2024", "chiocciola", "trattino basso", "V.le", "P.zza", "P.le", "C.so" |
+| Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo", "Q3 2024" and "T3 2024", "chiocciola", "trattino basso", "V.le", "P.zza", "P.za", "P.le", "C.so" |
 | Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers, "2 1/2" ("tweeënhalf"), "Q3 2024", "1012 AB Amsterdam" and "06-12345678", "apenstaartje", "schuine streep", "Kerkstr. 12" ("Kerkstraat twaalf") |
 | Swahili (`swh`) | partial | numbers, decimals ("2.5" and "2,5"; "1,000", and "1.000" where the point cannot be a decimal one, are a thousand), percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings ("KSh 500" and "KSh. 500/=" are "shilingi za Kenya mia tano"), Congolese francs ("5.000 FC" is "faranga za Kongo elfu tano"), units, fractions ("1/2" is "nusu", "3/4" "robo tatu"), ordinals ("7e", "7th" are "wa saba", "Darasa la 7th" "Darasa la saba"), Roman numerals after a name or a noun ("Louis XIV" is "Louis wa kumi na nne", "Kidato IV" "Kidato cha nne"), clock times the Swahili way (below), minutes and seconds, dates and months with a year ("12/2024"), ranges, mixed numbers ("mbili na nusu"), references, abbreviations ("Dr.", "Mch.", "Mhe.", "Mwl."); links stay as written |
 | Hausa (`hau`) | partial | numbers, decimals ("2.5"), percentages, naira amounts ("₦500.50" is "naira ɗari biyar da kobo hamsin"), halves and quarters ("2 1/2" is "biyu da rabi"), clock times after "ƙarfe", a weekday or a word of time, or with "am" or "pm" ("ƙarfe 10:30" is "ƙarfe goma da rabi", "ƙarfe 16:51" "ƙarfe biyar saura minti tara na yamma"; "Yohanna 3:16" stays, as the books of the Bible are not listed), dates ("25/12/1965" is "ashirin da biyar ga watan Disamba, …"), ranges ("zuwa") |
@@ -533,11 +533,15 @@ comma after a street with its number, before a city that ends the line ("75001 P
 5, 10115 Berlin", "12 rue de la Paix, 75002 Paris", "1012 AB Amsterdam"; not "Im Jahr 2024, 12345
 Menschen, die kamen", "10117 Berlin, Deutschland", nor a round thousand, "20000 Ajaccio"): digit by digit with its letters as written, and in French the département as a number
 and then the digits ("soixante-quinze zéro zéro un"); a number alone stays one ("47130 people"). An
-identifier is read digit by digit, a pause between its groups, after a word such as "ID", "No.",
-"account", "n°", "Konto", "#", or, written with its capital, a word that is also a verb before a
+identifier is read digit by digit, a pause between its groups, after a word such as "ID",
+"account", "Konto", "#", or, written with its capital, a word that is also a verb before a
 count ("Order", "Compte", "Pedido"), when it has five digits or more ("ID 12345", "Ref: 2024-00123",
 "Order 12345 shipped"; "ID 1234", "order 12345 units" and "la commune compte 12345 habitants"
-stay numbers), and without one as an ISBN with
+stay numbers). After a word for "number" ("No.", "n°", "Nr.", "número"), a house, hymn or page
+number of up to five digits is a number ("au numéro 13104", "cantique numéro 125", "N° 12345" is
+"numéro douze mille trois cent quarante-cinq"), and an identifier with six digits or more, a
+leading zero, a hyphen or such a word before it ("n° 123456", "n° 00123", "commande n° 12345",
+"order No. 12345"). Without a word, an identifier is read as an ISBN with
 its hyphens ("978-3-16-148410-0"), a payment card in groups ("4111 1111 1111 1111", but not four
 years) or an IBAN by groups of four ("FR76 3000 …" is "FR seven six, three zero zero zero, …", and
 a word in capitals after it stays one: "… 189 EUR"). A
@@ -602,8 +606,9 @@ cannot type back ("https://example.com/a?b=1#top" is "example dot com slash a"),
 letters ("w w w"); a domain alone needs a scheme, "www.", an "@" or an ending that is no word of
 the languages nor a common word of the text's language ("example.com", "service-public.fr",
 "post.nl", but "did it.it was", "github.io", Portuguese "saiu.com ela" and Dutch "er.net op" stay),
-with no part of digits only and no letter alone but the first of two ("x.com"; "10.30.com" and
-"e.g.example.com" stay). Letters stay as written, and a link all in capitals is lowercased
+with no part of digits only and no letter alone but the first of two ("x.com"; "10.30.com",
+"e.g.example.com" and the Italian "P.za", an abbreviation before the two letters of a country,
+stay). Letters stay as written, and a link all in capitals is lowercased
 ("JOHN@MAIL.COM", "HTTPS://EXAMPLE.COM" and "EXAMPLE.COM" are read in lowercase); digits are a
 number up to four of them and digit by digit after a zero or past four ("jo123@mail.com" is "jo one
 hundred twenty-three at …"). A link may start after a bracket, "<" or a quote ("[t](https://x.com)", "<a@b.com>",
@@ -632,7 +637,7 @@ lowercase word. German "-str." and Dutch "-str." at the end of a name, with thei
 lowercase word after them, are "-straße" and "-straat" ("Bahnhofstr. 12", "Neustr. 3"), but not
 after a stem of fewer than three letters or one that ends like a Latin one ("Instr.", "Konstr.",
 "Demonstr.", "Industr.", "Registr.", "Adminstr."). A street type before the name (French "av.",
-"bd", "boul.", Spanish "C/", "Pza.", "Ctra.", Italian "V.le", "P.zza", "P.le", "C.so") is read
+"bd", "boul.", Spanish "C/", "Pza.", "Ctra.", Italian "V.le", "P.zza", "P.za", "P.le", "C.so") is read
 before a capitalized word that is not an acronym, or a word such as "de la" or "della"; one in
 lowercase without a period ("bd", "c/") needs a house number before it or after the name ("12 bd
 Voltaire", "c/ Mayor 5", not "une bd Marvel", "Pagos c/ Tarjeta" or "c/ IVA"), one with a period before a capitalized word needs a house

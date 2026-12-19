@@ -1908,6 +1908,18 @@ fn postal_codes_identifiers_codes_and_phones() {
             ("ID 12345", "ID one two three four five"),
             ("ID 00123", "ID zero zero one two three"),
             (
+                "No. 12345",
+                "number twelve thousand three hundred forty-five",
+            ),
+            ("No. 012345", "number zero one two three four five"),
+            ("order No. 12345", "order number one two three four five"),
+            (
+                "invoice number 12345",
+                "invoice number one two three four five",
+            ),
+            ("#12345", "number one two three four five"),
+            ("[2,500 miles]", "[two thousand five hundred miles]"),
+            (
                 "Order No. 12345678",
                 "Order number one two three four five six seven eight",
             ),
@@ -2353,6 +2365,8 @@ fn links_and_streets_in_context() {
             ("[t](https://x.com)", "[t](x dot com)"),
             ("Mail <a@b.com>.", "Mail <a at b dot com>."),
             ("x.com", "x dot com"),
+            ("X.com", "X dot com"),
+            ("go to example.za", "go to example dot za"),
             ("'user@mail.com'", "'user at mail dot com'"),
             ("Example.com", "Example dot com"),
             (
