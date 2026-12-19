@@ -2491,8 +2491,8 @@ fn zero_led_numbers_long_decimals_and_articles_keep_books_from_times() {
             ("Jean 10:05", "Jean dix, cinq"),
             ("Gen 2:0", "Genèse deux, zéro"),
             ("Romains 7:01", "Romains sept, un"),
-            ("Rom 10:05", "Rom dix heures cinq"),
-            ("Gen 2:07", "Gen deux heures sept"),
+            ("Rom 10:05", "Romains dix, cinq"),
+            ("Gen 2:07", "Genèse deux, sept"),
             ("Eph 00:30", "Eph zéro heure trente"),
             ("Eph 07:30", "Eph sept heures trente"),
             ("Rom 0:30", "Rom zéro heure trente"),
@@ -2507,12 +2507,12 @@ fn zero_led_numbers_long_decimals_and_articles_keep_books_from_times() {
             ("Le Gen 2.0 est sorti", "Le Gen 2.0 est sorti"),
             ("le Mal 10:30", "le Mal dix heures trente"),
             ("Le Mal 3.5", "Le Mal 3.5"),
-            ("les Rom 10:30", "les Rom dix heures trente"),
-            ("le Deut 10:30", "le Deut dix heures trente"),
-            ("Le Rom 8:14 est", "Le Rom huit heures quatorze est"),
+            ("les Rom 10:30", "les Romains dix, trente"),
+            ("le Deut 10:30", "le Deutéronome dix, trente"),
+            ("Le Rom 8:14 est", "Le Romains huit, quatorze est"),
             ("(Rom 8:14)", "(Romains huit, quatorze)"),
             ("Le Rom. 8:14", "Le Romains huit, quatorze"),
-            ("(10, Dan 10:30)", "(dix, Dan dix, trente)"),
+            ("(10, Dan 10:30)", "(dix, Dan dix heures trente)"),
         ],
     );
 }
@@ -2532,7 +2532,7 @@ fn first_names_cite_their_book_in_lists_of_references() {
             ),
             ("(cf. Mark 4:20)", "(confer Mark quatre, vingt)"),
             ("(St. Luke 8:14)", "(Saint Luke huit, quatorze)"),
-            ("Saint Luke 8:14", "Saint Luke huit, quatorze"),
+            ("Saint Luke 8:14", "Saint Luke huit heures quatorze"),
             (
                 "Lundi ; Dan 10:30 ; Mark 14:00",
                 "Lundi ; Dan dix heures trente ; Mark quatorze heures",
@@ -2550,6 +2550,70 @@ fn first_names_cite_their_book_in_lists_of_references() {
                 "(avec Paul, Dan 10:30)",
                 "(avec Paul, Dan dix heures trente)",
             ),
+        ],
+    );
+}
+
+#[test]
+fn verses_of_three_digits_pure_abbreviations_and_cited_lists() {
+    check(
+        "fr",
+        &[
+            ("Ps 119.105.", "Psaume cent dix-neuf, cent cinq."),
+            ("Ps 119.105 dit", "Psaume cent dix-neuf, cent cinq dit"),
+            (
+                "Ps 119.105 et 106",
+                "Psaume cent dix-neuf, cent cinq et cent six",
+            ),
+            ("Ps 119.105 :", "Psaume cent dix-neuf, cent cinq :"),
+            ("Ps 119.105 »", "Psaume cent dix-neuf, cent cinq »"),
+            ("Ps. 119.105.", "Psaume cent dix-neuf, cent cinq."),
+            ("Gen 2.500 personnes", "Gen deux mille cinq cents personnes"),
+            ("Eph 4.300 €", "Eph quatre mille trois cents euros"),
+            ("Eph 4.177", "Eph quatre mille cent soixante-dix-sept"),
+            ("le Ps 23:1", "le Psaume vingt-trois, un"),
+            ("le Ps 23.1", "le Psaume vingt-trois, un"),
+            ("du Ps 119.105", "du Psaume cent dix-neuf, cent cinq"),
+            ("les Ac 2:38", "les Actes deux, trente-huit"),
+            ("la Jn 3:16", "la Jean trois, seize"),
+            ("la Gn 1:1", "la Genèse un, un"),
+            ("selon le Mt 5:3", "selon le Matthieu cinq, trois"),
+            ("le Ct 2:4", "le Cantique deux, quatre"),
+            ("le Gal 10:30", "le Galates dix, trente"),
+            ("le Dan 10.7", "le Dan 10.7"),
+            ("Rom. 8:01", "Romains huit, un"),
+            ("Rom. 8.01", "Romains huit, un"),
+            ("Eph. 07:30", "Éphésiens sept, trente"),
+            (
+                "(Salle 3, Mark 10:30)",
+                "(Salle trois, Mark dix heures trente)",
+            ),
+            (
+                "(10:30, Dan 10:30)",
+                "(dix heures trente, Dan dix heures trente)",
+            ),
+            (
+                "(chambre 12; Dan 10:30)",
+                "(chambre douze; Dan dix heures trente)",
+            ),
+            (
+                "(Jean 1:1-14, John 5:24)",
+                "(Jean un, un à quatorze, John cinq, vingt-quatre)",
+            ),
+            (
+                "(Matt. 13:23; Mark 4:20)",
+                "(Matthieu treize, vingt-trois; Mark quatre, vingt)",
+            ),
+            (
+                "(Matt.24:36; Mark 13:32)",
+                "(Matthieu vingt-quatre, trente-six; Mark treize, trente-deux)",
+            ),
+            (
+                "(Jean 1:1-14; St. Luke 8:14)",
+                "(Jean un, un à quatorze; Saint Luke huit, quatorze)",
+            ),
+            ("Rue Saint John 10:30", "Rue Saint John dix heures trente"),
+            ("cf Dan 10:30", "cf Dan dix heures trente"),
         ],
     );
 }

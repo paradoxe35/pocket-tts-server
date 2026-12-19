@@ -125,8 +125,8 @@ pub(crate) struct Data {
     /// Words after which a first name of `book_first_names` names its book before a time ("cf.
     /// Mark 4:20", "Saint Luke 8:14"), lowercase.
     pub(crate) citing_words: &'static [&'static str],
-    /// The articles, lowercase: after one, an abbreviation without a period or a first name is a
-    /// word, not a book ("le Mal 10:30", "les Rom").
+    /// The articles, lowercase: after one, a first name or an abbreviation without a period that
+    /// is also a common word is a word, not a book ("le Mal 10:30"); "le Ps 23:1" is a book.
     pub(crate) articles: &'static [&'static str],
     /// Chapters and verses are written with a comma ("Joh 3,16") and times with a colon: after a
     /// weekday that names a book ("1. Mo."), "19:30" is a time.

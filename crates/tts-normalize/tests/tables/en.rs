@@ -2598,3 +2598,14 @@ fn a_verse_may_start_with_a_zero_after_a_book_name() {
         &[("Psalm 119:05", "Psalm one hundred nineteen, five")],
     );
 }
+
+#[test]
+fn a_book_with_its_period_keeps_a_zero_led_verse() {
+    check(
+        "en",
+        &[
+            ("Rom. 8:01", "Romans eight, one"),
+            ("Gen 1:01", "Genesis one, one"),
+        ],
+    );
+}
