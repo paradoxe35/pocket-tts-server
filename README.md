@@ -878,7 +878,14 @@ tests/run.sh                          # OpenAI SDK tests with and without a key,
 bench/compare.sh 8                    # latency and real-time factor, en and fr
 bench/machines.sh 1 2 4 8 16          # automatic settings on simulated machine sizes
 .venv/bin/python bench/quality.py --model french --lang fr   # Whisper round trip
+.venv/bin/python bench/normalize_quality.py text --wasm target/tts-normalize-wasm   # normalizer readings
 ```
+
+`bench/normalize_quality.py` measures how the text normalizer reads each kind of text (Bible
+references, dates, units, amounts, times, phone numbers, links, …) in its languages: `text` scores
+what the WebAssembly package writes (two `--wasm` packages compare versions), and `speak` then
+`score` have a server read the sentences and Whisper transcribe them (`--labels old,new` lists the
+sentences the new version reads worse).
 
 </details>
 
