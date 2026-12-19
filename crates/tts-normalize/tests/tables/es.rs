@@ -985,3 +985,16 @@ fn abbreviated_books_read_with_their_names() {
     );
     unchanged("es", &["Mr. Smith", "Ap.", "Os quiero"]);
 }
+
+#[test]
+fn judges_and_thursday() {
+    check(
+        "es",
+        &[
+            ("Jue 6:12", "Jueces seis, doce"),
+            ("Jue 10:30", "Jueces diez, treinta"),
+            ("Jue. 10:30", "Jue. diez y treinta"),
+            ("Jue 10:00", "Jue diez"),
+        ],
+    );
+}

@@ -1329,3 +1329,14 @@ fn abbreviated_books_read_with_their_names() {
     );
     unchanged("de", &["Röm.", "Offb"]);
 }
+
+#[test]
+fn phone_numbers_after_a_country_code() {
+    check(
+        "de",
+        &[(
+            "+49 30 1234567",
+            "plus vier neun, drei null, eins zwei drei vier fünf sechs sieben",
+        )],
+    );
+}

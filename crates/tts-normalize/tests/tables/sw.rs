@@ -692,3 +692,31 @@ fn thousands_apart_by_a_space_and_abbreviated_books() {
     check("sw", &[("Mch. Yohana", "Mchungaji Yohana")]);
     unchanged("sw", &["Yoh 3,16", "Yoh."]);
 }
+
+#[test]
+fn names_before_times_and_phones_after_a_country_code() {
+    check(
+        "sw",
+        &[
+            (
+                "Zamu: Isa 10:30, Tim 9:15, Sam 8:45",
+                "Zamu: Isa saa nne na nusu, Tim saa tatu na robo, Sam saa tatu kasorobo",
+            ),
+            ("Dan 10:30", "Dan saa nne na nusu"),
+            ("Tukutane Mal 10:30", "Tukutane Mal saa nne na nusu"),
+            ("Isa 40:31", "Isa arobaini, thelathini na moja"),
+            ("Isa. 40:31", "Isaya arobaini, thelathini na moja"),
+            ("1 Sam 3:4", "Samweli wa kwanza tatu, nne"),
+            ("Yuda 1:3", "Yuda moja, tatu"),
+            ("Yoh 3:16", "Yohana tatu, kumi na sita"),
+            ("Rum 8:28", "Warumi nane, ishirini na nane"),
+            ("Mwa 1:1", "Mwanzo moja, moja"),
+            ("Zab 23:1", "Zaburi ishirini na tatu, moja"),
+            ("Mt 5:3", "Mathayo tano, tatu"),
+            (
+                "simu +255 712 345 678",
+                "simu + mbili tano tano, saba moja mbili, tatu nne tano, sita saba nane",
+            ),
+        ],
+    );
+}

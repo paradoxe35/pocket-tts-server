@@ -2023,7 +2023,7 @@ fn abbreviated_books_read_with_their_names() {
                 "Mar. dix heures trente, Sam. dix heures trente",
             ),
             ("Rom. 10:00", "Rom. dix heures"),
-            ("Héb. 10:30 heures", "Héb. dix heures trente heures"),
+            ("Héb. 10:30 heures", "Héb. dix heures trente"),
             ("Rom. 8:28", "Romains huit, vingt-huit"),
             ("Apoc. 13:3", "Apocalypse treize, trois"),
             ("Héb. 11:1", "Hébreux onze, un"),
@@ -2053,5 +2053,35 @@ fn abbreviated_books_read_with_their_names() {
     keeps_sentences(
         "fr",
         &["Lisez Jn 3:16. Puis priez.", "Voir (Jn.5.24). Puis."],
+    );
+}
+
+#[test]
+fn the_word_of_the_hour_after_a_clock_time_is_said_once() {
+    check(
+        "fr",
+        &[
+            ("à 10:30 heures", "à dix heures trente"),
+            ("à 10:00 heures.", "à dix heures."),
+            ("10h30 heures", "dix heures trente"),
+            ("1:30 heure", "une heure trente"),
+            ("Jn 10:30 heures", "Jn dix heures trente"),
+            (
+                "à 10:30 trente personnes",
+                "à dix heures trente trente personnes",
+            ),
+        ],
+    );
+    keeps_sentences("fr", &["Venez à 10:30 heures. Merci."]);
+}
+
+#[test]
+fn phone_numbers_after_a_country_code() {
+    check(
+        "fr",
+        &[(
+            "+33 6 12 34 56 78",
+            "plus trente-trois, six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
+        )],
     );
 }

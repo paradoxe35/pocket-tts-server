@@ -99,6 +99,8 @@ impl SupportLevel {
 
 const OPENERS: [char; 10] = ['(', '[', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
 const HYPHENS: [char; 2] = ['-', '–'];
+/// The most digits of an identifier, a payment card or a phone number in groups.
+const LONGEST_GROUPS: usize = 34;
 /// The characters after which a link starts even inside a word, and the apostrophe of a quote that
 /// starts a word, not of an elision ("d'exemple.fr" stays).
 const LINK_OPENERS: [char; 3] = ['(', '[', '<'];
@@ -357,9 +359,14 @@ impl Scanner<'_> {
             let (end, spoken) = self.quantity(i + 1)?;
             return Match::new(end, format!("{} {spoken}", self.data.minus));
         }
-        if c == '+' && self.digit(i + 1) && !self.data.plus.is_empty() {
+        if c == '+' && self.digit(i + 1) {
             let (end, spoken) = self.phone(i + 1, true)?;
-            return Match::new(end, format!("{} {spoken}", self.data.plus));
+            let plus = if self.data.plus.is_empty() {
+                "+"
+            } else {
+                self.data.plus
+            };
+            return Match::new(end, format!("{plus} {spoken}"));
         }
         if let Some(currency) = currency_symbol(c) {
             return self.prefixed_amount(i + 1, currency);
@@ -1153,6 +1160,7 @@ impl Scanner<'_> {
             while let Some(separator) = self.char(j) {
                 let group = self.digits_at(j + 1);
                 if !self.data.groups.contains(&separator)
+                    || (is_space(separator) && self.after_country_code(i))
                     || group.len() != 3
                     || (self.data.decimal_comma && grouped.is_some_and(|g| g != separator))
                     || (self.data.decimal_comma
@@ -1183,6 +1191,17 @@ impl Scanner<'_> {
             grouped: grouped.is_some(),
             end: j,
         })
+    }
+
+    /// Whether the number at `i` follows a country code and groups of a phone number apart by
+    /// spaces ("+255 712 345 678"), whose groups are no thousands.
+    fn after_country_code(&self, i: usize) -> bool {
+        let mut k = i;
+        while k > 0 && i - k <= LONGEST_GROUPS && (self.digit(k - 1) || is_space(self.chars[k - 1]))
+        {
+            k -= 1;
+        }
+        k > 0 && k < i && self.chars[k - 1] == '+'
     }
 
     /// Whether the point at `j`, before three digits, is sure to separate thousands where it may
@@ -2212,6 +2231,7 @@ impl Scanner<'_> {
             && previous.chars().next().is_some_and(char::is_uppercase)
             && !self.lang.is_time_word(previous)
             && (match book {
+                Some(Book::FirstName) if self.data.first_names_before_times => false,
                 Some(Book::FirstName | Book::Start | Book::Abbreviation { .. }) => {
                     minutes != "00" && !self.time_marker(end)
                 }
@@ -2251,18 +2271,18 @@ impl Scanner<'_> {
         self.book(&word, period)
     }
 
-    /// How `word`, with a `period` after it, names a book; never an abbreviated weekday or month,
-    /// in any case ("Mo. 10:30", "Mar. 10:30", "Jue. 10:30").
+    /// How `word`, with a `period` after it, names a book; an abbreviated weekday or month, in any
+    /// case, only as a listed abbreviation without a period ("Jue 6:12", but "Mo. 10:30", "Mar.
+    /// 10:30" and "Jue. 10:30" are no books).
     fn book(&self, word: &str, period: bool) -> Option<Book> {
-        if self.data.books.contains(&word) {
-            return Some(Book::Name);
-        }
         let book = if self.data.book_first_names.contains(&word) {
             if period {
                 Book::Abbreviation { distinct: false }
             } else {
                 Book::FirstName
             }
+        } else if self.data.books.contains(&word) {
+            return Some(Book::Name);
         } else if self.data.book_abbreviations.iter().any(|(a, _)| *a == word) {
             let common = case::common_words(self.data)
                 .is_some_and(|words| words.contains_key(&word.to_lowercase()));
@@ -2285,7 +2305,7 @@ impl Scanner<'_> {
             .chain(self.data.short_months);
         let date =
             calendar.any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()));
-        (!date).then_some(book)
+        (!date || (!period && book != Book::Start)).then_some(book)
     }
 
     /// The name of the book that `word`, which names it as `book`, abbreviates: from
@@ -2702,6 +2722,15 @@ impl Scanner<'_> {
         if !hour_word.is_empty() && self.next_word(end) == hour_word {
             end += 1 + hour_word.chars().count();
         }
+        // "10:30 heures" is "dix heures trente", the word of the hour said once.
+        let next = self.next_word(end).to_lowercase();
+        let after = end + 1 + next.chars().count();
+        if self.data.time_markers.contains(&next.as_str())
+            && spoken.split(' ').any(|word| word == next)
+            && self.is_end(after)
+        {
+            end = after;
+        }
         // "9:00-17:00", "9h-17h", "10:30-11:30pm", "11:00-noon"
         if !self.range_end.get()
             && self.char(end).is_some_and(|c| HYPHENS.contains(&c))
@@ -2890,17 +2919,21 @@ impl Scanner<'_> {
     }
 
     /// The groups of digits at `i` joined by one of `separators`, the same one between all of
-    /// them, that separator, and where they end.
+    /// them, that separator, and where they end; past `LONGEST_GROUPS` digits it stops, as no
+    /// identifier, card or phone number is that long, so that a run of numbers is read in linear
+    /// time.
     fn digit_groups(&self, i: usize, separators: &[char]) -> (Vec<String>, Option<char>, usize) {
         let mut groups = vec![self.digits_at(i)];
         let mut j = i + groups[0].len();
+        let mut digits = groups[0].len();
         let separator = self
             .char(j)
             .filter(|c| separators.contains(c) && self.digit(j + 1));
         if let Some(separator) = separator {
-            while self.char(j) == Some(separator) && self.digit(j + 1) {
+            while self.char(j) == Some(separator) && self.digit(j + 1) && digits <= LONGEST_GROUPS {
                 let group = self.digits_at(j + 1);
                 j += 1 + group.len();
+                digits += group.len();
                 groups.push(group);
             }
         }

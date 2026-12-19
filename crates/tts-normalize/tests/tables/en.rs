@@ -2454,3 +2454,14 @@ fn abbreviated_books_read_with_their_names() {
     );
     keeps_sentences("en", &["Read Jn 3:16. Then pray."]);
 }
+
+#[test]
+fn phone_numbers_after_a_country_code() {
+    check(
+        "en",
+        &[(
+            "+1 555 123 4567",
+            "plus one, five five five, one two three, four five six seven",
+        )],
+    );
+}

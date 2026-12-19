@@ -115,6 +115,10 @@ pub(crate) struct Data {
     /// Those that are also first names ("Tim", "Jos"): before "2,3" a decimal, and before "6:30" a
     /// time when a time marker follows or the minutes are "00".
     pub(crate) book_first_names: &'static [&'static str],
+    /// A first name of `book_first_names` before a time that may be a clock time is a name, the
+    /// time read as one, even with minutes that are not "00" ("Zamu: Isa 10:30"; "Isa 40:31" is
+    /// a chapter and verse), as names come before times in lists of turns.
+    pub(crate) first_names_before_times: bool,
     /// Words after "6:30" that make it a time after a first name that is also a book ("Phil 6:30
     /// pm"), lowercase.
     pub(crate) time_markers: &'static [&'static str],
@@ -331,6 +335,7 @@ pub(crate) const BASIC: Data = Data {
     books: &[],
     book_abbreviations: &[],
     book_first_names: &[],
+    first_names_before_times: false,
     one_chapter_books: &[],
     time_markers: &[],
     counting_nouns: &[],
