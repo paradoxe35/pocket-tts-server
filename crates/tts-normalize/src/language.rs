@@ -125,6 +125,9 @@ pub(crate) struct Data {
     /// The book whose second and third books have one chapter, after which a verse comes alone
     /// ("3 John 4").
     pub(crate) one_chapter_books: &'static [&'static str],
+    /// The books in numbered parts and how many there are ("Samuel", 2; "Jean", 3; "Mose", 5):
+    /// "Am 2 Mo. 10:30" is a date, as "Mar." in "2 Mar. 10:30" names no such book.
+    pub(crate) numbered_books: &'static [(&'static str, u64)],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
     pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
@@ -337,6 +340,7 @@ pub(crate) const BASIC: Data = Data {
     book_first_names: &[],
     first_names_before_times: false,
     one_chapter_books: &[],
+    numbered_books: &[],
     time_markers: &[],
     counting_nouns: &[],
     century: "",

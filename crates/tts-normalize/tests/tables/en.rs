@@ -2492,3 +2492,19 @@ fn roman_numbered_books_and_comma_references() {
     );
     unchanged("en", &["I John went"]);
 }
+
+#[test]
+fn weekdays_and_months_before_times_are_no_books() {
+    check(
+        "en",
+        &[
+            (
+                "On 2 Mar. 10:30 we meet.",
+                "On two Mar. ten thirty we meet.",
+            ),
+            ("3 Mar. 4:5", "three Mar. four, five"),
+            ("I Mar. 10:30", "I Mar. ten thirty"),
+            ("On 1 Sam. 15:22", "On first Samuel fifteen, twenty-two"),
+        ],
+    );
+}

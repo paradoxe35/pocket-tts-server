@@ -2123,3 +2123,47 @@ fn roman_numbered_books_and_comma_references() {
     );
     unchanged("fr", &["Il mesure 3,19-21 cm", "Luc 1,5-2,5 kg", "I Sam."]);
 }
+
+#[test]
+fn weekdays_and_months_before_times_are_no_books() {
+    check(
+        "fr",
+        &[
+            ("le 3 Mar. 10:30", "le trois Mar. dix heures trente"),
+            (
+                "Rendez-vous 2 Mar. 14:00",
+                "Rendez-vous deux Mar. quatorze heures",
+            ),
+            ("le 1 Sam. 8:45", "le un Sam. huit heures quarante-cinq"),
+            ("3 Sam. 10:30", "trois Sam. dix heures trente"),
+            ("Louis II Sam. 10:30", "Louis deux Sam. dix heures trente"),
+            ("1 Sam. 10:00", "un Sam. dix heures"),
+            ("II Mar. 5:3", "II Mar. cinq, trois"),
+            ("1 Sam. 15:22", "premier Samuel quinze, vingt-deux"),
+            (
+                "Voir : 1 Sam. 15:22.",
+                "Voir : premier Samuel quinze, vingt-deux.",
+            ),
+            (
+                "Lisez 1 Sam. 15:22-23.",
+                "Lisez premier Samuel quinze, vingt-deux à vingt-trois.",
+            ),
+            ("II Sam. 7:12", "deuxième Samuel sept, douze"),
+        ],
+    );
+}
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged(
+        "fr",
+        &[
+            "Marc 12,50-15",
+            "Job 3,5-4",
+            "Marc 2,5-3",
+            "Jacques 1,5-2",
+            "Marc 2,5-3 ans",
+        ],
+    );
+    check("fr", &[("Jacques 1,5-7", "Jacques un, cinq à sept")]);
+}

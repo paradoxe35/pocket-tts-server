@@ -922,3 +922,15 @@ fn abbreviated_books_read_with_their_names() {
     );
     unchanged("pt", &["Jo.", "Rm"]);
 }
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged("pt", &["Lucas 1,5-2", "Mateus 12,50-15"]);
+    check(
+        "pt",
+        &[
+            ("João 3,16-18", "João três, dezesseis a dezoito"),
+            ("No 2 Mar. 10:30", "No dois Mar. dez e trinta"),
+        ],
+    );
+}

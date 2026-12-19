@@ -825,3 +825,12 @@ fn abbreviated_books_read_with_their_names() {
     );
     unchanged("nl", &["Hand in hand", "Rom."]);
 }
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged("nl", &["Lucas 1,5-2", "Mattheüs 12,50-15"]);
+    check(
+        "nl",
+        &[("Johannes 3,16-18", "Johannes drie, zestien tot achttien")],
+    );
+}

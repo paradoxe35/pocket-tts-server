@@ -374,6 +374,17 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Dan", "Sam", "Phil", "Tim"],
     one_chapter_books: &["Johannes"],
+    numbered_books: &[
+        ("Mose", 5),
+        ("Samuel", 2),
+        ("Könige", 2),
+        ("Chronik", 2),
+        ("Korinther", 2),
+        ("Thessalonicher", 2),
+        ("Timotheus", 2),
+        ("Petrus", 2),
+        ("Johannes", 3),
+    ],
     time_markers: &["uhr", "morgens", "nachmittags", "abends"],
     roman_period: true,
     short_words: &[

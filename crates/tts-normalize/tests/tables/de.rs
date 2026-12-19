@@ -1355,3 +1355,32 @@ fn roman_numbered_books_and_comma_references() {
     );
     unchanged("de", &["Lukas 1,7-2,3", "Lukas 2,3-5 kg"]);
 }
+
+#[test]
+fn weekdays_and_months_before_times_are_no_books() {
+    check(
+        "de",
+        &[
+            (
+                "Am 2 Mo. 10:30 kommt er.",
+                "Am zwei Mo. zehn Uhr dreißig kommt er.",
+            ),
+            ("Am 2. Mo. 10:00 Uhr", "Am zwei. Mo. zehn Uhr"),
+            ("1 Mo. 3,15", "erste Mose drei, fünfzehn"),
+            ("2. Mo. 20,3", "zweite Mose zwanzig, drei"),
+            ("5. Mose 6,4-9", "fünfte Mose sechs, vier bis neun"),
+            ("4. Mose 3,5", "vierte Mose drei, fünf"),
+            ("5. Mo. 6,4", "fünfte Mose sechs, vier"),
+            ("6. Mose 3,5", "sechster Mose drei Komma fünf"),
+        ],
+    );
+}
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged("de", &["Markus 12,50-15", "Hiob 3,5-4"]);
+    check(
+        "de",
+        &[("Johannes 3,16-18", "Johannes drei, sechzehn bis achtzehn")],
+    );
+}
