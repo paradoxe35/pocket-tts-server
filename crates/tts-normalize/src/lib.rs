@@ -2150,7 +2150,17 @@ impl Scanner<'_> {
             let minutes = self.digits_at(j + 1);
             let end = j + 1 + minutes.len();
             let previous = self.previous_word(i);
-            if self.chapter_after(&previous, self.book_before(i), &hours, &minutes, end) {
+            let book = self.book_before(i);
+            // "(Mark 4:20)": a first name that opens a bracket or follows a semicolon names its
+            // book even where first names come before times.
+            let cited = book == Some(Book::FirstName)
+                && self.cited(i)
+                && minutes != "00"
+                && !self.time_marker(end);
+            // "Jean 10:05" is a time: no verse starts with a zero.
+            if (cited || self.chapter_after(&previous, book, &hours, &minutes, end))
+                && !minutes.starts_with('0')
+            {
                 return self.reference(i, true, false);
             }
             if self.char(end) == Some(':') {
@@ -2163,9 +2173,18 @@ impl Scanner<'_> {
             && self.digit(j + 1)
             && let Some(book) = self.book_before(i)
         {
+            // "Dan 10.7" where the period is no decimal point and a verse, not a date, follows a
+            // comma: no first name comes before a chapter and verse with a period otherwise.
+            let minutes = self.digits_at(j + 1);
+            let first_name = book == Book::FirstName
+                && self.data.decimal != '.'
+                && !self.data.comma_verses
+                && minutes.len() <= 2
+                && minutes != "00"
+                && !self.time_marker(j + 1 + minutes.len());
             match self.char(j) {
                 Some('.')
-                    if matches!(book, Book::Name | Book::Abbreviation { .. })
+                    if (first_name || matches!(book, Book::Name | Book::Abbreviation { .. }))
                         && !(self.data.decimal_comma
                             && self.digit_count(j + 1) == 3
                             && self.sure_point_group(j)) =>
@@ -2260,6 +2279,22 @@ impl Scanner<'_> {
             } || self.verse_like(hours, minutes, end))
     }
 
+    /// Whether the word before position `i` opens a bracket or follows a semicolon, as the book
+    /// of a reference in a list does ("(Mark 4:20)", "; John 5:24").
+    fn cited(&self, i: usize) -> bool {
+        let mut j = i;
+        while j > 0 && self.chars[j - 1].is_whitespace() {
+            j -= 1;
+        }
+        while j > 0 && self.chars[j - 1].is_alphabetic() {
+            j -= 1;
+        }
+        while j > 0 && self.chars[j - 1].is_whitespace() {
+            j -= 1;
+        }
+        j > 0 && matches!(self.chars[j - 1], '(' | '[' | ';')
+    }
+
     /// Whether "3:5", "119:105" or "12:10-12" after a name can only be a chapter and verse: no
     /// clock time, or a range whose end is no time.
     fn verse_like(&self, chapter: &str, verse: &str, end: usize) -> bool {
@@ -2276,8 +2311,8 @@ impl Scanner<'_> {
         !matches!(self.char(last), Some(':' | 'h'))
     }
 
-    /// How the word before position `i` names a book, past spaces and a period; not after an
-    /// apostrophe ("l'Est. 3,5").
+    /// How the word before position `i` names a book, past spaces and a period; after an
+    /// apostrophe only as its name ("d’Actes 2.38", not "l'Est. 3,5").
     fn book_before(&self, i: usize) -> Option<Book> {
         let mut j = i;
         while j > 0 && self.chars[j - 1].is_whitespace() {
@@ -2286,10 +2321,9 @@ impl Scanner<'_> {
         let period = j > 0 && self.chars[j - 1] == '.';
         let word = self.previous_word(i);
         let start = j - usize::from(period) - word.chars().count();
-        if start > 0 && matches!(self.chars[start - 1], '\'' | '’') {
-            return None;
-        }
+        let elided = start > 0 && matches!(self.chars[start - 1], '\'' | '’');
         self.book(&word, period)
+            .filter(|book| !elided || *book == Book::Name)
     }
 
     /// How `word`, with a `period` after it, names a book; never an abbreviated weekday or month
@@ -2396,7 +2430,9 @@ impl Scanner<'_> {
         // "Lc,17,28-37": a comma glued to the book.
         let comma = !period && self.char(after) == Some(',') && self.digit(after + 1);
         let mut start = after + usize::from(period || comma);
-        let glued = (period || comma) && self.digit(start);
+        // "Romains7:1": the chapter glued to the book.
+        let joined = self.digit(after);
+        let glued = (period || comma || joined) && self.digit(start);
         if !glued {
             if !self.char(start).is_some_and(is_space) || !self.digit(start + 1) {
                 return None;
@@ -2405,14 +2441,16 @@ impl Scanner<'_> {
         }
         let word: String = self.chars[i..after].iter().collect();
         let book = self.book(&word, period)?;
-        if book == Book::FirstName {
+        if book == Book::FirstName
+            || (joined && !matches!(book, Book::Name | Book::Abbreviation { distinct: true }))
+        {
             return None;
         }
         // "(Tite. 3:16)": no sentence ends at the period of a name that opens a bracket.
         let opens = i > 0 && matches!(self.chars[i - 1], '(' | '[');
         let name = match self.book_name(&word, book) {
             Some(name) => name.to_string(),
-            None if book == Book::Name && period && opens => word.clone(),
+            None if book == Book::Name && ((period && opens) || joined) => word.clone(),
             None => return None,
         };
         let hours = self.digits_at(start);
@@ -2504,8 +2542,8 @@ impl Scanner<'_> {
             None if numbered_only.is_some() => Book::Abbreviation { distinct: false },
             None => return None,
         };
-        // "II Cor.5:10": the chapter glued to the period.
-        let glued = period && self.digit(space);
+        // "II Cor.5:10" and "I Pierre1:3": the chapter glued to the period or the name.
+        let glued = (period || kind == Book::Name) && self.digit(space);
         if !glued && (!self.char(space).is_some_and(is_space) || !self.digit(space + 1)) {
             return None;
         }
@@ -2627,7 +2665,8 @@ impl Scanner<'_> {
             return None;
         }
         let (verse_end, _) = self.verse(verse)?;
-        if self.measure_after(verse_end) {
+        // No verse starts with a zero ("Gen 2.0", "Jean 10:05").
+        if self.char(verse) == Some('0') || self.measure_after(verse_end) {
             return None;
         }
         let list = if separator == ',' { '.' } else { ',' };
@@ -2771,8 +2810,10 @@ impl Scanner<'_> {
         let mut last: u64 = verse.parse().ok()?;
         let mut more = false;
         loop {
-            if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(end + 1) {
-                let (to_end, to) = self.verse(end + 1)?;
+            // "20:7-11", and "20:7- 11" with a space after the hyphen.
+            let to_start = self.skip_space(end + 1);
+            if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(to_start) {
+                let (to_end, to) = self.verse(to_start)?;
                 let to_word = (!self.data.to.is_empty()).then_some(self.data.to)?;
                 if let Some((s, verse, spaced)) = self.verse_separator(to_end)
                     && s == separator

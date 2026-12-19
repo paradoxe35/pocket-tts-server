@@ -966,3 +966,8 @@ fn references_with_a_space_at_the_separator() {
         ],
     );
 }
+
+#[test]
+fn references_glued_or_after_a_first_name_with_a_period() {
+    check("pt", &[("Jo 3.16", "Jo três, dezesseis")]);
+}

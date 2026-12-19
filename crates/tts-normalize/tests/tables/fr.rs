@@ -2359,7 +2359,7 @@ fn abbreviations_of_sermon_texts_with_their_period() {
             ("[Jean. 3.16]", "[Jean trois, seize]"),
             ("Voir Tite. 3:16", "Voir Tite. trois, seize"),
             ("(Sam. 3:16)", "(Sam. trois heures seize)"),
-            ("Phil 10:30", "Phil dix heures trente"),
+            ("Phil 10:30", "Philippiens dix, trente"),
             ("Ro 10:30", "Ro dix heures trente"),
             ("Math 10:30", "Math dix heures trente"),
             ("Tess 5:30", "Tess cinq heures trente"),
@@ -2378,4 +2378,105 @@ fn abbreviations_of_sermon_texts_with_their_period() {
         ],
     );
     keeps_sentences("fr", &["Voir Tite. 3:16", "Rendez-vous avec Tess. 10:30."]);
+}
+
+#[test]
+fn abbreviations_glued_chapters_and_english_names_of_sermon_texts() {
+    check(
+        "fr",
+        &[
+            ("(Eph 4.30)", "(Éphésiens quatre, trente)"),
+            ("Eph 4:30", "Éphésiens quatre, trente"),
+            ("(Matt 4.1)", "(Matthieu quatre, un)"),
+            ("(Rom 8.1-2)", "(Romains huit, un à deux)"),
+            ("(Apo 5.1)", "(Apocalypse cinq, un)"),
+            ("(Héb 11.24)", "(Hébreux onze, vingt-quatre)"),
+            ("(Gal 6.14)", "(Galates six, quatorze)"),
+            ("(Exo 13.21)", "(Exode treize, vingt et un)"),
+            ("(Phil 2.5)", "(Philippiens deux, cinq)"),
+            ("(Mal 4.5-6)", "(Malachie quatre, cinq à six)"),
+            ("(Act 2.36)", "(Actes deux, trente-six)"),
+            ("(Eze 1.15)", "(Ézéchiel un, quinze)"),
+            ("(Esa 35.8)", "(Ésaïe trente-cinq, huit)"),
+            (
+                "(I Thes 1.2-6)",
+                "(première Thessaloniciens un, deux à six)",
+            ),
+            ("(Gen 2.7)", "(Genèse deux, sept)"),
+            ("(Matth 24.27)", "(Matthieu vingt-quatre, vingt-sept)"),
+            ("(Prov 9.23)", "(Proverbes neuf, vingt-trois)"),
+            ("(Deut 23.2)", "(Deutéronome vingt-trois, deux)"),
+            ("(Éph 1.3)", "(Éphésiens un, trois)"),
+            (
+                "(Mat. 11.28-29)",
+                "(Matthieu onze, vingt-huit à vingt-neuf)",
+            ),
+            ("(Rom 8:14)", "(Romains huit, quatorze)"),
+            ("(Matt 24:12)", "(Matthieu vingt-quatre, douze)"),
+            ("(Gen 2:18)", "(Genèse deux, dix-huit)"),
+            ("(Héb 13:12)", "(Hébreux treize, douze)"),
+            ("(Esaie 7:14)", "(Ésaïe sept, quatorze)"),
+            ("(Romans 16:25)", "(Romains seize, vingt-cinq)"),
+            ("(Hebrews 11:1)", "(Hébreux onze, un)"),
+            ("(Exodus 3:14)", "(Exode trois, quatorze)"),
+            ("(Mark 4:20)", "(Mark quatre, vingt)"),
+            ("; John 5:24", "; John cinq, vingt-quatre"),
+            ("(Romain 8:22)", "(Romain huit, vingt-deux)"),
+            ("(Mathieu 5:13)", "(Mathieu cinq, treize)"),
+            (
+                "Apocalypse 2.10 : “Ne crains pas”",
+                "Apocalypse deux, dix : “Ne crains pas”",
+            ),
+            (
+                "l’accomplissement d’Actes 2.38 : “Repentez-vous”",
+                "l’accomplissement d’Actes deux, trente-huit : “Repentez-vous”",
+            ),
+            ("(Actes14:22)", "(Actes quatorze, vingt-deux)"),
+            ("(Esaïe53:1)", "(Esaïe cinquante-trois, un)"),
+            ("(Psaume116.11)", "(Psaume cent seize, onze)"),
+            ("(I Pierre1:3)", "(première Pierre un, trois)"),
+            ("(I Jean3.9)", "(première Jean trois, neuf)"),
+            ("(Romains7:1)", "(Romains sept, un)"),
+            ("(Jér. 20:7- 11)", "(Jérémie vingt, sept à onze)"),
+            ("(Dan 10.7-13)", "(Dan dix, sept à treize)"),
+            ("(Isa 53.4-5)", "(Isa cinquante-trois, quatre à cinq)"),
+            ("(Jos 1.3)", "(Jos un, trois)"),
+        ],
+    );
+}
+
+#[test]
+fn first_names_words_and_numbers_stay_before_times_and_decimals() {
+    check(
+        "fr",
+        &[
+            (
+                "Rendez-vous avec Dan 10:30.",
+                "Rendez-vous avec Dan dix heures trente.",
+            ),
+            ("Mark 4:20", "Mark quatre heures vingt"),
+            ("Jos 10:12", "Jos dix heures douze"),
+            ("(Jos 10:12)", "(Jos dix, douze)"),
+            ("Matt 10:00", "Matt dix heures"),
+            ("Rom 10:00", "Rom dix heures"),
+            ("Eph 10:30 heures", "Eph dix heures trente"),
+            ("Jean 10:05", "Jean dix heures cinq"),
+            ("Mal 10:00", "Mal dix heures"),
+            ("Le Mal 3,5", "Le Mal trois virgule cinq"),
+            ("Rom 3,5 kg", "Rom trois virgule cinq kilogrammes"),
+            ("Il pèse 2.5 kg", "Il pèse 2.5 kg"),
+            ("Le Gen 2.0 est sorti", "Le Gen 2.0 est sorti"),
+            ("Jos 1.500 personnes", "Jos mille cinq cents personnes"),
+            ("COVID19:30", "COVID19:30"),
+            ("Ex3:14", "Ex3:14"),
+            ("l'Est. 3,5", "l'Est. trois virgule cinq"),
+            ("(Dan 10:00)", "(Dan dix heures)"),
+            (
+                "Moyenne en Math. 12,5.",
+                "Moyenne en Math. douze virgule cinq.",
+            ),
+            ("Isa 10:30", "Isa dix heures trente"),
+        ],
+    );
+    keeps_sentences("fr", &["Rendez-vous avec Dan 10:30."]);
 }
