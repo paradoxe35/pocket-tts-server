@@ -891,3 +891,16 @@ fn versoes_arquivos_e_enderecos() {
 fn com_e_uma_palavra() {
     unchanged("pt", &["Ele saiu.com ela"]);
 }
+
+#[test]
+fn a_half_agrees_with_a_feminine_noun() {
+    check(
+        "pt",
+        &[
+            ("2 1/2 xícaras de farinha", "duas e meia xícaras de farinha"),
+            ("1 1/2 hora", "uma e meia hora"),
+            ("2 1/2 quilos", "dois e meio quilos"),
+            ("2 1/2", "dois e meio"),
+        ],
+    );
+}

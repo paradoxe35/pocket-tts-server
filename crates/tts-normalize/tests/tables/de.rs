@@ -1276,3 +1276,22 @@ fn strassen_und_andere_abkuerzungen() {
         &["Die Lindenstr.\n\nDann gingen wir.", "In der Hauptstr."],
     );
 }
+
+#[test]
+fn a_date_after_a_weekday_and_a_preposition() {
+    check(
+        "de",
+        &[
+            ("Am Mo., 6. Jan.", "Am Montag, sechsten Januar."),
+            ("am Mo. 6. Jan. kam er", "am Montag sechsten Januar kam er"),
+            (
+                "vom Fr., 10. Jan. bis zum So., 12. Jan.",
+                "vom Freitag, zehnten Januar bis zum Sonntag, zwölften Januar.",
+            ),
+            ("Am Montag, 6. Januar", "Am Montag, sechsten Januar"),
+            ("Der Mo., 6. Jan. war", "Der Montag, sechste Januar war"),
+            ("Montag, 6. Januar", "Montag, sechster Januar"),
+            ("Mo., 6. Jan. war", "Montag, sechster Januar war"),
+        ],
+    );
+}

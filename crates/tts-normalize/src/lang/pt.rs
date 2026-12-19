@@ -526,11 +526,43 @@ const FEMININE_NOUNS: &[&str] = &[
     "vagas",
     "semana",
     "semanas",
+    "xícara",
+    "xícaras",
+    "colher",
+    "colheres",
+    "libra",
+    "libras",
+    "onça",
+    "onças",
+    "polegada",
+    "polegadas",
+    "jarda",
+    "jardas",
 ];
 
 impl Language for Portuguese {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "dois e meio", and before a feminine noun "duas e meia xícaras", "uma e meia horas".
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        next: &str,
+    ) -> Option<String> {
+        if noun.is_some() {
+            return None;
+        }
+        let feminine = FEMININE_NOUNS.contains(&next.to_lowercase().as_str());
+        let (number, fraction) = match DATA.mixed_fractions[index] {
+            "meio" if feminine => (self.cardinal_feminine(whole)?, "meia"),
+            fraction if feminine => (self.cardinal_feminine(whole)?, fraction),
+            fraction => (self.cardinal(whole)?, fraction),
+        };
+        Some(format!("{number} e {fraction}"))
     }
 
     /// "primeira João", "segunda Coríntios", and "primeiro Samuel", "segundo Reis".

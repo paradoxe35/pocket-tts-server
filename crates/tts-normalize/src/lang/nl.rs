@@ -540,7 +540,13 @@ impl Language for Dutch {
     }
 
     /// "anderhalf", "tweeënhalf", "vierenhalf", and "drie en een kwart".
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        _: &str,
+    ) -> Option<String> {
         if noun.is_some() {
             return None;
         }

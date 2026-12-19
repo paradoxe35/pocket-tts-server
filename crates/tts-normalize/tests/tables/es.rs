@@ -944,3 +944,19 @@ fn con_y_calle() {
         ],
     );
 }
+
+#[test]
+fn a_half_agrees_with_a_feminine_noun() {
+    check(
+        "es",
+        &[
+            ("2 1/2 tazas de harina", "dos y media tazas de harina"),
+            ("1 1/2 horas", "una y media horas"),
+            ("21 1/2 tazas", "veintiuna y media tazas"),
+            ("2 3/4 tazas", "dos y tres cuartos tazas"),
+            ("2 1/2 kilos", "dos y medio kilos"),
+            ("2 1/2", "dos y medio"),
+            ("3 1/2 libros", "tres y medio libros"),
+        ],
+    );
+}

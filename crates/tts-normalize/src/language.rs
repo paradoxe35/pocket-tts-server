@@ -732,8 +732,15 @@ pub(crate) trait Language: Sync {
     }
 
     /// A whole number and the fraction of `Data::mixed_fractions` at `index`, with the noun
-    /// `noun` between them in French ("3 ans 1/2"): "two and a half".
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    /// `noun` between them in French ("3 ans 1/2"), before the word `next`: "two and a half".
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        next: &str,
+    ) -> Option<String> {
+        let _ = next;
         let data = self.data();
         let fraction = data.mixed_fractions[index];
         if noun.is_some() || fraction.is_empty() {

@@ -766,7 +766,13 @@ impl Language for German {
     }
 
     /// "zweieinhalb", "eineinhalb", "dreieinviertel": one word.
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        _: &str,
+    ) -> Option<String> {
         if noun.is_some() {
             return None;
         }

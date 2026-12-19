@@ -266,6 +266,26 @@ impl Scanner<'_> {
         self.chars[j..end].iter().collect()
     }
 
+    /// The word before the day at `i`, past a weekday and its comma ("am" in "am Mo., 6. Jan.").
+    fn word_before_day(&self, i: usize) -> String {
+        let mut j = i;
+        while j > 0 && self.chars[j - 1].is_whitespace() {
+            j -= 1;
+        }
+        j -= usize::from(j > 0 && self.chars[j - 1] == ',');
+        let period = usize::from(j > 0 && self.chars[j - 1] == '.');
+        let word = self.previous_word(j);
+        let weekday = self
+            .data
+            .short_weekdays
+            .iter()
+            .any(|(short, name)| word == *short || word == *name);
+        if word.is_empty() || !weekday {
+            return self.previous_word(i);
+        }
+        self.previous_word(j - period - word.chars().count())
+    }
+
     /// The word right after one space at `j`.
     fn next_word(&self, j: usize) -> String {
         if !self.char(j).is_some_and(is_space) {
@@ -958,7 +978,11 @@ impl Scanner<'_> {
             .to_string(),
             None => word,
         });
-        Match::new(end, self.lang.mixed_number(&whole, index, noun.as_deref())?)
+        let next = self.next_word(end);
+        let spoken = self
+            .lang
+            .mixed_number(&whole, index, noun.as_deref(), &next)?;
+        Match::new(end, spoken)
     }
 
     /// Two numbers of up to three digits joined by a hyphen or a colon at `i` ("3-1", "3 - 1",
@@ -1540,7 +1564,7 @@ impl Scanner<'_> {
             }
             let spoken = self
                 .lang
-                .ordinal_before_noun(&digits, &self.previous_word(i), &word)?;
+                .ordinal_before_noun(&digits, &self.word_before_day(i), &word)?;
             return Match::new(start + 1, spoken);
         }
         let suffix = self

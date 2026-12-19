@@ -523,6 +523,20 @@ const FEMININE_NOUNS: &[&str] = &[
     "especies",
     "opción",
     "opciones",
+    "taza",
+    "tazas",
+    "cucharada",
+    "cucharadas",
+    "cucharadita",
+    "cucharaditas",
+    "libra",
+    "libras",
+    "onza",
+    "onzas",
+    "pulgada",
+    "pulgadas",
+    "yarda",
+    "yardas",
 ];
 
 /// Common masculine nouns: "un libro", "veintiún años".
@@ -711,6 +725,26 @@ pub(crate) fn amount(
 impl Language for Spanish {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "dos y medio", and before a feminine noun "dos y media tazas", "una y media horas".
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        next: &str,
+    ) -> Option<String> {
+        if noun.is_some() {
+            return None;
+        }
+        let feminine = FEMININE_NOUNS.contains(&next.to_lowercase().as_str());
+        let (number, fraction) = match DATA.mixed_fractions[index] {
+            "medio" if feminine => (self.cardinal_feminine(whole)?, "media"),
+            fraction if feminine => (self.cardinal_feminine(whole)?, fraction),
+            fraction => (self.cardinal(whole)?, fraction),
+        };
+        Some(format!("{number} y {fraction}"))
     }
 
     /// "primera de Juan", "segunda de Corintios", and "primero de Samuel", "segundo de Reyes".

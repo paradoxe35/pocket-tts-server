@@ -748,7 +748,13 @@ impl Language for French {
 
     /// "deux et demi", and with a noun between "trois ans et demi", "deux heures et demie"; not
     /// with a word that is no noun ("3 et 1/2").
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        _: &str,
+    ) -> Option<String> {
         let fraction = DATA.mixed_fractions[index];
         let Some(noun) = noun else {
             return Some(format!("{} et {fraction}", self.cardinal(whole)?));
