@@ -179,22 +179,17 @@ fn starts_sentence(chars: &[char], start: usize) -> bool {
     line_breaks >= 2 || k == 0 || TERMINAL_PUNCTUATION.contains(chars[k - 1])
 }
 
-/// The tokens of `word` alone, as inside a sentence, without the special tokens and the leading
-/// bare space marker ("esprit" -> ['▁', 'esprit'] -> ['esprit']).
+/// The tokens of `word` alone, as inside a sentence, without the special tokens.
 fn word_pieces(
     tokenizer: &dyn TextTokenizer,
     word: &str,
     special_tokens: &HashSet<u32>,
 ) -> Result<Vec<u32>> {
-    let mut pieces: Vec<u32> = tokenizer
+    Ok(tokenizer
         .encode(word)?
         .into_iter()
         .filter(|t| !special_tokens.contains(t))
-        .collect();
-    if pieces.len() > 1 && tokenizer.decode(&pieces[..1])?.trim().is_empty() {
-        pieces.remove(0);
-    }
-    Ok(pieces)
+        .collect())
 }
 
 /// Lowercase the capitalized words inside a sentence that the tokenizer splits but knows as one
@@ -539,6 +534,7 @@ mod tests {
         "épée",
         "\u{2581}esprit",
         "\u{2581}Christ",
+        "\u{2581}lot",
     ]);
 
     /// `VOCAB` with a start and an end token around every encoding.
@@ -574,8 +570,8 @@ mod tests {
         assert_eq!(lower("dans ce Corps"), "dans ce corps");
         assert_eq!(lower("une Épée et l'Esprit"), "une épée et l'Esprit");
         assert_eq!(
-            lower("par le Saint Esprit et Christ"),
-            "par le Saint esprit et Christ"
+            lower("par le Saint Esprit et Christ avec Lot"),
+            "par le Saint Esprit et Christ avec Lot"
         );
         assert_eq!(lower("Corps du Christ."), "Corps du Christ.");
         assert_eq!(
@@ -622,7 +618,7 @@ mod tests {
     fn split_capitals_ignore_special_tokens() {
         assert_eq!(
             lowercase_split_capitals("dans ce Corps et cet Esprit", &SpecialTokenizer).unwrap(),
-            "dans ce corps et cet esprit"
+            "dans ce corps et cet Esprit"
         );
     }
 
