@@ -3503,7 +3503,7 @@ impl Scanner<'_> {
     }
 
     /// Whether the number at `i` comes after a cue of `lettered_number`, or after the last one it
-    /// read and a comma or a word of `and`, `to` or `Data::list_words`.
+    /// read and a comma, a word of `and`, `to` or `Data::list_words`, or both.
     fn lettered_cue(&self, i: usize) -> bool {
         let mut j = i;
         while j > 0 && is_space(self.chars[j - 1]) {
@@ -3543,6 +3543,9 @@ impl Scanner<'_> {
         if joiner && !period {
             j -= previous.chars().count();
             while j > 0 && is_space(self.chars[j - 1]) {
+                j -= 1;
+            }
+            if j > 0 && self.chars[j - 1] == ',' {
                 j -= 1;
             }
         } else if j > 0 && self.chars[j - 1] == ',' {

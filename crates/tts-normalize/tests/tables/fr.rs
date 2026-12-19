@@ -1829,6 +1829,7 @@ fn numbers_with_a_letter() {
             ("N° 12A, 12B et 13A", "numéro douze A, douze B et treize A"),
             ("n° 12A à 13B", "numéro douze A à treize B"),
             ("n° 12A ou 13B", "numéro douze A ou treize B"),
+            ("n° 12A, 12B, et 12C", "numéro douze A, douze B, et douze C"),
             ("n° 12A,13B", "numéro douze A, treize B"),
             ("n° 9A, 10A", "numéro neuf A, dix A"),
             ("n° 12A, 4K", "numéro douze A, 4K"),

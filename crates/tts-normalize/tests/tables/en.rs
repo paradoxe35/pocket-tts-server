@@ -2100,6 +2100,16 @@ fn numbers_with_a_letter() {
             ("No. 12A to 13B", "number twelve A to thirteen B"),
             ("No. 12A through 12C", "number twelve A through twelve C"),
             ("No. 12A or 12B", "number twelve A or twelve B"),
+            (
+                "Nos. 12A, 12B, and 12C",
+                "numbers twelve A, twelve B, and twelve C",
+            ),
+            (
+                "Nos. 12A, 12B, or 12C",
+                "numbers twelve A, twelve B, or twelve C",
+            ),
+            ("No. 12A, or 13B", "number twelve A, or thirteen B"),
+            ("No. 12A, and the 13B", "number twelve A, and the 13B"),
             ("No.132A", "number one hundred thirty-two A"),
             ("Apt 4B", "apartment four B"),
             ("No. 12A and 3D glasses", "number twelve A and 3D glasses"),
