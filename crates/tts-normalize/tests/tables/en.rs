@@ -475,10 +475,10 @@ fn words_by_a_number_in_capitals() {
     check(
         "en",
         &[
-            ("READ GEN 1:1 TONIGHT.", "Read Gen one, one tonight."),
+            ("READ GEN 1:1 TONIGHT.", "Read Genesis one, one tonight."),
             (
                 "READ 1 COR 13:4 TONIGHT.",
-                "Read first Cor thirteen, four tonight.",
+                "Read first Corinthians thirteen, four tonight.",
             ),
             ("I MAY GO TOMORROW.", "I may go tomorrow."),
             (
@@ -832,9 +832,12 @@ fn abbreviated_books_before_a_reference_in_capitals() {
         &[
             (
                 "as it says in MAL. 4:6 today.",
-                "as it says in Mal. four, six today.",
+                "as it says in Malachi four, six today.",
             ),
-            ("Read ROM. 8:3 tonight.", "Read Rom. eight, three tonight."),
+            (
+                "Read ROM. 8:3 tonight.",
+                "Read Romans eight, three tonight.",
+            ),
             ("Read JOB 1:1 tonight.", "Read Job one, one tonight."),
             (
                 "The train leaves AT 10:30 today.",
@@ -842,11 +845,11 @@ fn abbreviated_books_before_a_reference_in_capitals() {
             ),
             (
                 "Read GEN. 1:1 and HEB. 13:8 tonight.",
-                "Read Gen. one, one and Heb. thirteen, eight tonight.",
+                "Read Genesis one, one and Hebrews thirteen, eight tonight.",
             ),
             (
                 "Read PS. 23:1 and EPH. 2:8-9 tonight.",
-                "Read Ps. twenty-three, one and Eph. two, eight to nine tonight.",
+                "Read Psalm twenty-three, one and Ephesians two, eight to nine tonight.",
             ),
             (
                 "The USA 3:2 win was great.",
@@ -905,12 +908,12 @@ fn bible_references() {
                 "John 3:16-18; 4:1",
                 "John three, sixteen to eighteen; four, one",
             ),
-            ("1 Jn 5:18", "first Jn five, eighteen"),
+            ("1 Jn 5:18", "first John five, eighteen"),
             ("3 John 4", "third John four"),
-            ("1 Cor 13:4-7", "first Cor thirteen, four to seven"),
+            ("1 Cor 13:4-7", "first Corinthians thirteen, four to seven"),
             (
                 "Rom. 8:28, 31, 35",
-                "Rom. eight, twenty-eight, thirty-one, thirty-five",
+                "Romans eight, twenty-eight, thirty-one, thirty-five",
             ),
             ("John 3:16a", "John three, sixteen"),
             ("He came at 6:10.", "He came at six ten."),
@@ -967,11 +970,11 @@ fn numbers_and_times_by_a_book_name() {
             ),
             (
                 "Read Gen 1:1-2:3; Ex 3:14",
-                "Read Gen one, one to two, three; Ex three, fourteen",
+                "Read Genesis one, one to two, three; Exodus three, fourteen",
             ),
-            ("Dan. 9:27", "Dan. nine, twenty-seven"),
-            ("Phil. 4:13", "Phil. four, thirteen"),
-            ("1 Tim 3:16", "first Tim three, sixteen"),
+            ("Dan. 9:27", "Daniel nine, twenty-seven"),
+            ("Phil. 4:13", "Philippians four, thirteen"),
+            ("1 Tim 3:16", "first Timothy three, sixteen"),
         ],
     );
 }
@@ -992,7 +995,7 @@ fn numbered_books_need_a_book() {
             ("Week 2 Th 9:30 lab.", "Week two Th nine thirty lab."),
             ("I Am 6:10 ready.", "I Am six ten ready."),
             ("Matt 5:10", "Matt five, ten"),
-            ("Matt. 5:10", "Matt. five, ten"),
+            ("Matt. 5:10", "Matthew five, ten"),
             ("2 John 12", "second John twelve"),
             ("III John 4", "third John four"),
             ("1 John 4 times", "one John four times"),
@@ -1908,6 +1911,18 @@ fn postal_codes_identifiers_codes_and_phones() {
             ("ID 12345", "ID one two three four five"),
             ("ID 00123", "ID zero zero one two three"),
             (
+                "No. 12345",
+                "number twelve thousand three hundred forty-five",
+            ),
+            ("No. 012345", "number zero one two three four five"),
+            ("order No. 12345", "order number one two three four five"),
+            (
+                "invoice number 12345",
+                "invoice number one two three four five",
+            ),
+            ("#12345", "number one two three four five"),
+            ("[2,500 miles]", "[two thousand five hundred miles]"),
+            (
                 "Order No. 12345678",
                 "Order number one two three four five six seven eight",
             ),
@@ -2353,6 +2368,8 @@ fn links_and_streets_in_context() {
             ("[t](https://x.com)", "[t](x dot com)"),
             ("Mail <a@b.com>.", "Mail <a at b dot com>."),
             ("x.com", "x dot com"),
+            ("X.com", "X dot com"),
+            ("go to example.za", "go to example dot za"),
             ("'user@mail.com'", "'user at mail dot com'"),
             ("Example.com", "Example dot com"),
             (
@@ -2398,4 +2415,66 @@ fn links_and_streets_in_context() {
             "I live on Main St.) Then left.",
         ],
     );
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "en",
+        &[
+            ("Mar. 10:30", "Mar. ten thirty"),
+            ("Num. 6:24", "Numbers six, twenty-four"),
+            ("Rom. 8:28", "Romans eight, twenty-eight"),
+            ("Rev. 3:20", "Revelation three, twenty"),
+            ("Gen. 1:1", "Genesis one, one"),
+            ("Mt 5:3", "Matthew five, three"),
+            ("Jn 3:16", "John three, sixteen"),
+            ("Act 2:38", "Acts two, thirty-eight"),
+            ("Col. 1:15", "Colossians one, fifteen"),
+            ("Ex. 3:14", "Exodus three, fourteen"),
+            ("Num. 6:24", "Numbers six, twenty-four"),
+            ("1 Cor. 13:4", "first Corinthians thirteen, four"),
+            ("1 Kgs 3:5", "first Kings three, five"),
+            ("John 3.16", "John three point one six"),
+            ("Phil 4:13", "Phil four, thirteen"),
+            ("Ephesians 5:18;6:10", "Ephesians five, eighteen; six, ten"),
+        ],
+    );
+    unchanged(
+        "en",
+        &["Rev. Smith", "Mt. Everest", "Col. Sanders", "Ex. wife"],
+    );
+    check(
+        "en",
+        &[
+            ("Act 3", "Act three"),
+            ("Col. 3", "Col. three"),
+            ("Phil 6:30 pm", "Phil six thirty PM"),
+        ],
+    );
+    keeps_sentences("en", &["Read Jn 3:16. Then pray."]);
+}
+
+#[test]
+fn phone_numbers_after_a_country_code() {
+    check(
+        "en",
+        &[(
+            "+1 555 123 4567",
+            "plus one, five five five, one two three, four five six seven",
+        )],
+    );
+}
+
+#[test]
+fn o_clock_after_a_clock_time_is_said_once() {
+    check(
+        "en",
+        &[
+            ("At 3:00 o'clock", "At three o'clock"),
+            ("at 3 o'clock", "at three o'clock"),
+            ("3:30 o'clock.", "three thirty o'clock."),
+        ],
+    );
+    unchanged("en", &["+1,000 visitors", "+5 points"]);
 }

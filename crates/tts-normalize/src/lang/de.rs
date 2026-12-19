@@ -75,12 +75,61 @@ const BIBLE_BOOKS: &[&str] = &[
     "Offenbarung",
 ];
 
-/// Their usual abbreviations, for "Joh 3,16".
-const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Dan", "Gen", "Ex", "Lev", "Num", "Dtn", "Mos", "Jos", "Ri", "Sam", "Kön", "Chr", "Esr", "Neh",
-    "Est", "Hi", "Ps", "Spr", "Pred", "Koh", "Hld", "Jes", "Jer", "Klgl", "Hes", "Ez", "Hos",
-    "Obd", "Nah", "Hab", "Zef", "Hag", "Sach", "Mt", "Mk", "Lk", "Joh", "Apg", "Röm", "Kor", "Gal",
-    "Eph", "Phil", "Kol", "Thess", "Tim", "Tit", "Phlm", "Hebr", "Jak", "Petr", "Jud", "Offb",
+/// Their usual abbreviations and the names read for them, for "Joh 3,16".
+const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
+    ("Dan", "Daniel"),
+    ("Gen", "Genesis"),
+    ("Ex", "Exodus"),
+    ("Lev", "Levitikus"),
+    ("Num", "Numeri"),
+    ("Dtn", "Deuteronomium"),
+    ("Mos", "Mose"),
+    ("Jos", "Josua"),
+    ("Ri", "Richter"),
+    ("Sam", "Samuel"),
+    ("Kön", "Könige"),
+    ("Chr", "Chronik"),
+    ("Esr", "Esra"),
+    ("Neh", "Nehemia"),
+    ("Est", "Ester"),
+    ("Hi", "Hiob"),
+    ("Ps", "Psalm"),
+    ("Spr", "Sprüche"),
+    ("Pred", "Prediger"),
+    ("Koh", "Kohelet"),
+    ("Hld", "Hoheslied"),
+    ("Jes", "Jesaja"),
+    ("Jer", "Jeremia"),
+    ("Klgl", "Klagelieder"),
+    ("Hes", "Hesekiel"),
+    ("Ez", "Ezechiel"),
+    ("Hos", "Hosea"),
+    ("Obd", "Obadja"),
+    ("Nah", "Nahum"),
+    ("Hab", "Habakuk"),
+    ("Zef", "Zefanja"),
+    ("Hag", "Haggai"),
+    ("Sach", "Sacharja"),
+    ("Mt", "Matthäus"),
+    ("Mk", "Markus"),
+    ("Lk", "Lukas"),
+    ("Joh", "Johannes"),
+    ("Apg", "Apostelgeschichte"),
+    ("Röm", "Römer"),
+    ("Kor", "Korinther"),
+    ("Gal", "Galater"),
+    ("Eph", "Epheser"),
+    ("Phil", "Philipper"),
+    ("Kol", "Kolosser"),
+    ("Thess", "Thessalonicher"),
+    ("Tim", "Timotheus"),
+    ("Tit", "Titus"),
+    ("Phlm", "Philemon"),
+    ("Hebr", "Hebräer"),
+    ("Jak", "Jakobus"),
+    ("Petr", "Petrus"),
+    ("Jud", "Judas"),
+    ("Offb", "Offenbarung"),
 ];
 
 static DATA: Data = Data {
@@ -479,8 +528,6 @@ static DATA: Data = Data {
     postcodes: &["#####"],
     postcode_words: &["plz", "postleitzahl"],
     id_words: &[
-        "nr",
-        "nummer",
         "id",
         "konto",
         "kontonummer",
@@ -493,6 +540,7 @@ static DATA: Data = Data {
         "isbn",
         "ref",
     ],
+    number_words: &["nr", "nummer"],
     code_words: &[
         "flug",
         "raum",
@@ -767,7 +815,13 @@ impl Language for German {
     }
 
     /// "zweieinhalb", "eineinhalb", "dreieinviertel": one word.
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        _: &str,
+    ) -> Option<String> {
         if noun.is_some() {
             return None;
         }

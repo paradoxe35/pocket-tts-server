@@ -109,11 +109,16 @@ pub(crate) struct Data {
     pub(crate) roman_period: bool,
     /// Books whose chapter and verse follow them ("Jean 3:16", "Jean 3.16"), as written.
     pub(crate) books: &'static [&'static str],
-    /// Their usual abbreviations ("Jn", "Röm"), as written.
-    pub(crate) book_abbreviations: &'static [&'static str],
+    /// Their usual abbreviations, as written, and the names read for them ("Jn", "Jean"; "Röm",
+    /// "Römer"); they include the books of `book_first_names`.
+    pub(crate) book_abbreviations: &'static [(&'static str, &'static str)],
     /// Those that are also first names ("Tim", "Jos"): before "2,3" a decimal, and before "6:30" a
     /// time when a time marker follows or the minutes are "00".
     pub(crate) book_first_names: &'static [&'static str],
+    /// A first name of `book_first_names` before a time that may be a clock time is a name, the
+    /// time read as one, even with minutes that are not "00" ("Zamu: Isa 10:30"; "Isa 40:31" is
+    /// a chapter and verse), as names come before times in lists of turns.
+    pub(crate) first_names_before_times: bool,
     /// Words after "6:30" that make it a time after a first name that is also a book ("Phil 6:30
     /// pm"), lowercase.
     pub(crate) time_markers: &'static [&'static str],
@@ -249,6 +254,11 @@ pub(crate) struct Data {
     /// ("Order 12345 shipped", not "order 12345 units"; "Compte 12345678", not "La commune compte
     /// 12345 habitants").
     pub(crate) id_words: &'static [&'static str],
+    /// The words for "number" ("No.", "n°", "Nr."), lowercase: after one, a number of five digits
+    /// or more is an identifier when it has six digits or more, a leading zero or a hyphen, or
+    /// when a word of `id_words` in any case comes before the word ("commande n° 12345"); else a
+    /// cardinal ("au numéro 13104", "cantique numéro 125").
+    pub(crate) number_words: &'static [&'static str],
     /// Words before a code of capitals and digits ("flight UA123", "Gate B12", "Room 4B"),
     /// lowercase.
     pub(crate) code_words: &'static [&'static str],
@@ -325,6 +335,7 @@ pub(crate) const BASIC: Data = Data {
     books: &[],
     book_abbreviations: &[],
     book_first_names: &[],
+    first_names_before_times: false,
     one_chapter_books: &[],
     time_markers: &[],
     counting_nouns: &[],
@@ -379,6 +390,7 @@ pub(crate) const BASIC: Data = Data {
     postcode_words: &[],
     regions: &[],
     id_words: &[],
+    number_words: &[],
     code_words: &[],
     phone_words: &[],
     extensions: &[],
@@ -726,8 +738,15 @@ pub(crate) trait Language: Sync {
     }
 
     /// A whole number and the fraction of `Data::mixed_fractions` at `index`, with the noun
-    /// `noun` between them in French ("3 ans 1/2"): "two and a half".
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    /// `noun` between them in French ("3 ans 1/2"), before the word `next`: "two and a half".
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        next: &str,
+    ) -> Option<String> {
+        let _ = next;
         let data = self.data();
         let fraction = data.mixed_fractions[index];
         if noun.is_some() || fraction.is_empty() {

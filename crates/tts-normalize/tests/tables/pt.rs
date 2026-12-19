@@ -521,21 +521,24 @@ fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "pt",
         &[
-            ("veja (ROM. 8:14) hoje.", "veja (Rom. oito, quatorze) hoje."),
+            (
+                "veja (ROM. 8:14) hoje.",
+                "veja (Romanos oito, quatorze) hoje.",
+            ),
             (
                 "veja (ROM. 4: 11-12) hoje.",
                 "veja (Rom. quatro: onze a doze) hoje.",
             ),
             (
                 "como diz MAL. 4:6 na Bíblia.",
-                "como diz Mal. quatro, seis na Bíblia.",
+                "como diz Malaquias quatro, seis na Bíblia.",
             ),
-            ("Leia ROM. 8:3 hoje.", "Leia Rom. oito, três hoje."),
+            ("Leia ROM. 8:3 hoje.", "Leia Romanos oito, três hoje."),
             (
                 "Ele chega ÀS 10:30 amanhã.",
                 "Ele chega às dez e trinta amanhã.",
             ),
-            ("Leia GÊN. 1:1 hoje.", "Leia Gên. um, um hoje."),
+            ("Leia GÊN. 1:1 hoje.", "Leia Gênesis um, um hoje."),
             (
                 "O PSG 2:1 contra o Porto.",
                 "O PSG dois, um contra o Porto.",
@@ -570,11 +573,11 @@ fn bible_references() {
             ),
             ("I Coríntios 13:4", "primeira Coríntios treze, quatro"),
             ("2 Reis 2:11", "segundo Reis dois, onze"),
-            ("Rm 8,28-30", "Rm oito, vinte e oito a trinta"),
-            ("1 Jo 3,16", "primeira Jo três, dezesseis"),
+            ("Rm 8,28-30", "Romanos oito, vinte e oito a trinta"),
+            ("1 Jo 3,16", "primeira João três, dezesseis"),
             (
                 "Rm 8:28, 31, 35",
-                "Rm oito, vinte e oito, trinta e um, trinta e cinco",
+                "Romanos oito, vinte e oito, trinta e um, trinta e cinco",
             ),
             ("Chegou às 6:10.", "Chegou às seis e dez."),
             ("Custa 3,16 euros.", "Custa três vírgula dezesseis euros."),
@@ -590,9 +593,9 @@ fn numbers_by_a_book_name() {
         &[
             ("João 7,5", "João sete vírgula cinco"),
             ("Jo 3,16", "Jo três vírgula dezesseis"),
-            ("1 Sm 3:4", "primeiro Sm três, quatro"),
-            ("1 Rs 2:11", "primeiro Rs dois, onze"),
-            ("2 Rs 2:11", "segundo Rs dois, onze"),
+            ("1 Sm 3:4", "primeiro Samuel três, quatro"),
+            ("1 Rs 2:11", "primeiro Reis dois, onze"),
+            ("2 Rs 2:11", "segundo Reis dois, onze"),
         ],
     );
 }
@@ -890,4 +893,32 @@ fn versoes_arquivos_e_enderecos() {
 #[test]
 fn com_e_uma_palavra() {
     unchanged("pt", &["Ele saiu.com ela"]);
+}
+
+#[test]
+fn a_half_agrees_with_a_feminine_noun() {
+    check(
+        "pt",
+        &[
+            ("2 1/2 xícaras de farinha", "duas e meia xícaras de farinha"),
+            ("1 1/2 hora", "uma e meia hora"),
+            ("2 1/2 quilos", "dois e meio quilos"),
+            ("2 1/2", "dois e meio"),
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "pt",
+        &[
+            ("Jo. 3:16", "João três, dezesseis"),
+            ("Jo 3:16", "Jo três, dezesseis"),
+            ("Jn 1:17", "Jonas um, dezessete"),
+            ("Rm 8:28", "Romanos oito, vinte e oito"),
+            ("(Jo.3.16)", "(João três, dezesseis)"),
+        ],
+    );
+    unchanged("pt", &["Jo.", "Rm"]);
 }

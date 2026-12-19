@@ -321,8 +321,6 @@ static DATA: Data = Data {
     postcodes: &["#####"],
     postcode_words: &["code postal", "cp"],
     id_words: &[
-        "n",
-        "numéro",
         "réf",
         "référence",
         "facture",
@@ -335,6 +333,7 @@ static DATA: Data = Data {
         "Commande",
         "Client",
     ],
+    number_words: &["n", "numéro"],
     code_words: &[
         "vol", "salle", "porte", "siège", "quai", "voie", "terminal", "chambre",
     ],
@@ -603,12 +602,68 @@ const BIBLE_BOOKS: &[&str] = &[
     "Apocalypse",
 ];
 
-/// Their usual abbreviations, for "Jn 3.16".
-const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Gn", "Ex", "Lv", "Nb", "Dt", "Jos", "Jg", "Rt", "Sm", "Rs", "Ch", "Esd", "Né", "Est", "Jb",
-    "Ps", "Pr", "Ec", "Ct", "Es", "Is", "Jr", "Lm", "Ez", "Dn", "Os", "Jl", "Am", "Ab", "Jon",
-    "Mi", "Na", "Ha", "So", "Ag", "Za", "Ml", "Mt", "Mc", "Lc", "Jn", "Ac", "Rm", "Co", "Ga", "Ep",
-    "Ph", "Col", "Th", "Tm", "Tt", "Phm", "Hé", "He", "Jc", "Pi", "Jd", "Ap",
+/// Their usual abbreviations and the names read for them, for "Jn 3.16".
+const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
+    ("Gn", "Genèse"),
+    ("Ex", "Exode"),
+    ("Lv", "Lévitique"),
+    ("Nb", "Nombres"),
+    ("Dt", "Deutéronome"),
+    ("Jos", "Josué"),
+    ("Jg", "Juges"),
+    ("Rt", "Ruth"),
+    ("Sm", "Samuel"),
+    ("Rs", "Rois"),
+    ("Ch", "Chroniques"),
+    ("Esd", "Esdras"),
+    ("Né", "Néhémie"),
+    ("Est", "Esther"),
+    ("Jb", "Job"),
+    ("Ps", "Psaume"),
+    ("Pr", "Proverbes"),
+    ("Ec", "Ecclésiaste"),
+    ("Ct", "Cantique"),
+    ("Es", "Ésaïe"),
+    ("És", "Ésaïe"),
+    ("Is", "Isaïe"),
+    ("Jr", "Jérémie"),
+    ("Lm", "Lamentations"),
+    ("Ez", "Ézéchiel"),
+    ("Dn", "Daniel"),
+    ("Os", "Osée"),
+    ("Jl", "Joël"),
+    ("Am", "Amos"),
+    ("Ab", "Abdias"),
+    ("Jon", "Jonas"),
+    ("Mi", "Michée"),
+    ("Na", "Nahum"),
+    ("Ha", "Habacuc"),
+    ("So", "Sophonie"),
+    ("Ag", "Aggée"),
+    ("Za", "Zacharie"),
+    ("Ml", "Malachie"),
+    ("Mt", "Matthieu"),
+    ("Mc", "Marc"),
+    ("Lc", "Luc"),
+    ("Jn", "Jean"),
+    ("Ac", "Actes"),
+    ("Rm", "Romains"),
+    ("Co", "Corinthiens"),
+    ("Ga", "Galates"),
+    ("Ep", "Éphésiens"),
+    ("Ph", "Philippiens"),
+    ("Col", "Colossiens"),
+    ("Th", "Thessaloniciens"),
+    ("Tm", "Timothée"),
+    ("Tt", "Tite"),
+    ("Phm", "Philémon"),
+    ("Hé", "Hébreux"),
+    ("He", "Hébreux"),
+    ("Hb", "Hébreux"),
+    ("Jc", "Jacques"),
+    ("Pi", "Pierre"),
+    ("Jd", "Jude"),
+    ("Ap", "Apocalypse"),
 ];
 
 /// Whether `word` is a feminine noun that a number before it agrees with.
@@ -749,7 +804,13 @@ impl Language for French {
 
     /// "deux et demi", and with a noun between "trois ans et demi", "deux heures et demie"; not
     /// with a word that is no noun ("3 et 1/2").
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        _: &str,
+    ) -> Option<String> {
         let fraction = DATA.mixed_fractions[index];
         let Some(noun) = noun else {
             return Some(format!("{} et {fraction}", self.cardinal(whole)?));

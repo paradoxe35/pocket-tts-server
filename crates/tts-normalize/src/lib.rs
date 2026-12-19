@@ -97,8 +97,10 @@ impl SupportLevel {
     }
 }
 
-const OPENERS: [char; 9] = ['(', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
+const OPENERS: [char; 10] = ['(', '[', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
 const HYPHENS: [char; 2] = ['-', '–'];
+/// The most digits of an identifier, a payment card or a phone number in groups.
+const LONGEST_GROUPS: usize = 34;
 /// The characters after which a link starts even inside a word, and the apostrophe of a quote that
 /// starts a word, not of an elision ("d'exemple.fr" stays).
 const LINK_OPENERS: [char; 3] = ['(', '[', '<'];
@@ -266,6 +268,26 @@ impl Scanner<'_> {
         self.chars[j..end].iter().collect()
     }
 
+    /// The word before the day at `i`, past a weekday and its comma ("am" in "am Mo., 6. Jan.").
+    fn word_before_day(&self, i: usize) -> String {
+        let mut j = i;
+        while j > 0 && self.chars[j - 1].is_whitespace() {
+            j -= 1;
+        }
+        j -= usize::from(j > 0 && self.chars[j - 1] == ',');
+        let period = usize::from(j > 0 && self.chars[j - 1] == '.');
+        let word = self.previous_word(j);
+        let weekday = self
+            .data
+            .short_weekdays
+            .iter()
+            .any(|(short, name)| word == *short || word == *name);
+        if word.is_empty() || !weekday {
+            return self.previous_word(i);
+        }
+        self.previous_word(j - period - word.chars().count())
+    }
+
     /// The word right after one space at `j`.
     fn next_word(&self, j: usize) -> String {
         if !self.char(j).is_some_and(is_space) {
@@ -309,6 +331,7 @@ impl Scanner<'_> {
         if c.is_alphabetic() {
             return self
                 .numbered_book(i)
+                .or_else(|| self.book_reference(i))
                 .or_else(|| self.code_amount(i))
                 .or_else(|| self.local_amount(i))
                 .or_else(|| self.region_postcode(i))
@@ -336,9 +359,21 @@ impl Scanner<'_> {
             let (end, spoken) = self.quantity(i + 1)?;
             return Match::new(end, format!("{} {spoken}", self.data.minus));
         }
-        if c == '+' && self.digit(i + 1) && !self.data.plus.is_empty() {
-            let (end, spoken) = self.phone(i + 1, true)?;
-            return Match::new(end, format!("{} {spoken}", self.data.plus));
+        if c == '+' && self.digit(i + 1) {
+            let Some((end, spoken)) = self.phone(i + 1, true) else {
+                // "+5" and "+1 000" stay as written, whole.
+                let number = self.parse_number(i + 1)?;
+                let end = number.end;
+                return (number.grouped && self.is_end(end))
+                    .then(|| self.chars[i..end].iter().collect())
+                    .and_then(|written| Match::new(end, written));
+            };
+            let plus = if self.data.plus.is_empty() {
+                "+"
+            } else {
+                self.data.plus
+            };
+            return Match::new(end, format!("{plus} {spoken}"));
         }
         if let Some(currency) = currency_symbol(c) {
             return self.prefixed_amount(i + 1, currency);
@@ -958,7 +993,11 @@ impl Scanner<'_> {
             .to_string(),
             None => word,
         });
-        Match::new(end, self.lang.mixed_number(&whole, index, noun.as_deref())?)
+        let next = self.next_word(end);
+        let spoken = self
+            .lang
+            .mixed_number(&whole, index, noun.as_deref(), &next)?;
+        Match::new(end, spoken)
     }
 
     /// Two numbers of up to three digits joined by a hyphen or a colon at `i` ("3-1", "3 - 1",
@@ -1128,6 +1167,7 @@ impl Scanner<'_> {
             while let Some(separator) = self.char(j) {
                 let group = self.digits_at(j + 1);
                 if !self.data.groups.contains(&separator)
+                    || (is_space(separator) && self.after_country_code(i))
                     || group.len() != 3
                     || (self.data.decimal_comma && grouped.is_some_and(|g| g != separator))
                     || (self.data.decimal_comma
@@ -1158,6 +1198,17 @@ impl Scanner<'_> {
             grouped: grouped.is_some(),
             end: j,
         })
+    }
+
+    /// Whether the number at `i` follows a country code and groups of a phone number apart by
+    /// spaces ("+255 712 345 678"), whose groups are no thousands.
+    fn after_country_code(&self, i: usize) -> bool {
+        let mut k = i;
+        while k > 0 && i - k <= LONGEST_GROUPS && (self.digit(k - 1) || is_space(self.chars[k - 1]))
+        {
+            k -= 1;
+        }
+        k > 0 && k < i && self.chars[k - 1] == '+'
     }
 
     /// Whether the point at `j`, before three digits, is sure to separate thousands where it may
@@ -1540,7 +1591,7 @@ impl Scanner<'_> {
             }
             let spoken = self
                 .lang
-                .ordinal_before_noun(&digits, &self.previous_word(i), &word)?;
+                .ordinal_before_noun(&digits, &self.word_before_day(i), &word)?;
             return Match::new(start + 1, spoken);
         }
         let suffix = self
@@ -2099,14 +2150,7 @@ impl Scanner<'_> {
             let minutes = self.digits_at(j + 1);
             let end = j + 1 + minutes.len();
             let previous = self.previous_word(i);
-            let is_reference = !self.data.books.is_empty()
-                && previous.chars().next().is_some_and(char::is_uppercase)
-                && !self.lang.is_time_word(&previous)
-                && (match self.book_before(i) {
-                    Some(Book::FirstName) => minutes != "00" && !self.time_marker(end),
-                    book => book.is_some(),
-                } || self.verse_like(&hours, &minutes, end));
-            if is_reference {
+            if self.chapter_after(&previous, self.book_before(i), &hours, &minutes, end) {
                 return self.reference(i, true, false);
             }
             if self.char(end) == Some(':') {
@@ -2129,7 +2173,10 @@ impl Scanner<'_> {
                     return self.reference(i, true, false);
                 }
                 Some(',') if book != Book::FirstName => {
-                    let distinct = book == Book::Abbreviation { distinct: true };
+                    // Where "3,16" is also a decimal ("Yoh 3,16"), only more chapters or verses
+                    // make it a reference.
+                    let distinct =
+                        book == Book::Abbreviation { distinct: true } && !self.data.decimal_comma;
                     if let Some(m) = self.reference(i, distinct, book == Book::Name) {
                         return Some(m);
                     }
@@ -2174,6 +2221,31 @@ impl Scanner<'_> {
         book && !self.measure_after(number.end)
     }
 
+    /// Whether "6:30", its minutes ending at `end`, is a chapter and verse after the word
+    /// `previous` that names `book`: after a capitalized word that is no time word, a book's name,
+    /// an abbreviation, a first name or the start of a name before minutes that are not "00" and no
+    /// time marker ("Phil 6:30 pm", "Kla. 10:00", "Yoh 10:30 asubuhi"), or any capitalized word
+    /// before numbers that are no time.
+    fn chapter_after(
+        &self,
+        previous: &str,
+        book: Option<Book>,
+        hours: &str,
+        minutes: &str,
+        end: usize,
+    ) -> bool {
+        !self.data.books.is_empty()
+            && previous.chars().next().is_some_and(char::is_uppercase)
+            && !self.lang.is_time_word(previous)
+            && (match book {
+                Some(Book::FirstName) if self.data.first_names_before_times => false,
+                Some(Book::FirstName | Book::Start | Book::Abbreviation { .. }) => {
+                    minutes != "00" && !self.time_marker(end)
+                }
+                book => book.is_some(),
+            } || self.verse_like(hours, minutes, end))
+    }
+
     /// Whether "3:5", "119:105" or "12:10-12" after a name can only be a chapter and verse: no
     /// clock time, or a range whose end is no time.
     fn verse_like(&self, chapter: &str, verse: &str, end: usize) -> bool {
@@ -2206,28 +2278,134 @@ impl Scanner<'_> {
         self.book(&word, period)
     }
 
-    /// How `word`, with a `period` after it, names a book.
+    /// How `word`, with a `period` after it, names a book; never an abbreviated weekday or month,
+    /// in any case ("Mo. 10:30", "Mar. 10:30", "Jue 10:30").
     fn book(&self, word: &str, period: bool) -> Option<Book> {
-        if self.data.books.contains(&word) {
-            return Some(Book::Name);
-        }
-        if self.data.book_first_names.contains(&word) {
-            return Some(if period {
+        let book = if self.data.book_first_names.contains(&word) {
+            if period {
                 Book::Abbreviation { distinct: false }
             } else {
                 Book::FirstName
-            });
-        }
-        if self.data.book_abbreviations.contains(&word) {
+            }
+        } else if self.data.books.contains(&word) {
+            return Some(Book::Name);
+        } else if self.data.book_abbreviations.iter().any(|(a, _)| *a == word) {
             let common = case::common_words(self.data)
                 .is_some_and(|words| words.contains_key(&word.to_lowercase()));
             let distinct =
                 !common && (word.chars().count() >= 3 || !word.chars().any(case::is_vowel));
-            return Some(Book::Abbreviation { distinct });
+            Book::Abbreviation { distinct }
+        } else if period
+            && word.chars().next().is_some_and(char::is_uppercase)
+            && starts_name(word, self.data.books)
+        {
+            Book::Start
+        } else {
+            return None;
+        };
+        let lower = || word.chars().flat_map(char::to_lowercase);
+        let mut calendar = self
+            .data
+            .short_weekdays
+            .iter()
+            .chain(self.data.short_months);
+        let date =
+            calendar.any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()));
+        (!date).then_some(book)
+    }
+
+    /// The name of the book that `word`, which names it as `book`, abbreviates: from
+    /// `Data::book_abbreviations`, or the one book, in its spellings, whose name it starts
+    /// ("Rom." is "Romains", "Apoc." is "Apocalypse"); `None` for a name.
+    fn book_name(&self, word: &str, book: Book) -> Option<&'static str> {
+        if book != Book::Start {
+            let mut abbreviations = self.data.book_abbreviations.iter();
+            return abbreviations
+                .find(|(a, _)| *a == word)
+                .map(|(_, name)| *name);
         }
-        let start = word.chars().next().is_some_and(char::is_uppercase)
-            && starts_name(word, self.data.books);
-        (period && start).then_some(Book::Start)
+        let plain = |name: &str| case::unaccented(name).collect::<String>();
+        let start = plain(word);
+        let mut names = self
+            .data
+            .books
+            .iter()
+            .filter(|name| plain(name).starts_with(&start));
+        let first = names.next()?;
+        let spelled = plain(first);
+        names
+            .all(|name| {
+                let other = plain(name);
+                other.starts_with(&spelled) || spelled.starts_with(&other)
+            })
+            .then_some(*first)
+    }
+
+    /// An abbreviated book and its chapter and verse, read with the book's name: "Rom. 8:28" is
+    /// "Romains huit, vingt-huit", "Jn 3:16" is "Jean trois, seize", and "Jn.5.24" with its period
+    /// is "Jean cinq, vingt-quatre" in a language with a decimal comma. Without a chapter and verse
+    /// the abbreviation stays as written ("Rev.", "Mt. Everest"), and so does a first name without
+    /// a period ("Phil 4:13", but "Phil. 4:13" is "Philippians four, thirteen").
+    fn book_reference(&self, i: usize) -> Option<Match> {
+        if !self.chars[i].is_uppercase() {
+            return None;
+        }
+        let letters = self.chars[i..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        let after = i + letters;
+        let period = self.char(after) == Some('.');
+        let mut start = after + usize::from(period);
+        let glued = period && self.digit(start);
+        if !glued {
+            if !self.char(start).is_some_and(is_space) || !self.digit(start + 1) {
+                return None;
+            }
+            start += 1;
+        }
+        let word: String = self.chars[i..after].iter().collect();
+        let book = self.book(&word, period)?;
+        if book == Book::FirstName {
+            return None;
+        }
+        let name = self.book_name(&word, book)?;
+        let hours = self.digits_at(start);
+        let j = start + hours.len();
+        if hours.len() > 3 || !self.digit(j + 1) {
+            return None;
+        }
+        let comma = self.data.decimal != '.' || self.data.decimal_comma;
+        let reference = match self.char(j)? {
+            ':' => {
+                let minutes = self.digits_at(j + 1);
+                let end = j + 1 + minutes.len();
+                if !self.chapter_after(&word, Some(book), &hours, &minutes, end) {
+                    return None;
+                }
+                self.reference(start, true, false)?
+            }
+            '.' if comma
+                && !(self.data.decimal_comma
+                    && self.digit_count(j + 1) == 3
+                    && self.sure_point_group(j)) =>
+            {
+                let minutes = self.digits_at(j + 1);
+                let end = j + 1 + minutes.len();
+                if minutes == "00" || self.time_marker(end) {
+                    return None;
+                }
+                self.reference(start, true, false)?
+            }
+            ',' if comma => {
+                let distinct =
+                    book == Book::Abbreviation { distinct: true } && !self.data.decimal_comma;
+                self.reference(start, distinct, false)?
+            }
+            _ => return None,
+        };
+        let gap = if glued { ' ' } else { self.chars[start - 1] };
+        Match::new(reference.end, format!("{name}{gap}{}", reference.spoken))
     }
 
     /// A book numbered before its name, 1 to 3 or I to III, with its chapter and verse: "1 Jean
@@ -2266,10 +2444,8 @@ impl Scanner<'_> {
         let after = j + letters;
         let period = self.char(after) == Some('.');
         let space = after + usize::from(period);
-        if self.book(&book, period).is_none()
-            || !self.char(space).is_some_and(is_space)
-            || !self.digit(space + 1)
-        {
+        let kind = self.book(&book, period)?;
+        if !self.char(space).is_some_and(is_space) || !self.digit(space + 1) {
             return None;
         }
         let reference = match self.reference(space + 1, true, false) {
@@ -2279,8 +2455,10 @@ impl Scanner<'_> {
             }
             None => return None,
         };
-        let mut spoken = self.lang.numbered_book(number, &book)?;
-        spoken.extend(&self.chars[after..space + 1]);
+        let name = self.book_name(&book, kind);
+        let mut spoken = self.lang.numbered_book(number, name.unwrap_or(&book))?;
+        let gap = if name.is_some() { space } else { after };
+        spoken.extend(&self.chars[gap..space + 1]);
         spoken.push_str(&reference.spoken);
         Match::new(reference.end, spoken)
     }
@@ -2370,6 +2548,9 @@ impl Scanner<'_> {
                 break;
             };
             spoken.extend(&self.chars[end..next]);
+            if !self.chars[next - 1].is_whitespace() {
+                spoken.push(' ');
+            }
             spoken.push_str(&more);
             end = more_end;
             chapters = true;
@@ -2547,6 +2728,23 @@ impl Scanner<'_> {
         if !hour_word.is_empty() && self.next_word(end) == hour_word {
             end += 1 + hour_word.chars().count();
         }
+        // "10:30 heures" is "dix heures trente", the word of the hour said once.
+        let next: String = if self.char(end).is_some_and(is_space) {
+            self.chars[end + 1..]
+                .iter()
+                .take_while(|c| c.is_alphabetic() || matches!(c, '\'' | '’'))
+                .flat_map(|c| c.to_lowercase())
+                .collect()
+        } else {
+            String::new()
+        };
+        let after = end + 1 + next.chars().count();
+        if self.data.time_markers.contains(&next.as_str())
+            && spoken.split(' ').any(|word| word == next)
+            && self.is_end(after)
+        {
+            end = after;
+        }
         // "9:00-17:00", "9h-17h", "10:30-11:30pm", "11:00-noon"
         if !self.range_end.get()
             && self.char(end).is_some_and(|c| HYPHENS.contains(&c))
@@ -2708,36 +2906,48 @@ impl Scanner<'_> {
     /// Whether one of `words` ends right before position `i`, past spaces and the punctuation
     /// between a word and a number ("Tél. : 06", "n° 12", "ID: 00123", "C.P. 28001"), in any case.
     fn after_words(&self, i: usize, words: &[&str]) -> bool {
+        self.cue_start(i, words, false).is_some()
+    }
+
+    /// Where the word of `words` that `after_words` finds before position `i` starts; with
+    /// `any_case`, a word written with its capital is also found in lowercase.
+    fn cue_start(&self, i: usize, words: &[&str], any_case: bool) -> Option<usize> {
         let mut end = i;
         while end > 0 && (is_space(self.chars[end - 1]) || ".:°º#".contains(self.chars[end - 1]))
         {
             end -= 1;
         }
-        words.iter().any(|word| {
-            let length = word.chars().count();
-            let Some(start) = end.checked_sub(length) else {
-                return false;
-            };
-            (start == 0 || !self.chars[start - 1].is_alphanumeric())
+        words.iter().find_map(|word| {
+            let start = end.checked_sub(word.chars().count())?;
+            let found = (start == 0 || !self.chars[start - 1].is_alphanumeric())
                 && self.chars[start..end]
                     .iter()
                     .zip(word.chars())
-                    .all(|(&c, w)| c == w || c.to_lowercase().eq([w]))
+                    .all(|(&c, w)| {
+                        c == w
+                            || c.to_lowercase().eq([w])
+                            || (any_case && c.to_lowercase().eq(w.to_lowercase()))
+                    });
+            found.then_some(start)
         })
     }
 
     /// The groups of digits at `i` joined by one of `separators`, the same one between all of
-    /// them, that separator, and where they end.
+    /// them, that separator, and where they end; past `LONGEST_GROUPS` digits it stops, as no
+    /// identifier, card or phone number is that long, so that a run of numbers is read in linear
+    /// time.
     fn digit_groups(&self, i: usize, separators: &[char]) -> (Vec<String>, Option<char>, usize) {
         let mut groups = vec![self.digits_at(i)];
         let mut j = i + groups[0].len();
+        let mut digits = groups[0].len();
         let separator = self
             .char(j)
             .filter(|c| separators.contains(c) && self.digit(j + 1));
         if let Some(separator) = separator {
-            while self.char(j) == Some(separator) && self.digit(j + 1) {
+            while self.char(j) == Some(separator) && self.digit(j + 1) && digits <= LONGEST_GROUPS {
                 let group = self.digits_at(j + 1);
                 j += 1 + group.len();
+                digits += group.len();
                 groups.push(group);
             }
         }
@@ -2909,8 +3119,8 @@ impl Scanner<'_> {
     }
 
     /// An identifier read digit by digit, a pause between its groups: after a word of
-    /// `Data::id_words` or "#", with five digits or more, alone or in groups joined by hyphens
-    /// ("ID 12345", "#12345", "ref. 2024-00123", "ISBN 0-306-40615-2"); an ISBN of four or five
+    /// `Data::id_words`, "#" or, as `Data::number_words` tells, a word for "number", with five
+    /// digits or more, alone or in groups joined by hyphens ("ID 12345", "#12345", "ref. 2024-00123", "ISBN 0-306-40615-2"); an ISBN of four or five
     /// groups and 10 or 13 digits ending with its check digit ("978-3-16-148410-0",
     /// "0-8044-2957-X"); or a payment card's number in four groups of four digits or 4, 6 and 5
     /// ("4111 1111 1111 1111"), unless they are all years.
@@ -2928,9 +3138,18 @@ impl Scanner<'_> {
         let digits: usize = groups.iter().map(String::len).sum();
         let lengths: Vec<usize> = groups.iter().map(String::len).collect();
         let cue = || {
+            let long = digits > 5 || groups.len() > 1 || groups[0].starts_with('0');
+            let number = || {
+                self.cue_start(i, self.data.number_words, false)
+                    .is_some_and(|start| {
+                        long || self.cue_start(start, self.data.id_words, true).is_some()
+                    })
+            };
             separator != Some(' ')
                 && digits >= 5
-                && ((i > 0 && self.chars[i - 1] == '#') || self.after_words(i, self.data.id_words))
+                && ((i > 0 && self.chars[i - 1] == '#')
+                    || self.after_words(i, self.data.id_words)
+                    || number())
         };
         let isbn = separator == Some('-')
             && (4..=5).contains(&groups.len())

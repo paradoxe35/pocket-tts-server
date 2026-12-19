@@ -69,13 +69,79 @@ const BIBLE_BOOKS: &[&str] = &[
     "Apocalipsis",
 ];
 
-/// Their usual abbreviations, for "Jn 3:16".
-const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Ti", "Gn", "Gén", "Éx", "Ex", "Lv", "Lev", "Nm", "Núm", "Dt", "Jos", "Jue", "Rt", "Sam", "Re",
-    "Cr", "Esd", "Neh", "Est", "Sal", "Pr", "Prov", "Ec", "Ecl", "Cnt", "Is", "Jer", "Lm", "Lam",
-    "Ez", "Dn", "Jl", "Abd", "Jon", "Miq", "Nah", "Hab", "Sof", "Hag", "Zac", "Mal", "Mt", "Mc",
-    "Lc", "Jn", "Hch", "Ro", "Rom", "Co", "Cor", "Gá", "Gál", "Ef", "Fil", "Flp", "Col", "Ts",
-    "Tes", "Tim", "Tit", "Flm", "Heb", "Stg", "Sant", "Pe", "Jud", "Ap", "Apoc",
+/// Their usual abbreviations and the names read for them, for "Jn 3:16".
+const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
+    ("Ti", "Timoteo"),
+    ("Gn", "Génesis"),
+    ("Gén", "Génesis"),
+    ("Éx", "Éxodo"),
+    ("Ex", "Éxodo"),
+    ("Lv", "Levítico"),
+    ("Lev", "Levítico"),
+    ("Nm", "Números"),
+    ("Núm", "Números"),
+    ("Dt", "Deuteronomio"),
+    ("Jos", "Josué"),
+    ("Jue", "Jueces"),
+    ("Rt", "Rut"),
+    ("Sam", "Samuel"),
+    ("Re", "Reyes"),
+    ("Cr", "Crónicas"),
+    ("Esd", "Esdras"),
+    ("Neh", "Nehemías"),
+    ("Est", "Ester"),
+    ("Sal", "Salmo"),
+    ("Pr", "Proverbios"),
+    ("Prov", "Proverbios"),
+    ("Ec", "Eclesiastés"),
+    ("Ecl", "Eclesiastés"),
+    ("Cnt", "Cantares"),
+    ("Is", "Isaías"),
+    ("Jer", "Jeremías"),
+    ("Lm", "Lamentaciones"),
+    ("Lam", "Lamentaciones"),
+    ("Ez", "Ezequiel"),
+    ("Dn", "Daniel"),
+    ("Os", "Oseas"),
+    ("Jl", "Joel"),
+    ("Am", "Amós"),
+    ("Abd", "Abdías"),
+    ("Jon", "Jonás"),
+    ("Miq", "Miqueas"),
+    ("Nah", "Nahúm"),
+    ("Hab", "Habacuc"),
+    ("Sof", "Sofonías"),
+    ("Hag", "Hageo"),
+    ("Zac", "Zacarías"),
+    ("Mal", "Malaquías"),
+    ("Mt", "Mateo"),
+    ("Mr", "Marcos"),
+    ("Mc", "Marcos"),
+    ("Lc", "Lucas"),
+    ("Jn", "Juan"),
+    ("Hch", "Hechos"),
+    ("Ro", "Romanos"),
+    ("Rom", "Romanos"),
+    ("Co", "Corintios"),
+    ("Cor", "Corintios"),
+    ("Gá", "Gálatas"),
+    ("Gál", "Gálatas"),
+    ("Ef", "Efesios"),
+    ("Fil", "Filipenses"),
+    ("Flp", "Filipenses"),
+    ("Col", "Colosenses"),
+    ("Ts", "Tesalonicenses"),
+    ("Tes", "Tesalonicenses"),
+    ("Tim", "Timoteo"),
+    ("Tit", "Tito"),
+    ("Flm", "Filemón"),
+    ("Heb", "Hebreos"),
+    ("Stg", "Santiago"),
+    ("Sant", "Santiago"),
+    ("Pe", "Pedro"),
+    ("Jud", "Judas"),
+    ("Ap", "Apocalipsis"),
+    ("Apoc", "Apocalipsis"),
 ];
 
 static DATA: Data = Data {
@@ -401,9 +467,6 @@ static DATA: Data = Data {
     postcodes: &["#####"],
     postcode_words: &["código postal", "cp", "c.p"],
     id_words: &[
-        "n",
-        "núm",
-        "número",
         "referencia",
         "ref",
         "id",
@@ -413,6 +476,7 @@ static DATA: Data = Data {
         "Cuenta",
         "Factura",
     ],
+    number_words: &["n", "núm", "número"],
     code_words: &[
         "vuelo",
         "sala",
@@ -525,6 +589,20 @@ const FEMININE_NOUNS: &[&str] = &[
     "especies",
     "opción",
     "opciones",
+    "taza",
+    "tazas",
+    "cucharada",
+    "cucharadas",
+    "cucharadita",
+    "cucharaditas",
+    "libra",
+    "libras",
+    "onza",
+    "onzas",
+    "pulgada",
+    "pulgadas",
+    "yarda",
+    "yardas",
 ];
 
 /// Common masculine nouns: "un libro", "veintiún años".
@@ -713,6 +791,26 @@ pub(crate) fn amount(
 impl Language for Spanish {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "dos y medio", and before a feminine noun "dos y media tazas", "una y media horas".
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        next: &str,
+    ) -> Option<String> {
+        if noun.is_some() {
+            return None;
+        }
+        let feminine = FEMININE_NOUNS.contains(&next.to_lowercase().as_str());
+        let (number, fraction) = match DATA.mixed_fractions[index] {
+            "medio" if feminine => (self.cardinal_feminine(whole)?, "media"),
+            fraction if feminine => (self.cardinal_feminine(whole)?, fraction),
+            fraction => (self.cardinal(whole)?, fraction),
+        };
+        Some(format!("{number} y {fraction}"))
     }
 
     /// "primera de Juan", "segunda de Corintios", and "primero de Samuel", "segundo de Reyes".

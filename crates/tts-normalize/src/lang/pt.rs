@@ -75,12 +75,62 @@ const BIBLE_BOOKS: &[&str] = &[
     "Apocalipse",
 ];
 
-/// Their usual abbreviations, for "Jo 3:16".
-const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Gn", "Êx", "Ex", "Lv", "Nm", "Dt", "Js", "Jz", "Rt", "Sm", "Rs", "Cr", "Ed", "Ne", "Et", "Sl",
-    "Pv", "Ec", "Ct", "Is", "Jr", "Lm", "Ez", "Dn", "Jl", "Am", "Ob", "Jn", "Mq", "Hc", "Sf", "Ag",
-    "Zc", "Ml", "Mt", "Mc", "Lc", "Jo", "At", "Rm", "Co", "Gl", "Ef", "Fp", "Cl", "Ts", "Tm", "Tt",
-    "Fm", "Hb", "Tg", "Pe", "Jd", "Ap",
+/// Their usual abbreviations and the names read for them, for "Jo 3:16".
+const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
+    ("Gn", "Gênesis"),
+    ("Êx", "Êxodo"),
+    ("Ex", "Êxodo"),
+    ("Lv", "Levítico"),
+    ("Nm", "Números"),
+    ("Dt", "Deuteronômio"),
+    ("Js", "Josué"),
+    ("Jz", "Juízes"),
+    ("Rt", "Rute"),
+    ("Sm", "Samuel"),
+    ("Rs", "Reis"),
+    ("Cr", "Crônicas"),
+    ("Ed", "Esdras"),
+    ("Ne", "Neemias"),
+    ("Et", "Ester"),
+    ("Sl", "Salmo"),
+    ("Pv", "Provérbios"),
+    ("Ec", "Eclesiastes"),
+    ("Ct", "Cânticos"),
+    ("Is", "Isaías"),
+    ("Jr", "Jeremias"),
+    ("Lm", "Lamentações"),
+    ("Ez", "Ezequiel"),
+    ("Dn", "Daniel"),
+    ("Jl", "Joel"),
+    ("Am", "Amós"),
+    ("Ob", "Obadias"),
+    ("Jn", "Jonas"),
+    ("Mq", "Miqueias"),
+    ("Hc", "Habacuque"),
+    ("Sf", "Sofonias"),
+    ("Ag", "Ageu"),
+    ("Zc", "Zacarias"),
+    ("Ml", "Malaquias"),
+    ("Mt", "Mateus"),
+    ("Mc", "Marcos"),
+    ("Lc", "Lucas"),
+    ("Jo", "João"),
+    ("At", "Atos"),
+    ("Rm", "Romanos"),
+    ("Co", "Coríntios"),
+    ("Gl", "Gálatas"),
+    ("Ef", "Efésios"),
+    ("Fp", "Filipenses"),
+    ("Cl", "Colossenses"),
+    ("Ts", "Tessalonicenses"),
+    ("Tm", "Timóteo"),
+    ("Tt", "Tito"),
+    ("Fm", "Filemom"),
+    ("Hb", "Hebreus"),
+    ("Tg", "Tiago"),
+    ("Pe", "Pedro"),
+    ("Jd", "Judas"),
+    ("Ap", "Apocalipse"),
 ];
 
 static DATA: Data = Data {
@@ -369,8 +419,6 @@ static DATA: Data = Data {
     postcodes: &["#####-###", "####-###"],
     postcode_words: &["cep", "código postal"],
     id_words: &[
-        "n",
-        "número",
         "referência",
         "ref",
         "id",
@@ -380,6 +428,7 @@ static DATA: Data = Data {
         "Fatura",
         "Processo",
     ],
+    number_words: &["n", "número"],
     code_words: &[
         "voo",
         "sala",
@@ -527,11 +576,43 @@ const FEMININE_NOUNS: &[&str] = &[
     "vagas",
     "semana",
     "semanas",
+    "xícara",
+    "xícaras",
+    "colher",
+    "colheres",
+    "libra",
+    "libras",
+    "onça",
+    "onças",
+    "polegada",
+    "polegadas",
+    "jarda",
+    "jardas",
 ];
 
 impl Language for Portuguese {
     fn data(&self) -> &'static Data {
         &DATA
+    }
+
+    /// "dois e meio", and before a feminine noun "duas e meia xícaras", "uma e meia horas".
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        next: &str,
+    ) -> Option<String> {
+        if noun.is_some() {
+            return None;
+        }
+        let feminine = FEMININE_NOUNS.contains(&next.to_lowercase().as_str());
+        let (number, fraction) = match DATA.mixed_fractions[index] {
+            "meio" if feminine => (self.cardinal_feminine(whole)?, "meia"),
+            fraction if feminine => (self.cardinal_feminine(whole)?, fraction),
+            fraction => (self.cardinal(whole)?, fraction),
+        };
+        Some(format!("{number} e {fraction}"))
     }
 
     /// "primeira João", "segunda Coríntios", and "primeiro Samuel", "segundo Reis".

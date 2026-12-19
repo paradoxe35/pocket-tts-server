@@ -668,3 +668,57 @@ fn links_stay_as_written() {
         ],
     );
 }
+
+#[test]
+fn thousands_apart_by_a_space_and_abbreviated_books() {
+    check(
+        "sw",
+        &[
+            ("2 500 shilingi", "elfu mbili mia tano shilingi"),
+            ("[2 500 shilingi]", "[elfu mbili mia tano shilingi]"),
+            ("watu 10 000", "watu elfu kumi"),
+            ("Yoh 3:16", "Yohana tatu, kumi na sita"),
+            ("Rum. 8:28", "Warumi nane, ishirini na nane"),
+            ("Mt 5:3", "Mathayo tano, tatu"),
+            ("Mdo 2:38", "Matendo mbili, thelathini na nane"),
+            ("1 Kor 13:4", "Wakorintho wa kwanza kumi na tatu, nne"),
+            ("Ufu. 3:20", "Ufunuo tatu, ishirini"),
+            ("Yoh 3,16; 4,1", "Yohana tatu, kumi na sita; nne, moja"),
+            ("Yoh 10:00", "Yoh saa nne"),
+            ("Yoh 10:30 asubuhi", "Yoh saa nne na nusu asubuhi"),
+            ("Mch. 10:30", "Mch. saa nne na nusu"),
+        ],
+    );
+    check("sw", &[("Mch. Yohana", "Mchungaji Yohana")]);
+    unchanged("sw", &["Yoh 3,16", "Yoh."]);
+}
+
+#[test]
+fn names_before_times_and_phones_after_a_country_code() {
+    check(
+        "sw",
+        &[
+            (
+                "Zamu: Isa 10:30, Tim 9:15, Sam 8:45",
+                "Zamu: Isa saa nne na nusu, Tim saa tatu na robo, Sam saa tatu kasorobo",
+            ),
+            ("Dan 10:30", "Dan saa nne na nusu"),
+            ("Mal 3:10", "Malaki tatu, kumi"),
+            ("Mat 6:33", "Mathayo sita, thelathini na tatu"),
+            ("Yuda 1:24", "Yuda moja, ishirini na nne"),
+            ("Isa 40:31", "Isa arobaini, thelathini na moja"),
+            ("Isa. 40:31", "Isaya arobaini, thelathini na moja"),
+            ("1 Sam 3:4", "Samweli wa kwanza tatu, nne"),
+            ("Yuda 1:3", "Yuda moja, tatu"),
+            ("Yoh 3:16", "Yohana tatu, kumi na sita"),
+            ("Rum 8:28", "Warumi nane, ishirini na nane"),
+            ("Mwa 1:1", "Mwanzo moja, moja"),
+            ("Zab 23:1", "Zaburi ishirini na tatu, moja"),
+            ("Mt 5:3", "Mathayo tano, tatu"),
+            (
+                "simu +255 712 345 678",
+                "simu + mbili tano tano, saba moja mbili, tatu nne tano, sita saba nane",
+            ),
+        ],
+    );
+}

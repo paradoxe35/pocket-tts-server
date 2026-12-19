@@ -79,13 +79,66 @@ const BIBLE_BOOKS: &[&str] = &[
     "Openbaring",
 ];
 
-/// Their usual abbreviations, for "Joh 3:16".
-const BOOK_ABBREVIATIONS: &[&str] = &[
-    "Gen", "Ex", "Lev", "Num", "Deut", "Joz", "Richt", "Sam", "Kon", "Kron", "Neh", "Est", "Ps",
-    "Spr", "Pred", "Hoogl", "Jes", "Jer", "Klaagl", "Ez", "Dan", "Hos", "Ob", "Jon", "Nah", "Hab",
-    "Sef", "Hag", "Zach", "Mal", "Mat", "Matt", "Mt", "Mc", "Mk", "Luc", "Lc", "Lk", "Joh", "Rom",
-    "Kor", "Gal", "Ef", "Fil", "Kol", "Tess", "Thess", "Tim", "Tit", "Filem", "Hebr", "Heb", "Jak",
-    "Petr", "Pet", "Jud", "Openb",
+/// Their usual abbreviations and the names read for them, for "Joh 3:16".
+const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
+    ("Gen", "Genesis"),
+    ("Ex", "Exodus"),
+    ("Lev", "Leviticus"),
+    ("Num", "Numeri"),
+    ("Deut", "Deuteronomium"),
+    ("Joz", "Jozua"),
+    ("Richt", "Richteren"),
+    ("Sam", "Samuel"),
+    ("Kon", "Koningen"),
+    ("Kron", "Kronieken"),
+    ("Neh", "Nehemia"),
+    ("Est", "Ester"),
+    ("Ps", "Psalm"),
+    ("Spr", "Spreuken"),
+    ("Pred", "Prediker"),
+    ("Hoogl", "Hooglied"),
+    ("Jes", "Jesaja"),
+    ("Jer", "Jeremia"),
+    ("Klaagl", "Klaagliederen"),
+    ("Ez", "Ezechiël"),
+    ("Dan", "Daniël"),
+    ("Hos", "Hosea"),
+    ("Ob", "Obadja"),
+    ("Jon", "Jona"),
+    ("Nah", "Nahum"),
+    ("Hab", "Habakuk"),
+    ("Sef", "Sefanja"),
+    ("Hag", "Haggai"),
+    ("Zach", "Zacharia"),
+    ("Mal", "Maleachi"),
+    ("Mat", "Matteüs"),
+    ("Matt", "Matteüs"),
+    ("Mt", "Matteüs"),
+    ("Mc", "Markus"),
+    ("Mk", "Markus"),
+    ("Luc", "Lucas"),
+    ("Lc", "Lucas"),
+    ("Lk", "Lucas"),
+    ("Joh", "Johannes"),
+    ("Hand", "Handelingen"),
+    ("Rom", "Romeinen"),
+    ("Kor", "Korintiërs"),
+    ("Gal", "Galaten"),
+    ("Ef", "Efeziërs"),
+    ("Fil", "Filippenzen"),
+    ("Kol", "Kolossenzen"),
+    ("Tess", "Tessalonicenzen"),
+    ("Thess", "Tessalonicenzen"),
+    ("Tim", "Timoteüs"),
+    ("Tit", "Titus"),
+    ("Filem", "Filemon"),
+    ("Hebr", "Hebreeën"),
+    ("Heb", "Hebreeën"),
+    ("Jak", "Jakobus"),
+    ("Petr", "Petrus"),
+    ("Pet", "Petrus"),
+    ("Jud", "Judas"),
+    ("Openb", "Openbaring"),
 ];
 
 static DATA: Data = Data {
@@ -411,8 +464,6 @@ static DATA: Data = Data {
     postcodes: &["#### AA", "####AA"],
     postcode_words: &["postcode"],
     id_words: &[
-        "nr",
-        "nummer",
         "id",
         "bestelling",
         "bestelnummer",
@@ -427,6 +478,7 @@ static DATA: Data = Data {
         "ordernummer",
         "isbn",
     ],
+    number_words: &["nr", "nummer"],
     code_words: &[
         "vlucht", "zaal", "lokaal", "gate", "stoel", "spoor", "perron", "kamer", "terminal",
     ],
@@ -541,7 +593,13 @@ impl Language for Dutch {
     }
 
     /// "anderhalf", "tweeënhalf", "vierenhalf", and "drie en een kwart".
-    fn mixed_number(&self, whole: &str, index: usize, noun: Option<&str>) -> Option<String> {
+    fn mixed_number(
+        &self,
+        whole: &str,
+        index: usize,
+        noun: Option<&str>,
+        _: &str,
+    ) -> Option<String> {
         if noun.is_some() {
             return None;
         }

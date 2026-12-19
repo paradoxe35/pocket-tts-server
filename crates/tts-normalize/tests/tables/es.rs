@@ -502,8 +502,11 @@ fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "es",
         &[
-            ("Lean AP 22:18 hoy.", "Lean Ap veintidós, dieciocho hoy."),
-            ("Lean ROM. 8:3 hoy.", "Lean Rom. ocho, tres hoy."),
+            (
+                "Lean AP 22:18 hoy.",
+                "Lean Apocalipsis veintidós, dieciocho hoy.",
+            ),
+            ("Lean ROM. 8:3 hoy.", "Lean Romanos ocho, tres hoy."),
             (
                 "El PSG 2:1 contra el Madrid.",
                 "El PSG dos, uno contra el Madrid.",
@@ -523,10 +526,10 @@ fn bible_references() {
             ),
             ("I Corintios 13:4", "primera de Corintios trece, cuatro"),
             ("2 Reyes 2:11", "segundo de Reyes dos, once"),
-            ("Jn 3,16", "Jn tres, dieciséis"),
+            ("Jn 3,16", "Juan tres, dieciséis"),
             (
                 "Ro 8:28, 31, 35",
-                "Ro ocho, veintiocho, treinta y uno, treinta y cinco",
+                "Romanos ocho, veintiocho, treinta y uno, treinta y cinco",
             ),
             ("Juan 3:16a", "Juan tres, dieciséis"),
             ("Llegó a las 6:10.", "Llegó a las seis y diez."),
@@ -559,7 +562,7 @@ fn first_names_by_a_number() {
                 "Notas: Tim 8,5 y Jos 7,5.",
                 "Notas: Tim ocho coma cinco y Jos siete coma cinco.",
             ),
-            ("1 Ti 3:16", "primera de Ti tres, dieciséis"),
+            ("1 Ti 3:16", "primera de Timoteo tres, dieciséis"),
             ("3 Juan 4", "tercera de Juan cuatro"),
         ],
     );
@@ -806,6 +809,11 @@ fn postal_codes_identifiers_codes_and_phones() {
                 "Pedido uno dos tres cuatro cinco seis siete ocho",
             ),
             ("n.º 00123", "número cero cero uno dos tres"),
+            ("n.º 12345", "número doce mil trescientos cuarenta y cinco"),
+            (
+                "Pedido n.º 12345",
+                "Pedido número uno dos tres cuatro cinco",
+            ),
             (
                 "ISBN 978-84-376-0494-7",
                 "ISBN nueve siete ocho, ocho cuatro, tres siete seis, cero cuatro nueve cuatro, siete",
@@ -936,6 +944,58 @@ fn con_y_calle() {
         &[
             "Llegamos a la Pza. Luego comimos.",
             "Tomamos la Ctra. Después paramos.",
+        ],
+    );
+}
+
+#[test]
+fn a_half_agrees_with_a_feminine_noun() {
+    check(
+        "es",
+        &[
+            ("2 1/2 tazas de harina", "dos y media tazas de harina"),
+            ("1 1/2 horas", "una y media horas"),
+            ("21 1/2 tazas", "veintiuna y media tazas"),
+            ("2 3/4 tazas", "dos y tres cuartos tazas"),
+            ("2 1/2 kilos", "dos y medio kilos"),
+            ("2 1/2", "dos y medio"),
+            ("3 1/2 libros", "tres y medio libros"),
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "es",
+        &[
+            (
+                "Mar. 10:30, Jue. 10:30",
+                "Mar. diez y treinta, Jue. diez y treinta",
+            ),
+            ("Mc.5,24", "Marcos cinco, veinticuatro"),
+            ("Rom. 8:28", "Romanos ocho, veintiocho"),
+            ("Ap 3:20", "Apocalipsis tres, veinte"),
+            ("Mr 10:45", "Marcos diez, cuarenta y cinco"),
+            ("Juan 3.16", "Juan tres, dieciséis"),
+            ("(Jn.5.24)", "(Juan cinco, veinticuatro)"),
+            ("1 Co 13:4", "primera de Corintios trece, cuatro"),
+            ("Ef 5:18;6:10", "Efesios cinco, dieciocho; seis, diez"),
+        ],
+    );
+    unchanged("es", &["Mr. Smith", "Ap.", "Os quiero"]);
+}
+
+#[test]
+fn judges_and_thursday() {
+    check(
+        "es",
+        &[
+            ("Jue 6:12", "Jue seis y doce"),
+            ("Jue 10:30", "Jue diez y treinta"),
+            ("Jue. 10:30", "Jue. diez y treinta"),
+            ("Jue 13:5", "Jue trece, cinco"),
+            ("Jueces 6:12", "Jueces seis, doce"),
         ],
     );
 }

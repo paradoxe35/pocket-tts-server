@@ -15,7 +15,8 @@
 //! anything else in it ("user@@mail.com", "a.com/%20", "@john.doe") leaves it as written. A bare
 //! domain ending in a capital and lowercase letters is a sentence after a missing space ("hello.Com
 //! is"), a label with an apostrophe is no domain ("Don't.com"), and a token of more than `LONGEST`
-//! characters stays as written.
+//! characters stays as written. One letter before the two of a country is an abbreviation, no
+//! domain ("P.za", the Italian "piazza"; but "x.com").
 
 use crate::{Match, Scanner};
 
@@ -27,7 +28,7 @@ const BARE_DOMAINS: [&str; 18] = [
 ];
 
 /// Whether `token` ends with a domain of `BARE_DOMAINS` in any case, before punctuation
-/// ("EXAMPLE.COM.").
+/// ("EXAMPLE.COM."), and is no abbreviation of a letter and a country's ending ("P.za").
 pub(crate) fn bare_domain(token: &[char]) -> bool {
     let mut end = token.len();
     while end > 0 && TRAILING.contains(token[end - 1]) {
@@ -43,6 +44,7 @@ pub(crate) fn bare_domain(token: &[char]) -> bool {
         && token[dot - 1].is_alphanumeric()
         && !token.iter().any(|c| matches!(c, '\'' | '’'))
         && one_case(ending)
+        && !(dot == 1 && token[0].is_alphabetic() && ending.len() == 2)
         && BARE_DOMAINS.contains(&lowercase.as_str())
 }
 
@@ -220,6 +222,7 @@ impl Scanner<'_> {
         }
         let mut labels = 0;
         let mut odd = false;
+        let mut initial = false;
         let mut last;
         loop {
             let end = self.run_end(j, |c| c.is_alphanumeric() || c == '-');
@@ -232,6 +235,7 @@ impl Scanner<'_> {
             words.push(read(j, end)?);
             let label = &self.chars[j..end];
             odd |= label.iter().all(char::is_ascii_digit) || (labels > 0 && label.len() == 1);
+            initial |= labels == 0 && label.len() == 1 && label[0].is_alphabetic();
             labels += 1;
             last = (j, end);
             j = end;
@@ -245,7 +249,7 @@ impl Scanner<'_> {
         if labels < 2 || ending.len() < 2 || !ending.iter().all(|c| c.is_alphabetic()) {
             return None;
         }
-        let cased = one_case(ending);
+        let cased = one_case(ending) && !(initial && ending.len() == 2);
         let ending: String = ending.iter().flat_map(|c| c.to_lowercase()).collect();
         let bare =
             BARE_DOMAINS.contains(&ending.as_str()) && cased && !self.common_word(&ending) && !odd;

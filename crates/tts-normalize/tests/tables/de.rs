@@ -598,8 +598,11 @@ fn abbreviated_books_before_a_reference_in_capitals() {
     check(
         "de",
         &[
-            ("Lies RÖM. 8:3 heute.", "Lies Röm. acht, drei heute."),
-            ("Lies HEBR. 13:8 heute.", "Lies Hebr. dreizehn, acht heute."),
+            ("Lies RÖM. 8:3 heute.", "Lies Römer acht, drei heute."),
+            (
+                "Lies HEBR. 13:8 heute.",
+                "Lies Hebräer dreizehn, acht heute.",
+            ),
             (
                 "Der BVB 2:1 gegen Bayern.",
                 "Der BVB zwei, eins gegen Bayern.",
@@ -629,11 +632,11 @@ fn bible_references() {
             ("I Petrus 1,20", "erster Petrus eins, zwanzig"),
             (
                 "Joh 3,16-18; 4,1",
-                "Joh drei, sechzehn bis achtzehn; vier, eins",
+                "Johannes drei, sechzehn bis achtzehn; vier, eins",
             ),
-            ("1. Kor 13,4", "erster Kor dreizehn, vier"),
-            ("Röm 8,28", "Röm acht, achtundzwanzig"),
-            ("Röm 8,28.31", "Röm acht, achtundzwanzig, einunddreißig"),
+            ("1. Kor 13,4", "erster Korinther dreizehn, vier"),
+            ("Röm 8,28", "Römer acht, achtundzwanzig"),
+            ("Röm 8,28.31", "Römer acht, achtundzwanzig, einunddreißig"),
             ("2. Mose 20,1-17", "zweite Mose zwanzig, eins bis siebzehn"),
             ("1. Könige 3,5", "erste Könige drei, fünf"),
             (
@@ -668,7 +671,7 @@ fn numbers_and_times_by_a_book_name() {
             ),
             (
                 "Lies Röm 8,28. 30 Leute kamen.",
-                "Lies Röm acht, achtundzwanzig. dreißig Leute kamen.",
+                "Lies Römer acht, achtundzwanzig. dreißig Leute kamen.",
             ),
             (
                 "Noten: Markus 2,3 und Lukas 1,7.",
@@ -704,7 +707,7 @@ fn first_names_by_a_number() {
                 "Noten: Tim zwei Komma drei und Jan eins Komma sieben.",
             ),
             ("Johannes 3,16; 4,1", "Johannes drei, sechzehn; vier, eins"),
-            ("1 Tim 3,16", "erster Tim drei, sechzehn"),
+            ("1 Tim 3,16", "erster Timotheus drei, sechzehn"),
             ("2 Johannes 12", "zweiter Johannes zwölf"),
         ],
     );
@@ -867,7 +870,7 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
             ("ein 2:0 Sieg", "ein zwei zu null Sieg"),
             ("im Format 16:9", "im Format sechzehn zu neun"),
             ("um 16:30", "um sechzehn Uhr dreißig"),
-            ("Joh 3:16", "Joh drei, sechzehn"),
+            ("Joh 3:16", "Johannes drei, sechzehn"),
         ],
     );
     check(
@@ -1070,7 +1073,13 @@ fn postal_codes_identifiers_codes_and_phones() {
                 "sechs null drei eins eins Frankfurt am Main",
             ),
             ("PLZ 10115", "PLZ eins null eins eins fünf"),
-            ("Nr. 12345", "Nummer eins zwei drei vier fünf"),
+            ("Nr. 12345", "Nummer zwölftausenddreihundertfünfundvierzig"),
+            ("Nr. 123456", "Nummer eins zwei drei vier fünf sechs"),
+            (
+                "Bestellung Nr. 12345",
+                "Bestellung Nummer eins zwei drei vier fünf",
+            ),
+            ("[7 000 Mann]", "[siebentausend Mann]"),
             (
                 "Konto 12345678",
                 "Konto eins zwei drei vier fünf sechs sieben acht",
@@ -1268,5 +1277,67 @@ fn strassen_und_andere_abkuerzungen() {
     keeps_sentences(
         "de",
         &["Die Lindenstr.\n\nDann gingen wir.", "In der Hauptstr."],
+    );
+}
+
+#[test]
+fn a_date_after_a_weekday_and_a_preposition() {
+    check(
+        "de",
+        &[
+            ("Am Mo., 6. Jan.", "Am Montag, sechsten Januar."),
+            ("am Mo. 6. Jan. kam er", "am Montag sechsten Januar kam er"),
+            (
+                "vom Fr., 10. Jan. bis zum So., 12. Jan.",
+                "vom Freitag, zehnten Januar bis zum Sonntag, zwölften Januar.",
+            ),
+            ("Am Montag, 6. Januar", "Am Montag, sechsten Januar"),
+            ("Der Mo., 6. Jan. war", "Der Montag, sechste Januar war"),
+            ("Montag, 6. Januar", "Montag, sechster Januar"),
+            ("Mo., 6. Jan. war", "Montag, sechster Januar war"),
+        ],
+    );
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "de",
+        &[
+            (
+                "Öffnungszeiten: Mo. 10:30, Mi. 10:30",
+                "Öffnungszeiten: Mo. zehn Uhr dreißig, Mi. zehn Uhr dreißig",
+            ),
+            ("Termin: Mi. 14:00 Uhr", "Termin: Mi. vierzehn Uhr"),
+            ("Kla. 10:00", "Kla. zehn Uhr"),
+            ("Kla. 12.30 Uhr", "Kla. zwölf Uhr dreißig"),
+            ("Kla. 3.22", "Klagelieder drei, zweiundzwanzig"),
+            ("Röm. 8,28", "Römer acht, achtundzwanzig"),
+            ("Röm. 8:28", "Römer acht, achtundzwanzig"),
+            ("Offb. 3,20", "Offenbarung drei, zwanzig"),
+            ("1. Kor 13,4", "erster Korinther dreizehn, vier"),
+            ("(Joh.3.16)", "(Johannes drei, sechzehn)"),
+            ("Eph 5,18;6,10", "Epheser fünf, achtzehn; sechs, zehn"),
+        ],
+    );
+    check(
+        "de",
+        &[
+            ("Mi 10:30", "Mi zehn Uhr dreißig"),
+            ("Röm. 8 Leute", "Röm. acht Leute"),
+        ],
+    );
+    unchanged("de", &["Röm.", "Offb"]);
+}
+
+#[test]
+fn phone_numbers_after_a_country_code() {
+    unchanged("de", &["+1 000 Besucher", "+1.000 Besucher"]);
+    check(
+        "de",
+        &[(
+            "+49 30 1234567",
+            "plus vier neun, drei null, eins zwei drei vier fünf sechs sieben",
+        )],
     );
 }

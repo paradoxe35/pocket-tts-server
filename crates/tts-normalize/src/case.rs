@@ -871,7 +871,7 @@ impl Restorer<'_> {
                 .data
                 .books
                 .iter()
-                .chain(self.data.book_abbreviations)
+                .chain(self.data.book_abbreviations.iter().map(|(a, _)| a))
                 .find(|book| lower(book) == folded);
             if let Some(book) = book {
                 return Action::Word(book);
@@ -1104,7 +1104,7 @@ impl Restorer<'_> {
                 .data
                 .books
                 .iter()
-                .chain(self.data.book_abbreviations)
+                .chain(self.data.book_abbreviations.iter().map(|(a, _)| a))
                 .any(|book| unaccented(book).collect::<String>().starts_with(&word))
         {
             return false;

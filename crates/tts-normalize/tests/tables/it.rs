@@ -481,16 +481,16 @@ fn abbreviated_books_before_a_reference_in_capitals() {
         &[
             (
                 "come è dichiarato in MAL. 4:6, ricondurrà i cuori.",
-                "come è dichiarato in Mal. quattro, sei, ricondurrà i cuori.",
+                "come è dichiarato in Malachia quattro, sei, ricondurrà i cuori.",
             ),
-            ("Leggete ROM. 8:3 oggi.", "Leggete Rom. otto, tre oggi."),
+            ("Leggete ROM. 8:3 oggi.", "Leggete Romani otto, tre oggi."),
             (
                 "Arriva ALLE 10:30 domani.",
                 "Arriva alle dieci e trenta domani.",
             ),
             (
                 "Leggete APOC. 22:18 oggi.",
-                "Leggete Apoc. ventidue, diciotto oggi.",
+                "Leggete Apocalisse ventidue, diciotto oggi.",
             ),
             (
                 "Il PSG 2:1 contro la Roma.",
@@ -511,11 +511,11 @@ fn bible_references() {
             ),
             ("I Corinzi 13:4", "prima Corinzi tredici, quattro"),
             ("2 Re 2:11", "secondo Re due, undici"),
-            ("1 Sam 3:4", "primo Sam tre, quattro"),
-            ("Gv 3,16", "Gv tre, sedici"),
+            ("1 Sam 3:4", "primo Samuele tre, quattro"),
+            ("Gv 3,16", "Giovanni tre, sedici"),
             (
                 "Rm 8:28, 31, 35",
-                "Rm otto, ventotto, trentuno, trentacinque",
+                "Romani otto, ventotto, trentuno, trentacinque",
             ),
             ("Arrivò alle 6:10.", "Arrivò alle sei e dieci."),
             ("Costa 3,16 euro.", "Costa tre virgola sedici euro."),
@@ -822,10 +822,28 @@ fn indirizzi_stradali() {
         &[
             ("V.le Europa 5", "viale Europa cinque"),
             ("P.zza della Repubblica", "piazza della Repubblica"),
+            ("P.za Garibaldi", "piazza Garibaldi"),
             ("P.le Roma", "piazzale Roma"),
             ("C.so Vittorio Emanuele", "corso Vittorio Emanuele"),
             ("S. Pietro", "San Pietro"),
         ],
     );
-    unchanged("it", &["V.le", "P.zza e", "C.so alto"]);
+    unchanged(
+        "it",
+        &["V.le", "P.zza e", "C.so alto", "P.za", "p.za", "S.ch"],
+    );
+}
+
+#[test]
+fn abbreviated_books_read_with_their_names() {
+    check(
+        "it",
+        &[
+            ("Mar. 10:30", "Mar. dieci e trenta"),
+            ("Gv 3:16", "Giovanni tre, sedici"),
+            ("Rm 8,28", "Romani otto, ventotto"),
+            ("1 Cor 13,4", "prima Corinzi tredici, quattro"),
+        ],
+    );
+    unchanged("it", &["Gv.", "Ne ho"]);
 }

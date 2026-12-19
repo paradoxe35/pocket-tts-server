@@ -317,6 +317,34 @@ fn links_take_linear_time() {
     }
 }
 
+/// Numbers with spaces, hyphens or points between their groups take time in proportion to the
+/// text, however many groups follow each other.
+#[test]
+fn runs_of_grouped_numbers_take_linear_time() {
+    let time = |language: &str, input: String| {
+        let started = std::time::Instant::now();
+        std::hint::black_box(tts_normalize::normalize(&input, language));
+        started.elapsed()
+    };
+    for (language, unit) in [
+        ("en", "1 000 "),
+        ("fr", "1 000 "),
+        ("sw", "1 000 "),
+        ("de", "12 34 "),
+        ("en", "12-34-"),
+        ("fr", "12.34."),
+        ("en", "ID 1-"),
+        ("fr", "+33 6 "),
+    ] {
+        let short = time(language, unit.repeat(1_000));
+        let long = time(language, unit.repeat(4_000));
+        assert!(
+            long < short * 8 + std::time::Duration::from_millis(50),
+            "[{language}] {unit:?}: {short:?} for 1,000, {long:?} for 4,000"
+        );
+    }
+}
+
 /// A list of scores takes time in proportion to its length.
 #[test]
 fn a_long_list_of_scores_takes_linear_time() {
