@@ -131,6 +131,10 @@ pub(crate) struct Data {
     /// The books in numbered parts and how many there are ("Samuel", 2; "Jean", 3; "Mose", 5):
     /// "Am 2 Mo. 10:30" is a date, as "Mar." in "2 Mar. 10:30" names no such book.
     pub(crate) numbered_books: &'static [(&'static str, u64)],
+    /// Abbreviations of numbered books that are also words, names or weekdays ("Roi", "Tim",
+    /// "Sam"), and the names read for them: books only right after their number ("II Roi 2:11",
+    /// not "Le Roi 10:30").
+    pub(crate) numbered_book_abbreviations: &'static [(&'static str, &'static str)],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
     pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
@@ -345,6 +349,7 @@ pub(crate) const BASIC: Data = Data {
     comma_verses: false,
     one_chapter_books: &[],
     numbered_books: &[],
+    numbered_book_abbreviations: &[],
     time_markers: &[],
     counting_nouns: &[],
     century: "",

@@ -2291,3 +2291,56 @@ fn abbreviated_numbered_books_of_sermon_texts() {
         ],
     );
 }
+
+#[test]
+fn numbered_book_abbreviations_are_books_only_after_their_number() {
+    check(
+        "fr",
+        &[
+            ("Le Roi 10:30.", "Le Roi dix heures trente."),
+            ("Le Roi 3:16.", "Le Roi trois heures seize."),
+            ("Le Roi 5: 30.", "Le Roi cinq: trente."),
+            ("Tess 5:30", "Tess cinq heures trente"),
+            ("Pier 10:30", "Pier dix heures trente"),
+            ("Thess 10:30", "Thess dix heures trente"),
+            ("Chron 10:30", "Chron dix heures trente"),
+            ("Tim 10:30", "Tim dix heures trente"),
+            ("Tim 3:16", "Tim trois heures seize"),
+            ("Le Thés 3,5", "Le Thés trois virgule cinq"),
+        ],
+    );
+}
+
+#[test]
+fn spaced_period_references_before_quotes_and_after_verse_ranges() {
+    check(
+        "fr",
+        &[
+            (
+                "Lisons St Jean 11. 25-26",
+                "Lisons Saint Jean onze, vingt-cinq à vingt-six",
+            ),
+            (
+                "Dans Jean 6. 37 & 44 dit,",
+                "Dans Jean six, trente-sept et quarante-quatre dit,",
+            ),
+            ("« Jean 5. 18 »", "« Jean cinq, dix-huit »"),
+            ("“Jean 5. 18”", "“Jean cinq, dix-huit”"),
+            ("Lisez Jean 5. 18.", "Lisez Jean cinq. dix-huit."),
+            ("Lisez Jean 5. 18", "Lisez Jean cinq. dix-huit"),
+            ("Lisez Jean 5. 1, 2", "Lisez Jean cinq, un, deux"),
+            (
+                "Il cite Jean 5. 18 hommes.",
+                "Il cite Jean cinq. dix-huit hommes.",
+            ),
+        ],
+    );
+    keeps_sentences(
+        "fr",
+        &[
+            "Lisez Jean 5. 18.",
+            "Lisez Jean 5. 18",
+            "Il cite Jean 5. 18 hommes.",
+        ],
+    );
+}

@@ -93,7 +93,6 @@ const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
     ("Jdg", "Judges"),
     ("Kgs", "Kings"),
     ("Chr", "Chronicles"),
-    ("Chron", "Chronicles"),
     ("Ezr", "Ezra"),
     ("Neh", "Nehemiah"),
     ("Esth", "Esther"),
@@ -316,6 +315,7 @@ static DATA: Data = Data {
         ("Peter", 2),
         ("John", 3),
     ],
+    numbered_book_abbreviations: &[("Chron", "Chronicles")],
     time_markers: &[
         "a.m.",
         "p.m.",

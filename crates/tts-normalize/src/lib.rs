@@ -2473,14 +2473,24 @@ impl Scanner<'_> {
         let after = j + letters;
         let period = self.char(after) == Some('.');
         let space = after + usize::from(period);
-        let kind = self.book_kind(&book, period)?;
+        let numbered_only = self
+            .data
+            .numbered_book_abbreviations
+            .iter()
+            .find(|(a, _)| *a == book)
+            .map(|(_, name)| *name);
+        let kind = match self.book_kind(&book, period) {
+            Some(kind) => kind,
+            None if numbered_only.is_some() => Book::Abbreviation { distinct: false },
+            None => return None,
+        };
         // "II Cor.5:10": the chapter glued to the period.
         let glued = period && self.digit(space);
         if !glued && (!self.char(space).is_some_and(is_space) || !self.digit(space + 1)) {
             return None;
         }
         let start = if glued { space } else { space + 1 };
-        let name = self.book_name(&book, kind);
+        let name = self.book_name(&book, kind).or(numbered_only);
         let full = name.unwrap_or(&book);
         let parts = self.data.numbered_books.iter().find(|(b, _)| *b == full);
         let numbered = parts.is_some_and(|(_, parts)| number <= *parts);
@@ -2630,10 +2640,14 @@ impl Scanner<'_> {
             if !(joined || (word && self.char(verse) != Some('0'))) || more_separator != separator {
                 break;
             }
-            let Some((more_end, more, ..)) = self.chapter_verse(next, separator, list) else {
+            let Some((more_end, more, more_verses, _)) = self.chapter_verse(next, separator, list)
+            else {
                 break;
             };
-            if more_spaced && !(separator == ':' && sure) && !self.closed(more_end, separator) {
+            if more_spaced
+                && !(separator == ':' && sure)
+                && !self.closed(more_end, separator, more_verses)
+            {
                 break;
             }
             spoken.extend(&self.chars[end..next]);
@@ -2648,7 +2662,7 @@ impl Scanner<'_> {
         if (separator == ',' && !evidence)
             || !self.is_end(end)
             || (end != verse_end && self.measure_after(end))
-            || (spaced && !(separator == ':' && sure) && !self.closed(end, separator))
+            || (spaced && !(separator == ':' && sure) && !self.closed(end, separator, verses))
         {
             return None;
         }
@@ -2671,12 +2685,15 @@ impl Scanner<'_> {
     }
 
     /// Whether the end of the text or punctuation that opens nothing comes at `end`, past a space
-    /// ("5: 7)", "1, 9 ;"), and no word; after a `separator` that is a period, only a closing
-    /// bracket, a semicolon, a comma or a colon ("5. 18)"), as "Jean 5. 18." may be two sentences.
-    fn closed(&self, end: usize, separator: char) -> bool {
+    /// ("5: 7)", "1, 9 ;"), and no word; after a `separator` that is a period and a single verse,
+    /// only a closing bracket or quote, a semicolon, a comma, a colon or "&" ("5. 18)", "6. 37 &
+    /// 44"), as "Jean 5. 18." may be two sentences, but anything after `verses` ("11. 25-26").
+    fn closed(&self, end: usize, separator: char, verses: bool) -> bool {
         let next = self.char(self.skip_space(end));
-        if separator == '.' {
-            return next.is_some_and(|c| matches!(c, ')' | ']' | '}' | ';' | ',' | ':'));
+        if separator == '.' && !verses {
+            return next.is_some_and(|c| {
+                matches!(c, ')' | ']' | '}' | ';' | ',' | ':' | '&' | '»' | '”' | '"')
+            });
         }
         next.is_none_or(|c| !c.is_alphanumeric() && !c.is_whitespace() && !OPENERS.contains(&c))
     }

@@ -2560,3 +2560,17 @@ fn spaced_references_before_no_time() {
     );
     keeps_sentences("en", &["Meet Mark 10: 00!", "Read John 5: 18."]);
 }
+
+#[test]
+fn numbered_book_abbreviations_are_books_only_after_their_number() {
+    check(
+        "en",
+        &[
+            ("Chron 10:30", "Chron ten thirty"),
+            (
+                "(II Chron 26: 16-21)",
+                "(second Chronicles twenty-six, sixteen to twenty-one)",
+            ),
+        ],
+    );
+}
