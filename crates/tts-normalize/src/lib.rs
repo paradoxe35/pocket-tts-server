@@ -51,6 +51,7 @@ pub fn normalize<'a>(text: &'a str, language: &str) -> Cow<'a, str> {
         chars: &chars,
         out: String::with_capacity(text.len() + text.len() / 2),
         range_end: Cell::new(false),
+        lettered_end: Cell::new(None),
     };
     scanner.run();
     if scanner.out == text {
@@ -159,6 +160,9 @@ struct Scanner<'a> {
     out: String,
     /// The end of a range of times is being read: it starts no other range ("9:00-17:00-…").
     range_end: Cell<bool>,
+    /// Where the last number of `lettered_number` starts and its match ends: one more in a list
+    /// after it is one too.
+    lettered_end: Cell<Option<(usize, usize)>>,
 }
 
 impl Scanner<'_> {
@@ -418,7 +422,7 @@ impl Scanner<'_> {
                         return Match::new(end, spoken);
                     }
                 }
-                AbbreviationKind::Number => {
+                AbbreviationKind::Number | AbbreviationKind::Currency => {
                     let next = self.skip_space(end);
                     if self.digit(next) {
                         return Some(Match {
@@ -1330,7 +1334,10 @@ impl Scanner<'_> {
     fn after_currency_abbreviation(&self, i: usize) -> bool {
         let previous = self.previous_word(i);
         self.data.abbreviations.iter().any(|a| {
-            a.kind == AbbreviationKind::Number && a.written.trim_end_matches('.') == previous
+            matches!(
+                a.kind,
+                AbbreviationKind::Number | AbbreviationKind::Currency
+            ) && a.written.trim_end_matches('.') == previous
         })
     }
 
@@ -3437,32 +3444,39 @@ impl Scanner<'_> {
     }
 
     /// A number of up to four digits and one capital glued to it, after a word for "number" of
-    /// `Data::number_words`, "#", a counting noun or an abbreviation read before a number and
-    /// the word it is read as ("n° 132A", "No. 132A", "#12A", "chapitre 3A", "p. 12B", "page
-    /// 12B"), or after another such number in a list ("n° 12A, 12B et 13A"): the number and the
-    /// letter as written; another joined by a hyphen is a range and by a slash one more ("n°
-    /// 101A/101B").
+    /// `Data::number_words` of three letters or more, "#", a counting noun, or an abbreviation
+    /// read before a number as written or the word it is read as ("n° 132A", "No. 132A", "#12A", "chapitre 3A", "p. 12B", "page 12B"), or after another
+    /// such number in a list of the same series ("n° 12A, 12B et 13A"): the number and the letter
+    /// as written; another of the series joined by a hyphen is a range, by a slash one more and
+    /// by a comma the next ("n° 101A/101B", "No. 12A-12C").
     fn lettered_number(&self, i: usize) -> Option<Match> {
-        let (spoken, mut end) = self.number_letter(i)?;
+        let (mut spoken, mut end) = self.number_letter(i)?;
         if !self.lettered_cue(i) {
             return None;
         }
-        let mut spoken = vec![spoken];
+        let mut last = i;
         while let Some(joiner) = match self.char(end) {
-            Some('-' | '–') => Some(self.data.to),
-            Some('/') => Some(self.data.and),
+            Some('-' | '–') => Some(format!(" {} ", self.data.to)),
+            Some('/') => Some(format!(" {} ", self.data.and)),
+            Some(',') => Some(", ".into()),
             _ => None,
         } {
-            let Some((next, next_end)) = self.number_letter(end + 1) else {
+            let Some((next, next_end)) = self
+                .number_letter(end + 1)
+                .filter(|_| self.same_series(last, end + 1))
+            else {
                 break;
             };
-            spoken.push(format!("{joiner} {next}"));
+            spoken.push_str(&joiner);
+            spoken.push_str(&next);
+            last = end + 1;
             end = next_end;
         }
         if !self.is_end(end) {
             return None;
         }
-        Match::new(end, spoken.join(" "))
+        self.lettered_end.set(Some((last, end)));
+        Match::new(end, spoken)
     }
 
     /// The number of up to four digits at `i` and the one capital glued to it, read, and where
@@ -3481,31 +3495,53 @@ impl Scanner<'_> {
         Some((format!("{number} {letter}"), end))
     }
 
-    /// Whether the number at `i` comes after a cue of `lettered_number`.
+    /// Whether the numbers at `previous` and `next` are of one series: as many digits, or the
+    /// second no smaller ("12A, 12B", "9A, 10A"; not "12A, 4K").
+    fn same_series(&self, previous: usize, next: usize) -> bool {
+        let (a, b) = (self.digits_at(previous), self.digits_at(next));
+        a.len() == b.len() || b.parse::<u64>().ok() >= a.parse::<u64>().ok()
+    }
+
+    /// Whether the number at `i` comes after a cue of `lettered_number`, or after the last one it
+    /// read and a comma or a word of `and`, `to` or `Data::list_words`.
     fn lettered_cue(&self, i: usize) -> bool {
-        if self.char(i.wrapping_sub(1)) == Some('#')
-            || self.after_words(i, self.data.number_words)
-            || self.after_words(i, self.data.counting_nouns)
-        {
-            return true;
-        }
-        let previous = self.previous_word(i);
-        let lower = previous.to_lowercase();
-        if self.data.abbreviations.iter().any(|a| {
-            a.kind == AbbreviationKind::Number
-                && (a.written.trim_end_matches('.') == previous || a.spoken.to_lowercase() == lower)
-        }) {
-            return true;
-        }
         let mut j = i;
         while j > 0 && is_space(self.chars[j - 1]) {
             j -= 1;
         }
+        let written = |word: &str| {
+            let start = j.checked_sub(word.chars().count());
+            start.is_some_and(|start| {
+                self.chars[start..j].iter().copied().eq(word.chars())
+                    && (start == 0 || !self.chars[start - 1].is_alphanumeric())
+            })
+        };
+        let previous = self.previous_word(i);
+        let lower = previous.to_lowercase();
+        if self.char(i.wrapping_sub(1)) == Some('#')
+            || self
+                .data
+                .number_words
+                .iter()
+                .any(|word| word.chars().count() > 2 && self.cue_start(i, &[word], false).is_some())
+            || self.after_words(i, self.data.counting_nouns)
+            || self.data.abbreviations.iter().any(|a| {
+                a.kind == AbbreviationKind::Number
+                    && (written(a.written) || a.spoken.to_lowercase() == lower)
+            })
+        {
+            return true;
+        }
+        let period = j > 0 && self.chars[j - 1] == '.';
         if j == i {
             return false;
         }
-        if lower == self.data.and {
-            j -= self.data.and.chars().count();
+        let joiner = [self.data.and, self.data.to]
+            .iter()
+            .chain(self.data.list_words)
+            .any(|word| *word == lower);
+        if joiner && !period {
+            j -= previous.chars().count();
             while j > 0 && is_space(self.chars[j - 1]) {
                 j -= 1;
             }
@@ -3514,17 +3550,9 @@ impl Scanner<'_> {
         } else {
             return false;
         }
-        let letter = j
-            .checked_sub(1)
-            .filter(|&k| self.chars[k].is_ascii_uppercase());
-        let Some(k) = letter else {
-            return false;
-        };
-        let mut start = k;
-        while start > 0 && self.chars[start - 1].is_ascii_digit() {
-            start -= 1;
-        }
-        self.number_letter(start).is_some_and(|(_, end)| end == j) && self.lettered_cue(start)
+        self.lettered_end
+            .get()
+            .is_some_and(|(start, end)| end == j && self.same_series(start, i))
     }
 
     /// An identifier read digit by digit, a pause between its groups: after a word of

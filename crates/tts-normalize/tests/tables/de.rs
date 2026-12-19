@@ -1130,9 +1130,11 @@ fn numbers_with_a_letter() {
         &[
             ("Nr. 132A", "Nummer hundertzweiunddreißig A"),
             ("Kapitel 3A", "Kapitel drei A"),
+            ("S. 12A", "Seite zwölf A"),
+            ("Nr. 12A oder 12B", "Nummer zwölf A oder zwölf B"),
         ],
     );
-    unchanged("de", &["132A", "64-0206B"]);
+    unchanged("de", &["132A", "64-0206B", "S 12A", "Nr 12A"]);
 }
 
 #[test]

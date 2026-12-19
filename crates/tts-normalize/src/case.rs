@@ -447,7 +447,7 @@ impl Restorer<'_> {
                             && self.words[k].case != Case::Capitals;
                         let kept = match abbreviation.kind {
                             AbbreviationKind::PhraseEnd => false,
-                            AbbreviationKind::Number => {
+                            AbbreviationKind::Number | AbbreviationKind::Currency => {
                                 self.chars[self.words[k].start].is_ascii_digit()
                             }
                             _ => true,

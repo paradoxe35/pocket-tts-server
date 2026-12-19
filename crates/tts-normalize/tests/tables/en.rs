@@ -2097,12 +2097,29 @@ fn numbers_with_a_letter() {
                 "No. 12A, 12B and 13A",
                 "number twelve A, twelve B and thirteen A",
             ),
+            ("No. 12A to 13B", "number twelve A to thirteen B"),
+            ("No. 12A through 12C", "number twelve A through twelve C"),
+            ("No. 12A or 12B", "number twelve A or twelve B"),
+            ("No.132A", "number one hundred thirty-two A"),
+            ("Apt 4B", "apartment four B"),
+            ("No. 12A and 3D glasses", "number twelve A and 3D glasses"),
             ("Room 132A", "Room one three two A"),
         ],
     );
     unchanged(
         "en",
-        &["132A", "the 4K screen", "63-0901M", "MP3, 3D and A4", "4x4"],
+        &[
+            "132A",
+            "the 4K screen",
+            "63-0901M",
+            "MP3, 3D and A4",
+            "4x4",
+            "There is no 5G here",
+            "no 12V battery, no 10A fuse, no 100W bulbs",
+            "say no 2B or not 2B",
+            "No 12A",
+            "no. 12A",
+        ],
     );
     check(
         "en",

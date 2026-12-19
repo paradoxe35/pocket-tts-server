@@ -588,10 +588,12 @@ code of capitals and digits is read only after a word such as "flight", "gate", 
 "vol", "Gleis" or "vuelo" ("flight UA123" is "flight UA one two three", "Gate B12" is "Gate B
 twelve"), its number digit by digit past two digits, so "MP3", "COVID-19", "G7" and "A4" stay as
 written, and so does a number alone ("Room 101", "flight 2490"). A number of up to four digits
-with one capital glued to it, after a word for "number", "#", a counting noun, an abbreviation
-read before a number or the word it stands for ("n°", "No.", "chapitre", "p." and "page" in
-French), or after another one in a list, is the number and then the letter ("No. 132A" is "number one hundred thirty-two A",
-"n° 101A/101B" is "numéro cent un A et cent un B", "pp. 12A-13B" is "pages douze A à treize B");
+with one capital glued to it, after "#", a word for "number", a counting noun, an abbreviation
+read before a number as written or the word it stands for ("n°", "No.", "numéro", "chapitre", "p."
+and "page" in French; not "no 5G" or "n 12A"), or after another of the same series in a list,
+is the number and then the letter ("No. 132A" is "number one hundred thirty-two A", "n° 101A/101B"
+is "numéro cent un A et cent un B", "pp. 12A-13B" is "pages douze A à treize B", "No. 12A or 12B"
+is "number twelve A or twelve B"; "No. 12A and 3D glasses" keeps "3D", whose number is smaller);
 alone it stays as written ("132A", "4K", "220V"). A phone number has three groups
 or more ("555-123-4567", "06 12 34 56 78", "06.12.34.56.78"), two after a leading zero ("030
 1234567", "06-12345678"), its area code in brackets before two groups or a number after a zero

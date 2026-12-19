@@ -365,6 +365,7 @@ static DATA: Data = Data {
     code_words: &[
         "vol", "salle", "porte", "siège", "quai", "voie", "terminal", "chambre",
     ],
+    list_words: &["ou"],
     phone_words: &["tél", "téléphone", "portable", "mobile", "fax", "appelez"],
     link_words: ["arobase", "point", "barre oblique", "tiret bas", "tiret"],
     hashtag: "hashtag",

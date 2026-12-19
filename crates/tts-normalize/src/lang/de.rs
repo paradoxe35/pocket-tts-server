@@ -563,6 +563,7 @@ static DATA: Data = Data {
         "gleis",
         "terminal",
     ],
+    list_words: &["oder"],
     phone_words: &["tel", "telefon", "fax", "handy", "mobil"],
     link_words: ["at", "Punkt", "Schrägstrich", "Unterstrich", "Bindestrich"],
     hashtag: "Hashtag",
