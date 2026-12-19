@@ -527,7 +527,7 @@ fn abbreviated_books_before_a_reference_in_capitals() {
             ),
             (
                 "veja (ROM. 4: 11-12) hoje.",
-                "veja (Rom. quatro: onze a doze) hoje.",
+                "veja (Romanos quatro, onze a doze) hoje.",
             ),
             (
                 "como diz MAL. 4:6 na Bíblia.",
@@ -931,6 +931,38 @@ fn falling_ranges_after_a_book_are_numbers() {
         &[
             ("João 3,16-18", "João três, dezesseis a dezoito"),
             ("No 2 Mar. 10:30", "No dois Mar. dez e trinta"),
+        ],
+    );
+}
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "pt",
+        &[
+            ("(I Pedro 5: 7)", "(primeira Pedro cinco, sete)"),
+            (
+                "(II Cor 5. 18-19)",
+                "(segunda Coríntios cinco, dezoito a dezenove)",
+            ),
+            ("(I João 1 :9)", "(primeira João um, nove)"),
+            ("(II Tim. 3)", "(segunda Timóteo três)"),
+            ("às 6: 10", "às seis: dez"),
+            (
+                "Capítulo 5. 18 pessoas vieram.",
+                "Capítulo cinco. dezoito pessoas vieram.",
+            ),
+            (
+                "Lê João 5. 18 homens vieram.",
+                "Lê João cinco. dezoito homens vieram.",
+            ),
+        ],
+    );
+    keeps_sentences(
+        "pt",
+        &[
+            "Capítulo 5. 18 pessoas vieram.",
+            "Lê João 5. 18 homens vieram.",
         ],
     );
 }

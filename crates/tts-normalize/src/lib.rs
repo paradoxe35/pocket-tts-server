@@ -2184,6 +2184,20 @@ impl Scanner<'_> {
                 _ => {}
             }
         }
+        // "Jean 3: 16", "Jean 5. 18)": a space at the separator after a book, before no time
+        // ("Rom. 5: 00").
+        if let Some((separator, verse, true)) = self.verse_separator(j)
+            && let Some(book) = self.book_before(i).filter(|b| *b != Book::FirstName)
+            && let minutes = self.digits_at(verse)
+            && let end = verse + minutes.len()
+            && minutes != "00"
+            && !self.time_marker(end)
+            && (separator != ':'
+                || self.chapter_after(&self.previous_word(i), Some(book), &hours, &minutes, end))
+            && let Some(m) = self.reference(i, false, book == Book::Name)
+        {
+            return Some(m);
+        }
         if self.data.hours_word && hours.len() <= 2 {
             let h = self.skip_space(j);
             if self.char(h) == Some('h') {
@@ -2383,26 +2397,28 @@ impl Scanner<'_> {
         let name = self.book_name(&word, book)?;
         let hours = self.digits_at(start);
         let j = start + hours.len();
-        if hours.len() > 3 || !self.digit(j + 1) {
+        if hours.len() > 3 {
             return None;
         }
+        let (separator, verse, spaced) = self.verse_separator(j)?;
         let comma = self.data.decimal != '.' || self.data.decimal_comma;
-        let reference = match self.char(j)? {
+        let reference = match separator {
             ':' => {
-                let minutes = self.digits_at(j + 1);
-                let end = j + 1 + minutes.len();
+                let minutes = self.digits_at(verse);
+                let end = verse + minutes.len();
                 if !self.chapter_after(&word, Some(book), &hours, &minutes, end) {
                     return None;
                 }
                 self.reference(start, true, false)?
             }
             '.' if comma
-                && !(self.data.decimal_comma
+                && !(!spaced
+                    && self.data.decimal_comma
                     && self.digit_count(j + 1) == 3
                     && self.sure_point_group(j)) =>
             {
-                let minutes = self.digits_at(j + 1);
-                let end = j + 1 + minutes.len();
+                let minutes = self.digits_at(verse);
+                let end = verse + minutes.len();
                 if minutes == "00" || self.time_marker(end) {
                     return None;
                 }
@@ -2421,10 +2437,10 @@ impl Scanner<'_> {
 
     /// A book numbered before its name, 1 to 3 or I to III, with its chapter and verse: "1 Jean
     /// 5:18", "1Jn 5.18", "I Jean 5:18", "1 Tim 3:16", and in German "1. Kor 13,4" and "5. Mose
-    /// 6,4"; or a verse alone after a book of one chapter ("3 John 4"). Otherwise ("3 Kings 2
-    /// days", "zum 1. Mal 3 Tage", "1 Mar 10:30") it is a number. A book written as an
-    /// abbreviated weekday or month ("Sam.", "Mo.") is one only with a number of its parts and
-    /// before no time (see `clock_after_date`).
+    /// 6,4"; or a verse alone after a book of one chapter ("3 John 4"), or a chapter alone ("II
+    /// Tim. 3"). Otherwise ("3 Kings 2 days", "zum 1. Mal 3 Tage", "1 Mar 10:30") it is a number.
+    /// A book written as an abbreviated weekday or month ("Sam.", "Mo.") is one only with a number
+    /// of its parts and before no time (see `clock_after_date`).
     fn numbered_book(&self, i: usize) -> Option<Match> {
         let roman = self.chars[i] == 'I';
         let numeral = if roman {
@@ -2457,14 +2473,24 @@ impl Scanner<'_> {
         let after = j + letters;
         let period = self.char(after) == Some('.');
         let space = after + usize::from(period);
-        let kind = self.book_kind(&book, period)?;
+        let numbered_only = self
+            .data
+            .numbered_book_abbreviations
+            .iter()
+            .find(|(a, _)| *a == book)
+            .map(|(_, name)| *name);
+        let kind = match self.book_kind(&book, period) {
+            Some(kind) => kind,
+            None if numbered_only.is_some() => Book::Abbreviation { distinct: false },
+            None => return None,
+        };
         // "II Cor.5:10": the chapter glued to the period.
         let glued = period && self.digit(space);
         if !glued && (!self.char(space).is_some_and(is_space) || !self.digit(space + 1)) {
             return None;
         }
         let start = if glued { space } else { space + 1 };
-        let name = self.book_name(&book, kind);
+        let name = self.book_name(&book, kind).or(numbered_only);
         let full = name.unwrap_or(&book);
         let parts = self.data.numbered_books.iter().find(|(b, _)| *b == full);
         let numbered = parts.is_some_and(|(_, parts)| number <= *parts);
@@ -2476,11 +2502,12 @@ impl Scanner<'_> {
         {
             return None;
         }
+        let one_chapter = number >= 2 && self.data.one_chapter_books.contains(&book.as_str());
+        // "I John 3" in English may be the pronoun.
+        let pronoun = roman && number == 1 && self.data.capitalized.contains(&"i");
         let reference = match self.reference(start, true, false) {
             Some(reference) => reference,
-            None if number >= 2 && self.data.one_chapter_books.contains(&book.as_str()) => {
-                self.lone_verse(start)?
-            }
+            None if (numbered && !pronoun) || one_chapter => self.lone_verse(start)?,
             None => return None,
         };
         let mut spoken = self.lang.numbered_book(number, full)?;
@@ -2523,8 +2550,9 @@ impl Scanner<'_> {
         after_word && clock
     }
 
-    /// A verse alone after a book of one chapter: "4" in "3 John 4", "5-8" in "3 John 5-8"; at the
-    /// end of the text or before punctuation, not before a word ("2 John 3 times").
+    /// A verse alone after a book of one chapter, or a chapter alone: "4" in "3 John 4", "5-8" in
+    /// "3 John 5-8", "3" in "II Tim. 3"; at the end of the text or before punctuation, not before a
+    /// word ("2 John 3 times").
     fn lone_verse(&self, i: usize) -> Option<Match> {
         let (mut end, verse) = self.verse(i)?;
         let mut spoken = self.lang.cardinal(&verse)?;
@@ -2568,13 +2596,17 @@ impl Scanner<'_> {
     /// may be a first name ("Röm 1,7-2,3", but not "Lukas 1,7-2,3"): "Markus 2,3" and "Hi 3,5"
     /// stay numbers. Before a percent sign, a currency, a unit or a scale ("Lukas
     /// 1,85 m") it is never one.
+    ///
+    /// With a space at its separator ("5: 7", "1 :9", "5. 18", "1, 9"), it is one only before the
+    /// end of the text or punctuation, not before a word ("Jean 5. 18 hommes" may end a sentence),
+    /// unless the separator is a colon and it is `sure` (see `closed`).
     fn reference(&self, i: usize, sure: bool, name: bool) -> Option<Match> {
-        let separator = self.char(i + self.digits_at(i).len())?;
+        let (separator, verse, spaced) = self.verse_separator(i + self.digits_at(i).len())?;
         let comma = self.data.decimal != '.' || self.data.decimal_comma;
         if separator != ':' && (!comma || !matches!(separator, '.' | ',')) {
             return None;
         }
-        let (verse_end, _) = self.verse(i + self.digits_at(i).len() + 1)?;
+        let (verse_end, _) = self.verse(verse)?;
         if self.measure_after(verse_end) {
             return None;
         }
@@ -2597,17 +2629,27 @@ impl Scanner<'_> {
             } else {
                 self.skip_space(gap + 1)
             };
+            let Some((more_separator, verse, more_spaced)) = self
+                .digit(next)
+                .then(|| self.verse_separator(next + self.digits_at(next).len()))
+                .flatten()
+            else {
+                break;
+            };
             // "na 10:00" after a reference is a time: no verse starts with a zero.
-            let verse = next + self.digits_at(next).len() + 1;
-            if !(joined || (word && self.char(verse) != Some('0')))
-                || !self.digit(next)
-                || self.char(next + self.digits_at(next).len()) != Some(separator)
+            if !(joined || (word && self.char(verse) != Some('0'))) || more_separator != separator {
+                break;
+            }
+            let Some((more_end, more, more_verses, _)) = self.chapter_verse(next, separator, list)
+            else {
+                break;
+            };
+            if more_spaced
+                && !(separator == ':' && sure)
+                && !self.closed(more_end, separator, more_verses)
             {
                 break;
             }
-            let Some((more_end, more, ..)) = self.chapter_verse(next, separator, list) else {
-                break;
-            };
             spoken.extend(&self.chars[end..next]);
             if !self.chars[next - 1].is_whitespace() {
                 spoken.push(' ');
@@ -2620,10 +2662,40 @@ impl Scanner<'_> {
         if (separator == ',' && !evidence)
             || !self.is_end(end)
             || (end != verse_end && self.measure_after(end))
+            || (spaced && !(separator == ':' && sure) && !self.closed(end, separator, verses))
         {
             return None;
         }
         Match::new(end, spoken)
+    }
+
+    /// The separator of a chapter and its verse after the chapter that ends at `j`, where the
+    /// verse starts, and whether a space comes at it: "3:16", or "5: 7", "1 :9" (a space before a
+    /// colon, as in French typography), "5. 18" and "1, 9" as some books write them.
+    fn verse_separator(&self, j: usize) -> Option<(char, usize, bool)> {
+        let at = if self.char(j).is_some_and(is_space) && self.char(j + 1) == Some(':') {
+            j + 1
+        } else {
+            j
+        };
+        let separator = self.char(at).filter(|c| matches!(c, ':' | '.' | ','))?;
+        let verse = self.skip_space(at + 1);
+        self.digit(verse)
+            .then_some((separator, verse, verse > j + 1))
+    }
+
+    /// Whether the end of the text or punctuation that opens nothing comes at `end`, past a space
+    /// ("5: 7)", "1, 9 ;"), and no word; after a `separator` that is a period and a single verse,
+    /// only a closing bracket or quote, a semicolon, a comma, a colon or "&" ("5. 18)", "6. 37 &
+    /// 44"), as "Jean 5. 18." may be two sentences, but anything after `verses` ("11. 25-26").
+    fn closed(&self, end: usize, separator: char, verses: bool) -> bool {
+        let next = self.char(self.skip_space(end));
+        if separator == '.' && !verses {
+            return next.is_some_and(|c| {
+                matches!(c, ')' | ']' | '}' | ';' | ',' | ':' | '&' | '»' | '”' | '"')
+            });
+        }
+        next.is_none_or(|c| !c.is_alphanumeric() && !c.is_whitespace() && !OPENERS.contains(&c))
     }
 
     /// Whether a percent sign, a currency, a unit or a scale follows position `end`.
@@ -2669,7 +2741,7 @@ impl Scanner<'_> {
         list: char,
     ) -> Option<(usize, String, bool, bool)> {
         let chapter = self.digits_at(i);
-        let start = i + chapter.len() + 1;
+        let (_, start, _) = self.verse_separator(i + chapter.len())?;
         let (mut end, verse) = self.verse(start)?;
         let mut spoken = format!(
             "{}, {}",
@@ -2682,8 +2754,11 @@ impl Scanner<'_> {
             if self.char(end).is_some_and(|c| HYPHENS.contains(&c)) && self.digit(end + 1) {
                 let (to_end, to) = self.verse(end + 1)?;
                 let to_word = (!self.data.to.is_empty()).then_some(self.data.to)?;
-                if self.char(to_end) == Some(separator) && self.digit(to_end + 1) {
-                    let (verse_end, verse) = self.verse(to_end + 1)?;
+                if let Some((s, verse, spaced)) = self.verse_separator(to_end)
+                    && s == separator
+                    && (!spaced || s == ':')
+                {
+                    let (verse_end, verse) = self.verse(verse)?;
                     spoken = format!(
                         "{spoken} {to_word} {}, {}",
                         self.lang.cardinal(&to)?,

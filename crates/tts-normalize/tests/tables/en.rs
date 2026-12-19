@@ -2512,3 +2512,65 @@ fn weekdays_and_months_before_times_are_no_books() {
         ],
     );
 }
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "en",
+        &[
+            ("(I Peter 5: 7)", "(first Peter five, seven)"),
+            (
+                "(1 Thessalonians 1: 4-6)",
+                "(first Thessalonians one, four to six)",
+            ),
+            ("(I John 1 :9)", "(first John one, nine)"),
+            ("(II Tim. 3)", "(second Timothy three)"),
+            (
+                "(I Cor. 10: 1-4; Gen. 3:15)",
+                "(first Corinthians ten, one to four; Genesis three, fifteen)",
+            ),
+            ("I John 3", "I John three"),
+            ("at 6: 10", "at six: ten"),
+            ("John has 2: 3 kids", "John has two: three kids"),
+            ("John 3: 16 people", "John three: sixteen people"),
+            ("(John 5. 18)", "(John five. eighteen)"),
+            (
+                "Chapter 5. 18 people came.",
+                "Chapter five. eighteen people came.",
+            ),
+        ],
+    );
+    keeps_sentences("en", &["Chapter 5. 18 people came."]);
+}
+
+#[test]
+fn spaced_references_before_no_time() {
+    check(
+        "en",
+        &[
+            ("Meet Mark 10: 00!", "Meet Mark ten: zero zero!"),
+            ("Mar 5: 30", "March fifth: thirty"),
+            ("Sam 5: 30", "Sam five: thirty"),
+            (
+                "(II Chron 26: 16-21)",
+                "(second Chronicles twenty-six, sixteen to twenty-one)",
+            ),
+            ("Read John 5: 18.", "Read John five, eighteen."),
+        ],
+    );
+    keeps_sentences("en", &["Meet Mark 10: 00!", "Read John 5: 18."]);
+}
+
+#[test]
+fn numbered_book_abbreviations_are_books_only_after_their_number() {
+    check(
+        "en",
+        &[
+            ("Chron 10:30", "Chron ten thirty"),
+            (
+                "(II Chron 26: 16-21)",
+                "(second Chronicles twenty-six, sixteen to twenty-one)",
+            ),
+        ],
+    );
+}

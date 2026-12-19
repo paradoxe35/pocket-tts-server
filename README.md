@@ -466,19 +466,31 @@ follows ("Johannes 3,16; 4,1"), or when more verses of the chapter follow ("Röm
 12,5"), running into another chapter after one ("Lukas 1,7-2,3"), and before a unit, a currency or
 a percentage, it stays a number; "3.16" after a book name or abbreviation is a chapter and
 verse there, even glued to an abbreviation ("Jean 3.16", "(Jn.5.24)" is "(Jean cinq, vingt-quatre)"),
-while English keeps it a decimal ("John 3.16"). The number of a book ("1", "I", and "1." in German)
-is read as the language names it ("première Jean", "erster Korinther", "primera de Juan", "Yohana
-wa kwanza") only before a known book, in any of its forms ("I Sam. 15:22" is "premier Samuel
-quinze, vingt-deux", "II Cor.5:10" "deuxième Corinthiens cinq, dix", and up to "5. Mose 6,4"
-"fünfte Mose sechs, vier"), and its chapter and verse, or a verse alone after 2 and 3 John at the
-end or before punctuation ("3 John 4." is "third John four.", not "2 John 3 times"), so that "I
-John went", "3 Kings 2 days" and "1 Mar 10:30" stay as they are. A book written as an abbreviated
-weekday or month ("Sam.", "Mo.") is one only with a number of its parts and before no time with
-"00" minutes or a time marker ("3 Sam. 10:30" and "1 Sam. 10:00" stay times, "Lisez 1 Sam. 15:22"
-is a reference, as no weekday follows its day); after a word, a clock time after a month stays a
-date and a time ("le 2 Mar. 10:30"), and so does one with a colon in German, which writes verses
-after a comma ("jeden 1. Mo. 19:30", but "1. Mo. 3,15" is "erste Mose drei, fünfzehn"). It never adds or
-removes a sentence end. An abbreviated month is read only next to a day or before a year ("Dec. 25,
+while English keeps it a decimal ("John 3.16"). With a space at its separator, as some books write
+it ("(I Pierre 5: 7)", "(I Jean 1 :9)", "(II Cor 5. 18-19)", "I Jean 1, 9"), a chapter and verse
+after a book is one before punctuation or the end of the text, and before a word only with a colon
+after a numbered book or an abbreviation ("Lisez I Pierre 5: 7 ce soir"): after a period it is one
+only after a range or list of verses ("Jean 11. 25-26", "6. 37 & 44") or before a closing bracket or
+quote, a semicolon, a comma, a colon or "&" ("(Jean 5. 18)"), as in "Jean 5. 18." or "Jean 5. 18
+hommes" the period may end a sentence; with minutes "00" or a time marker after it, it is a time
+("Rom. 5: 00"). The number of a book ("1", "I", and "1." in German) is read as the language names it
+("première Jean", "erster Korinther", "primera de Juan", "Yohana wa kwanza") only before a known
+book, in any of its forms ("I Sam. 15:22" is "premier Samuel quinze, vingt-deux", "II Cor.5:10"
+"deuxième Corinthiens cinq, dix", and up to "5. Mose 6,4" "fünfte Mose sechs, vier"), and its
+chapter and verse, or a verse alone after 2 and 3 John at the end or before punctuation ("3 John 4."
+is "third John four.", not "2 John 3 times"), or a chapter alone there, after a Roman or an Arabic
+numeral ("(II Tim. 3)" is "(deuxième Timothée trois)", "Il a vu 2 Pierre 3." "Il a vu deuxième
+Pierre trois."; the English "I John 3" stays, as "I" is a word), so that "I John went", "3 Kings 2
+days" and "1 Mar 10:30" stay as they are. Abbreviations that are also words, names or weekdays name
+a book only after its number ("II Roi 2:11" is "deuxième Rois deux, onze", "I Tim 3:16" "première
+Timothée trois, seize"; "Le Roi 10:30" and "Tim 10:30" stay times). A book written as an abbreviated
+weekday or month ("Sam.", "Mo.") is one only with a number of its parts and before no time with "00"
+minutes or a time marker ("3 Sam. 10:30" and "1 Sam. 10:00" stay times, "Lisez 1 Sam. 15:22" is a
+reference, as no weekday follows its day); after a word, a clock time after a month stays a date and
+a time ("le 2 Mar. 10:30"), and so does one with a colon in German, which writes verses after a
+comma ("jeden 1. Mo. 19:30", but "1. Mo. 3,15" is "erste Mose drei, fünfzehn"). It never adds or
+removes a sentence
+end. An abbreviated month is read only next to a day or before a year ("Dec. 25,
 2024", "25 déc. 2024", "on 5 Dec we met", "Jan 2024"); before a day the date must end there or a
 year follow, so that a sentence after it stays one ("I spoke with Jan. 3 of us agreed"), and one
 that is also a word needs a year ("mar", "set", French "sept": "Fuimos al mar. 3 niños", "Il 2 set"

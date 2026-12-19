@@ -118,6 +118,7 @@ const BOOK_ABBREVIATIONS: &[(&str, &str)] = &[
     ("At", "Atos"),
     ("Rm", "Romanos"),
     ("Co", "Coríntios"),
+    ("Cor", "Coríntios"),
     ("Gl", "Gálatas"),
     ("Ef", "Efésios"),
     ("Fp", "Filipenses"),

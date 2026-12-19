@@ -1395,3 +1395,36 @@ fn falling_ranges_after_a_book_are_numbers() {
         &[("Johannes 3,16-18", "Johannes drei, sechzehn bis achtzehn")],
     );
 }
+
+#[test]
+fn references_with_a_space_at_the_separator() {
+    check(
+        "de",
+        &[
+            ("(1. Petrus 5, 7)", "(erster Petrus fünf, sieben)"),
+            (
+                "(2. Kor 5. 18-19)",
+                "(zweiter Korinther fünf, achtzehn bis neunzehn)",
+            ),
+            ("(1. Joh 1 :9)", "(erster Johannes eins, neun)"),
+            ("(2. Tim. 3)", "(zweiter Timotheus drei)"),
+            ("um 6: 10", "um sechs: zehn"),
+            ("Johannes hat 2: 3 Kinder", "Johannes hat zwei: drei Kinder"),
+            (
+                "Kapitel 5. 18 Leute kamen.",
+                "Kapitel fünf. achtzehn Leute kamen.",
+            ),
+            (
+                "Er liest Johannes 5. 18 Leute kamen.",
+                "Er liest Johannes fünf. achtzehn Leute kamen.",
+            ),
+        ],
+    );
+    keeps_sentences(
+        "de",
+        &[
+            "Kapitel 5. 18 Leute kamen.",
+            "Er liest Johannes 5. 18 Leute kamen.",
+        ],
+    );
+}
