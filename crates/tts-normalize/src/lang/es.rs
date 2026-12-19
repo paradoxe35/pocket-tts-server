@@ -175,6 +175,7 @@ static DATA: Data = Data {
         "vol",
     ],
     abbreviations: abbreviations![
+        "Tel." => "Teléfono" Phrase, "Telf." => "Teléfono" Phrase, "Tlf." => "Teléfono" Phrase,
         "Srta." => "señorita" Title, "Sra." => "señora" Title, "Sr." => "señor" Title,
         "Dra." => "doctora" Title, "Dr." => "doctor" Title, "Dña." => "doña" Title,
         "Dª" => "doña" Title, "Sta." => "santa" Title,
@@ -397,6 +398,32 @@ static DATA: Data = Data {
     ],
     durations_after: &["récord"],
     indefinite_articles: &["un", "una", "uno"],
+    postcodes: &["#####"],
+    postcode_words: &["código postal", "cp", "c.p"],
+    id_words: &[
+        "n",
+        "núm",
+        "número",
+        "referencia",
+        "ref",
+        "id",
+        "isbn",
+        "expediente",
+        "Pedido",
+        "Cuenta",
+        "Factura",
+    ],
+    code_words: &[
+        "vuelo",
+        "sala",
+        "puerta",
+        "asiento",
+        "andén",
+        "vía",
+        "habitación",
+        "terminal",
+    ],
+    phone_words: &["tel", "teléfono", "tlf", "telf", "móvil", "fax", "llame"],
     ..BASIC
 };
 

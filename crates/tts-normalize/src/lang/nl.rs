@@ -177,6 +177,7 @@ static DATA: Data = Data {
     ],
     century: "eeuw",
     abbreviations: abbreviations![
+        "Tel." => "Telefoon" Phrase, "tel." => "telefoon" Phrase,
         "dhr." => "de heer" Phrase, "Dhr." => "De heer" Phrase, "mevr." => "mevrouw" Phrase,
         "Mevr." => "Mevrouw" Phrase, "dr." => "doctor" Phrase, "Dr." => "doctor" Title,
         "drs." => "doctorandus" Phrase, "ir." => "ingenieur" Phrase,
@@ -407,6 +408,29 @@ static DATA: Data = Data {
     ],
     durations_after: &["record"],
     indefinite_articles: &["een"],
+    postcodes: &["#### AA", "####AA"],
+    postcode_words: &["postcode"],
+    id_words: &[
+        "nr",
+        "nummer",
+        "id",
+        "bestelling",
+        "bestelnummer",
+        "rekening",
+        "rekeningnummer",
+        "factuur",
+        "factuurnummer",
+        "referentie",
+        "ref",
+        "kenmerk",
+        "klantnummer",
+        "ordernummer",
+        "isbn",
+    ],
+    code_words: &[
+        "vlucht", "zaal", "lokaal", "gate", "stoel", "spoor", "perron", "kamer", "terminal",
+    ],
+    phone_words: &["tel", "telefoon", "mobiel", "fax", "bel"],
     ..BASIC
 };
 

@@ -90,6 +90,7 @@ static DATA: Data = Data {
     ],
     century: "siècle",
     abbreviations: abbreviations![
+        "Tél." => "Téléphone" Phrase, "tél." => "téléphone" Phrase,
         "Mmes" => "Mesdames" Title, "Mme." => "Madame" Title, "Mme" => "Madame" Title,
         "Mlles" => "Mesdemoiselles" Title, "Mlle" => "Mademoiselle" Title,
         "MM." => "Messieurs" Title, "M. et Mme" => "Monsieur et Madame" Title,
@@ -317,6 +318,27 @@ static DATA: Data = Data {
     ],
     durations_after: &["record", "chrono"],
     indefinite_articles: &["un", "une"],
+    postcodes: &["#####"],
+    postcode_words: &["code postal", "cp"],
+    id_words: &[
+        "n",
+        "numéro",
+        "réf",
+        "référence",
+        "facture",
+        "isbn",
+        "dossier",
+        "id",
+        "identifiant",
+        "contrat",
+        "Compte",
+        "Commande",
+        "Client",
+    ],
+    code_words: &[
+        "vol", "salle", "porte", "siège", "quai", "voie", "terminal", "chambre",
+    ],
+    phone_words: &["tél", "téléphone", "portable", "mobile", "fax", "appelez"],
     ..BASIC
 };
 
@@ -597,6 +619,18 @@ impl Language for French {
             return self.cardinal_feminine(digits);
         }
         None
+    }
+
+    /// The number of the département, then the other digits one by one: "soixante-quinze zéro zéro
+    /// un", "zéro un zéro zéro zéro".
+    fn postcode(&self, code: &str) -> Option<String> {
+        let (department, rest) = code.split_at_checked(2)?;
+        let department = if department.starts_with('0') {
+            self.digits(department)?
+        } else {
+            self.cardinal(department)?
+        };
+        Some(format!("{department} {}", self.digits(rest)?))
     }
 
     fn cardinal_feminine(&self, digits: &str) -> Option<String> {

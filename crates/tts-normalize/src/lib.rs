@@ -74,7 +74,7 @@ pub fn support_level(language: &str) -> Option<SupportLevel> {
 pub enum SupportLevel {
     /// Numbers, decimals, percentages, ordinals, years, dates, times, amounts, units, durations,
     /// ranges, symbols, signs between numbers, scores and ratios, Roman numerals, Bible
-    /// references and abbreviations.
+    /// references, postal codes, identifiers, codes, phone numbers and abbreviations.
     Full,
     /// Some of those: numbers, decimals and percentages, and more for Swahili (amounts, units,
     /// minutes and seconds, dates, ranges, abbreviations). The rest stays as written.
@@ -289,6 +289,9 @@ impl Scanner<'_> {
             return self
                 .numbered_book(i)
                 .or_else(|| self.code_amount(i))
+                .or_else(|| self.region_postcode(i))
+                .or_else(|| self.code(i))
+                .or_else(|| self.iban(i))
                 .or_else(|| self.short_name(i))
                 .or_else(|| self.abbreviation(i))
                 .or_else(|| self.roman(i))
@@ -316,6 +319,10 @@ impl Scanner<'_> {
         }
         if let Some(currency) = currency_symbol(c) {
             return self.prefixed_amount(i + 1, currency);
+        }
+        if c == '(' && self.digit(i + 1) {
+            let (end, spoken) = self.phone(i, false)?;
+            return Match::new(end, spoken);
         }
         if c.is_ascii_digit() {
             return self.number(i);
@@ -803,6 +810,14 @@ impl Scanner<'_> {
             if self.starts_with(i, written) && self.is_end(end) {
                 return Match::new(end, spoken.to_string());
             }
+        }
+        if let Some(m) = self
+            .postcode(i)
+            .or_else(|| self.code(i))
+            .or_else(|| self.identifier(i))
+            .or_else(|| self.cued_phone(i))
+        {
+            return Some(m);
         }
         if let Some(m) = self.mixed_number(i) {
             return Some(m);
@@ -2409,12 +2424,35 @@ impl Scanner<'_> {
         Match::new(end, spoken)
     }
 
-    /// A phone number: three or more groups of digits ("06 12 34 56 78", "555-123-4567"), or
-    /// any digits after a plus sign. Read digit by digit, or by pairs in French.
-    fn phone(&self, i: usize, after_plus: bool) -> Option<(usize, String)> {
+    /// Whether one of `words` ends right before position `i`, past spaces and the punctuation
+    /// between a word and a number ("Tél. : 06", "n° 12", "ID: 00123", "C.P. 28001"), in any case.
+    fn after_words(&self, i: usize, words: &[&str]) -> bool {
+        let mut end = i;
+        while end > 0 && (is_space(self.chars[end - 1]) || ".:°º#".contains(self.chars[end - 1]))
+        {
+            end -= 1;
+        }
+        words.iter().any(|word| {
+            let length = word.chars().count();
+            let Some(start) = end.checked_sub(length) else {
+                return false;
+            };
+            (start == 0 || !self.chars[start - 1].is_alphanumeric())
+                && self.chars[start..end]
+                    .iter()
+                    .zip(word.chars())
+                    .all(|(&c, w)| c == w || c.to_lowercase().eq([w]))
+        })
+    }
+
+    /// The groups of digits at `i` joined by one of `separators`, the same one between all of
+    /// them, that separator, and where they end.
+    fn digit_groups(&self, i: usize, separators: &[char]) -> (Vec<String>, Option<char>, usize) {
         let mut groups = vec![self.digits_at(i)];
         let mut j = i + groups[0].len();
-        let separator = self.char(j).filter(|c| matches!(c, ' ' | '-' | '.'));
+        let separator = self
+            .char(j)
+            .filter(|c| separators.contains(c) && self.digit(j + 1));
         if let Some(separator) = separator {
             while self.char(j) == Some(separator) && self.digit(j + 1) {
                 let group = self.digits_at(j + 1);
@@ -2422,18 +2460,345 @@ impl Scanner<'_> {
                 groups.push(group);
             }
         }
-        let total: usize = groups.iter().map(String::len).sum();
-        let shaped = groups.len() >= 3
-            && groups.iter().all(|g| (2..=4).contains(&g.len()))
-            && match separator {
-                Some(' ') => groups[0].starts_with('0'),
-                Some('.') => groups.iter().all(|g| g.len() == 2),
-                _ => true,
-            };
-        if !(9..=15).contains(&total) || !(after_plus || shaped) || !self.is_end(j) {
+        (groups, separator, j)
+    }
+
+    /// The postal code of one of the shapes of `Data::postcodes` at `i`, and where it ends.
+    fn postcode_at(&self, i: usize) -> Option<(String, usize)> {
+        self.data.postcodes.iter().find_map(|shape| {
+            let end = i + shape.chars().count();
+            let fits = (i..)
+                .zip(shape.chars())
+                .all(|(j, s)| match (s, self.char(j)) {
+                    ('#', Some(c)) => c.is_ascii_digit(),
+                    ('A', Some(c)) => c.is_ascii_uppercase(),
+                    (s, c) => c == Some(s),
+                });
+            (fits && self.is_end(end)).then(|| (self.chars[i..end].iter().collect(), end))
+        })
+    }
+
+    /// A postal code after a word of `Data::postcode_words` ("ZIP 47130", "code postal 75001"), or
+    /// in a language without regions at the start of a line or after the comma after a street
+    /// ("75001 Paris", "Hauptstr. 5, 10115 Berlin", "1012 AB Amsterdam"; not "Im Jahr 2024, 12345
+    /// Menschen"), before a city of capitalized words and short lowercase ones between them
+    /// ("Frankfurt am Main") that ends the line and is no currency ("12345 Euro"), and without a
+    /// round thousand, which may be a count ("20000 Menschen").
+    fn postcode(&self, i: usize) -> Option<Match> {
+        let (code, end) = self.postcode_at(i)?;
+        let cue = self.after_words(i, self.data.postcode_words);
+        if !cue
+            && (!self.data.regions.is_empty() || code.ends_with("000") || !self.before_city(i, end))
+        {
             return None;
         }
+        Match::new(end, self.lang.postcode(&code)?)
+    }
+
+    /// Whether the token from `i` to `end` starts a line or follows the comma after a street, and
+    /// a city follows it.
+    fn before_city(&self, i: usize, end: usize) -> bool {
+        let mut start = i;
+        while start > 0 && is_space(self.chars[start - 1]) {
+            start -= 1;
+        }
+        let line = start == 0 || self.chars[start - 1] == '\n';
+        if !line && !(self.chars[start - 1] == ',' && self.street_before(start - 1)) {
+            return false;
+        }
+        let mut j = end;
+        let mut words = 0;
+        while self.char(j).is_some_and(is_space) && words < 4 {
+            let first = j + 1;
+            let mut k = first;
+            while self
+                .char(k)
+                .is_some_and(|c| c.is_alphabetic() || matches!(c, '-' | '\'' | '’'))
+            {
+                k += 1;
+            }
+            let word: String = self.chars[first..k].iter().collect();
+            let capital = word.starts_with(char::is_uppercase);
+            let joining =
+                words > 0 && word.chars().count() <= 3 && word.starts_with(char::is_lowercase);
+            let currency = self
+                .data
+                .currencies
+                .iter()
+                .flat_map(|c| &c[..2])
+                .any(|c| c.to_lowercase() == word.to_lowercase());
+            if !(capital || joining) || currency {
+                return false;
+            }
+            words += 1;
+            j = k;
+            if capital && matches!(self.char(j), None | Some('\n')) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Whether the line before the comma at `comma` is a street with its number of up to three
+    /// digits and a letter, last or first ("Hauptstr. 5", "Unter den Linden 77a", "12 rue de la
+    /// Paix"; not "Im Jahr 2024").
+    fn street_before(&self, comma: usize) -> bool {
+        let start = self.chars[..comma]
+            .iter()
+            .rposition(|&c| c == '\n')
+            .map_or(0, |n| n + 1);
+        let house = |part: &[char]| {
+            let digits = part.iter().take_while(|c| c.is_ascii_digit()).count();
+            (1..=3).contains(&digits)
+                && part.len() - digits <= 1
+                && part[digits..].iter().all(|c| c.is_alphabetic())
+        };
+        let mut words = self.chars[start..comma]
+            .split(|c| c.is_whitespace())
+            .filter(|w| !w.is_empty());
+        let first = words.next();
+        let last = words.next_back();
+        first.is_some_and(house) || last.is_some_and(house)
+    }
+
+    /// "Jeffersonville, IN 47130": a region of `Data::regions` after a comma, in any case, and its
+    /// postal code, the region in capitals.
+    fn region_postcode(&self, i: usize) -> Option<Match> {
+        if i < 2 || self.chars[i - 2] != ',' || !is_space(self.chars[i - 1]) {
+            return None;
+        }
+        let letters = self.chars[i..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        let word: String = self.chars[i..i + letters]
+            .iter()
+            .collect::<String>()
+            .to_uppercase();
+        let region = self.data.regions.iter().find(|r| **r == word)?;
+        if !self.char(i + letters).is_some_and(is_space) {
+            return None;
+        }
+        let (code, end) = self.postcode_at(i + letters + 1)?;
+        Match::new(end, format!("{region} {}", self.lang.postcode(&code)?))
+    }
+
+    /// A code of up to three capitals and up to four digits after a word of `Data::code_words`,
+    /// the letters as written and the number, digit by digit past two digits or after a zero
+    /// ("flight UA123", "flight BA 2490", "Gate B12", "Room 4B", "seat 12A"; "Room 101" stays a
+    /// number).
+    fn code(&self, i: usize) -> Option<Match> {
+        let capitals = |j: usize| {
+            self.chars[j.min(self.chars.len())..]
+                .iter()
+                .take_while(|c| c.is_ascii_uppercase())
+                .count()
+        };
+        let before = capitals(i);
+        let mut j = i + before;
+        if before > 0 && self.char(j).is_some_and(is_space) && self.digit(j + 1) {
+            j += 1;
+        }
+        let digits = self.digit_count(j);
+        let after = capitals(j + digits);
+        let end = j + digits + after;
+        if before > 3
+            || after > 2
+            || (before > 0) == (after > 0)
+            || !(1..=4).contains(&digits)
+            || !self.is_end(end)
+            || !self.after_words(i, self.data.code_words)
+        {
+            return None;
+        }
+        let number = self.digits_at(j);
+        let spoken = if number.len() > 2 || number.starts_with('0') {
+            self.lang.digits(&number)?
+        } else {
+            self.lang.cardinal(&number)?
+        };
+        let letters =
+            |from: usize, count: usize| self.chars[from..from + count].iter().collect::<String>();
+        let spoken = if before > 0 {
+            format!("{} {spoken}", letters(i, before))
+        } else {
+            format!("{spoken} {}", letters(j + number.len(), after))
+        };
+        Match::new(end, spoken)
+    }
+
+    /// An identifier read digit by digit, a pause between its groups: after a word of
+    /// `Data::id_words` or "#", with five digits or more, alone or in groups joined by hyphens
+    /// ("ID 12345", "#12345", "ref. 2024-00123", "ISBN 0-306-40615-2"); an ISBN of four or five
+    /// groups and 10 or 13 digits ending with its check digit ("978-3-16-148410-0",
+    /// "0-8044-2957-X"); or a payment card's number in four groups of four digits or 4, 6 and 5
+    /// ("4111 1111 1111 1111"), unless they are all years.
+    fn identifier(&self, i: usize) -> Option<Match> {
+        let first = self.digit_count(i);
+        if first < 5 && !matches!(self.char(i + first), Some('-' | ' ')) {
+            return None;
+        }
+        let (mut groups, separator, mut end) = self.digit_groups(i, &['-', ' ']);
+        if separator == Some('-') && self.char(end) == Some('-') && self.char(end + 1) == Some('X')
+        {
+            groups.push("X".into());
+            end += 2;
+        }
+        let digits: usize = groups.iter().map(String::len).sum();
+        let lengths: Vec<usize> = groups.iter().map(String::len).collect();
+        let cue = || {
+            separator != Some(' ')
+                && digits >= 5
+                && ((i > 0 && self.chars[i - 1] == '#') || self.after_words(i, self.data.id_words))
+        };
+        let isbn = separator == Some('-')
+            && (4..=5).contains(&groups.len())
+            && (digits == 10 || digits == 13 || (digits == 9 && groups.last()? == "X"))
+            && lengths.last() == Some(&1);
+        let card = (lengths == [4, 4, 4, 4] || lengths == [4, 6, 5]) && !all_years(&groups);
+        let next = self.skip_space(end);
+        if !(isbn || card || cue())
+            || !self.is_end(end)
+            || self.currency_after(next).is_some()
+            || self.data.unit(&self.next_word(end)).is_some()
+        {
+            return None;
+        }
+        Match::new(end, self.lang.spell_code(&groups.join("-"))?)
+    }
+
+    /// An IBAN: two capitals, two digits and groups of four capitals or digits, with a digit past
+    /// the second, apart by spaces or not ("FR76 3000 6000 0112 3456 7890 189", "DE89370400440532013000"), read by groups of four.
+    fn iban(&self, i: usize) -> Option<Match> {
+        let alphanumeric = |j: usize| {
+            self.char(j)
+                .is_some_and(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        };
+        let start = (i..i + 2).all(|j| self.char(j).is_some_and(|c| c.is_ascii_uppercase()))
+            && self.digit(i + 2)
+            && self.digit(i + 3);
+        if !start {
+            return None;
+        }
+        let spaced = self.char(i + 4).is_some_and(is_space);
+        let mut characters = Vec::new();
+        let mut j = i;
+        let mut first = true;
+        loop {
+            let start = j;
+            while alphanumeric(j) {
+                j += 1;
+            }
+            characters.extend_from_slice(&self.chars[start..j]);
+            let next = self.chars[(j + 1).min(self.chars.len())..]
+                .iter()
+                .take_while(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
+            let more = spaced
+                && self.char(j).is_some_and(is_space)
+                && alphanumeric(j + 1)
+                && (first || next.copied().any(|c| c.is_ascii_digit()));
+            first = false;
+            if spaced && (j - start > 4 || (more && j - start != 4)) {
+                return None;
+            }
+            if !more {
+                break;
+            }
+            j += 1;
+        }
+        if !(15..=34).contains(&characters.len()) || !self.is_end(j) {
+            return None;
+        }
+        let groups: Vec<String> = characters.chunks(4).map(|c| c.iter().collect()).collect();
         let spoken = groups
+            .iter()
+            .map(|g| self.lang.spell_code(g))
+            .collect::<Option<Vec<_>>>()?
+            .join(", ");
+        Match::new(j, spoken)
+    }
+
+    /// A phone number after a word of `Data::phone_words`, of any shape ("Tel. 612 345 678").
+    fn cued_phone(&self, i: usize) -> Option<Match> {
+        let digits = self.digit_count(i);
+        let grouped =
+            matches!(self.char(i + digits), Some(' ' | '-' | '.')) && self.digit(i + digits + 1);
+        if !(digits >= 7 || grouped) || !self.after_words(i, self.data.phone_words) {
+            return None;
+        }
+        let (end, spoken) = self.phone(i, false)?;
+        Match::new(end, spoken)
+    }
+
+    /// A phone number: three or more groups of digits ("06 12 34 56 78", "555-123-4567",
+    /// "1-800-555-0199"), two after a leading zero ("030 1234567", "06-12345678"), an area code in
+    /// brackets that is no year before two groups or a number after a leading zero ("(812)
+    /// 282-1234", "(030) 1234567", not "(2024) 12 345"), any digits after a plus sign or a word of
+    /// `Data::phone_words` ("call 555-1234", but "250-1450 calories" stays), and its extension
+    /// ("ext. 12").
+    /// Read digit by digit, or by pairs in French.
+    fn phone(&self, i: usize, after_plus: bool) -> Option<(usize, String)> {
+        let (groups, separator, j) = if self.char(i) == Some('(') {
+            let area = self.digits_at(i + 1);
+            let close = i + 1 + area.len();
+            if !(2..=4).contains(&area.len())
+                || all_years(std::slice::from_ref(&area))
+                || self.char(close) != Some(')')
+                || !self.char(close + 1).is_some_and(is_space)
+                || !self.digit(close + 2)
+            {
+                return None;
+            }
+            let (mut groups, _, j) = self.digit_groups(close + 2, &['-', ' ']);
+            let shaped = match groups[..] {
+                [ref a, ref b] => (3..=5).contains(&a.len()) && b.len() == 4,
+                [ref a] => area.starts_with('0') && (6..=8).contains(&a.len()),
+                _ => false,
+            };
+            if !shaped {
+                return None;
+            }
+            groups.insert(0, area);
+            (groups, Some('('), j)
+        } else {
+            self.digit_groups(i, &[' ', '-', '.'])
+        };
+        let total: usize = groups.iter().map(String::len).sum();
+        let lengths: Vec<usize> = groups.iter().map(String::len).collect();
+        let trunk = groups[0].starts_with('0');
+        let shaped = match (separator, &lengths[..]) {
+            (Some('('), _) => (9..=12).contains(&total),
+            (Some(' ' | '-'), [_, _]) if trunk => (9..=12).contains(&total),
+            (Some('-'), [1, rest @ ..]) => {
+                groups[0] == "1" && rest.len() >= 3 && rest.iter().all(|g| (3..=4).contains(g))
+            }
+            (_, [_, _, _, ..]) => {
+                (9..=15).contains(&total)
+                    && lengths.iter().all(|g| (2..=4).contains(g))
+                    && match separator {
+                        Some(' ') => trunk,
+                        Some('.') => lengths.iter().all(|&g| g == 2),
+                        _ => true,
+                    }
+            }
+            _ => false,
+        };
+        let cue = || {
+            (if after_plus { 9 } else { 7 }..=15).contains(&total)
+                && !all_years(&groups)
+                && (after_plus || self.after_words(i, self.data.phone_words))
+        };
+        if !(shaped || cue()) || !self.is_end(j) {
+            return None;
+        }
+        // "0612345678" by pairs in French, as written "06 12 34 56 78".
+        let groups = if self.data.phone_pairs && groups.len() == 1 && total == 10 {
+            let digits: Vec<char> = groups[0].chars().collect();
+            digits.chunks(2).map(|pair| pair.iter().collect()).collect()
+        } else {
+            groups
+        };
+        let mut spoken = groups
             .iter()
             .map(|g| {
                 if self.data.phone_pairs && g.len() == 2 {
@@ -2449,7 +2814,27 @@ impl Scanner<'_> {
             })
             .collect::<Option<Vec<_>>>()?
             .join(", ");
-        Some((j, spoken))
+        let mut end = j;
+        let gap = j + usize::from(self.char(j) == Some(','));
+        if self.char(gap).is_some_and(is_space)
+            && let Some(written) = self
+                .data
+                .extensions
+                .iter()
+                .find(|e| self.starts_with(gap + 1, e))
+        {
+            let start = self.skip_space(gap + 1 + written.chars().count());
+            let number = self.digits_at(start);
+            if (1..=5).contains(&number.len()) && self.is_end(start + number.len()) {
+                spoken = format!(
+                    "{spoken}, {} {}",
+                    self.data.extension,
+                    self.lang.cardinal(&number)?
+                );
+                end = start + number.len();
+            }
+        }
+        Some((end, spoken))
     }
 }
 
@@ -2472,6 +2857,13 @@ const CURRENCY_CODES: [(&str, Currency); 8] = [
     ("USD", Currency::Dollar),
     ("GBP", Currency::Pound),
 ];
+
+/// Whether the groups of digits are all years ("1965 1966 1967 1968", "call 2010-2011").
+fn all_years(groups: &[String]) -> bool {
+    groups
+        .iter()
+        .all(|g| g.parse::<u64>().is_ok_and(|n| (1000..=2099).contains(&n)))
+}
 
 fn currency_symbol(c: char) -> Option<Currency> {
     match c {

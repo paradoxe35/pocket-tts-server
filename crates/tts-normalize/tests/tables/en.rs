@@ -112,11 +112,8 @@ fn ranges() {
             ("5-10 km", "five to ten kilometers"),
         ],
     );
-    // Not ranges: a score, a phone number part, a code.
-    unchanged(
-        "en",
-        &["3-1", "555-1234", "COVID-19", "5-year-old", "2010-11"],
-    );
+    // Not ranges: a score, a code.
+    unchanged("en", &["3-1", "COVID-19", "5-year-old", "2010-11"]);
 }
 
 #[test]
@@ -1896,6 +1893,238 @@ fn clock_times_before_a_preposition_and_quarters_after_names() {
                 "The Q3 2024 report.",
                 "The third quarter of twenty twenty-four report.",
             ),
+        ],
+    );
+}
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "en",
+        &[
+            ("the call 2010-2011", "the call twenty ten to twenty eleven"),
+            (
+                "call 1234 5678",
+                "call one two three four, five six seven eight",
+            ),
+            ("ZIP 47130", "ZIP four seven one three zero"),
+            (
+                "zip code 47130-1234",
+                "zip code four seven one three zero, one two three four",
+            ),
+            ("Postcode: 47130", "Postcode: four seven one three zero"),
+            (
+                "Jeffersonville, IN 47130",
+                "Jeffersonville, IN four seven one three zero",
+            ),
+            (
+                "Bangor, ME 04401-1234",
+                "Bangor, ME zero four four zero one, one two three four",
+            ),
+            ("ID 12345", "ID one two three four five"),
+            ("ID 00123", "ID zero zero one two three"),
+            (
+                "Order No. 12345678",
+                "Order number one two three four five six seven eight",
+            ),
+            (
+                "order #12345678",
+                "order number one two three four five six seven eight",
+            ),
+            (
+                "account 12345678",
+                "account one two three four five six seven eight",
+            ),
+            (
+                "Ref: 2024-00123",
+                "Ref: two zero two four, zero zero one two three",
+            ),
+            (
+                "ISBN 0-306-40615-2",
+                "ISBN zero, three zero six, four zero six one five, two",
+            ),
+            (
+                "ISBN 978-3-16-148410-0",
+                "ISBN nine seven eight, three, one six, one four eight four one zero, zero",
+            ),
+            (
+                "ISBN 0-8044-2957-X",
+                "ISBN zero, eight zero four four, two nine five seven, X",
+            ),
+            (
+                "978-3-16-148410-0",
+                "nine seven eight, three, one six, one four eight four one zero, zero",
+            ),
+            (
+                "4111 1111 1111 1111",
+                "four one one one, one one one one, one one one one, one one one one",
+            ),
+            (
+                "3782 822463 10005",
+                "three seven eight two, eight two two four six three, one zero zero zero five",
+            ),
+            (
+                "4111-1111-1111-1111",
+                "four one one one, one one one one, one one one one, one one one one",
+            ),
+            (
+                "IBAN FR76 3000 6000 0112 3456 7890 189",
+                "IBAN FR seven six, three zero zero zero, six zero zero zero, zero one one two, three four five six, seven eight nine zero, one eight nine",
+            ),
+            (
+                "DE89370400440532013000",
+                "DE eight nine, three seven zero four, zero zero four four, zero five three two, zero one three zero, zero zero",
+            ),
+            (
+                "GB29 NWBK 6016 1331 9268 19",
+                "GB two nine, NWBK, six zero one six, one three three one, nine two six eight, one nine",
+            ),
+            ("Flight UA123 to Paris", "Flight UA one two three to Paris"),
+            ("flight BA 2490", "flight BA two four nine zero"),
+            ("Room 4B", "Room four B"),
+            ("Gate B12", "Gate B twelve"),
+            ("seat 12A", "seat twelve A"),
+            ("Platform 9B", "Platform nine B"),
+            ("Call 555-1234.", "Call five five five, one two three four."),
+            (
+                "Call 1-800-555-0199.",
+                "Call one, eight zero zero, five five five, zero one nine nine.",
+            ),
+            (
+                "Call (812) 282-1234.",
+                "Call eight one two, two eight two, one two three four.",
+            ),
+            (
+                "Call 812-282-1234 ext. 12.",
+                "Call eight one two, two eight two, one two three four, extension twelve.",
+            ),
+            (
+                "Call 812-282-1234 x12.",
+                "Call eight one two, two eight two, one two three four, extension twelve.",
+            ),
+            (
+                "1-800-555-0199, ext 5",
+                "one, eight zero zero, five five five, zero one nine nine, extension five",
+            ),
+            (
+                "Tel. 5551234",
+                "Telephone five five five one two three four",
+            ),
+            (
+                "Phone: 282 1234",
+                "Phone: two eight two, one two three four",
+            ),
+            (
+                "Fax 812.282.1234",
+                "Fax eight one two, two eight two, one two three four",
+            ),
+            (
+                "47130 people",
+                "forty-seven thousand one hundred thirty people",
+            ),
+            (
+                "In 2024 47130 people came.",
+                "In twenty twenty-four forty-seven thousand one hundred thirty people came.",
+            ),
+            (
+                "Population, 47130 People.",
+                "Population, forty-seven thousand one hundred thirty People.",
+            ),
+            (
+                "Room 101 and gate 12",
+                "Room one hundred one and gate twelve",
+            ),
+            ("No. 10 Downing Street", "number ten Downing Street"),
+            ("order 66", "order sixty-six"),
+            ("ID 1234", "ID twelve thirty-four"),
+            (
+                "order 12345 kg",
+                "order twelve thousand three hundred forty-five kilograms",
+            ),
+            ("flight 2490", "flight two thousand four hundred ninety"),
+            (
+                "Chapter 12345",
+                "Chapter twelve thousand three hundred forty-five",
+            ),
+            ("phone 1234", "phone twelve thirty-four"),
+            ("(1965)", "(nineteen sixty-five)"),
+            ("(2) 3 apples", "(two) three apples"),
+            (
+                "Call (812) 282-1234 ext. 99.",
+                "Call eight one two, two eight two, one two three four, extension ninety-nine.",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "MP3, COVID-19, G7 and A4 paper",
+            "Room B",
+            "Room 4B5",
+            "Gate 12345AB",
+            "lost 200-1000 pounds",
+            "3-1",
+            "2010-11",
+            "v1.2.3",
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &[
+            "Call 555-1234. Then ZIP 47130. Done.",
+            "Phone 555-1234. Ext. 12 is mine.",
+        ],
+    );
+}
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "en",
+        &[
+            (
+                "Order 12345 shipped.",
+                "Order one two three four five shipped.",
+            ),
+            (
+                "Account 12345678 has $5.",
+                "Account one two three four five six seven eight has five dollars.",
+            ),
+            (
+                "Policy 12345 covers it.",
+                "Policy one two three four five covers it.",
+            ),
+            (
+                "Ticket 123456 is valid.",
+                "Ticket one two three four five six is valid.",
+            ),
+            (
+                "Please order 12345 units.",
+                "Please order twelve thousand three hundred forty-five units.",
+            ),
+            ("Dial 555-1234.", "Dial five five five, one two three four."),
+            (
+                "In (2024) 10 000 people came.",
+                "In (twenty twenty-four) ten zero zero zero people came.",
+            ),
+            (
+                "IBAN FR76 3000 6000 0112 3456 7890 189 EUR.",
+                "Iban FR seven six, three zero zero zero, six zero zero zero, zero one one two, three four five six, seven eight nine zero, one eight nine EUR.",
+            ),
+            (
+                "Call (812) 282 1234.",
+                "Call eight one two, two eight two, one two three four.",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "It has 250-1450 calories.",
+            "From 800-1066 AD.",
+            "Between 450-1750 people came.",
+            "Pages 345-1234.",
+            "Years 865-1066.",
         ],
     );
 }

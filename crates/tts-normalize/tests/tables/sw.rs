@@ -370,3 +370,21 @@ fn months_with_years() {
     );
     unchanged("sw", &["Saa 1:30:45", "1:30:45", "13/2024"]);
 }
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "sw",
+        &[
+            (
+                "simu 0712 345 678",
+                "simu sifuri saba moja mbili, tatu nne tano, sita saba nane",
+            ),
+            (
+                "Tel. 0712345678",
+                "Tel. sifuri saba moja mbili tatu nne tano sita saba nane",
+            ),
+        ],
+    );
+    keeps_sentences("sw", &["simu 0712 345 678. Asante."]);
+}

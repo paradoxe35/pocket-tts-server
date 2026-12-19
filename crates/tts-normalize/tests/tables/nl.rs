@@ -710,3 +710,49 @@ fn clock_times_before_a_preposition() {
         )],
     );
 }
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "nl",
+        &[
+            ("1012 AB Amsterdam", "één nul één twee AB Amsterdam"),
+            ("1012AB Amsterdam", "één nul één twee AB Amsterdam"),
+            ("postcode 1012 AB", "postcode één nul één twee AB"),
+            (
+                "bestelnummer 12345678",
+                "bestelnummer één twee drie vier vijf zes zeven acht",
+            ),
+            (
+                "rekening 12345678",
+                "rekening één twee drie vier vijf zes zeven acht",
+            ),
+            ("vlucht KL 1234", "vlucht KL één twee drie vier"),
+            ("spoor 5B", "spoor vijf B"),
+            (
+                "Tel. 06-12345678",
+                "Telefoon nul zes, één twee drie vier vijf zes zeven acht",
+            ),
+            (
+                "020-1234567",
+                "nul twee nul, één twee drie vier vijf zes zeven",
+            ),
+            (
+                "06 12345678",
+                "nul zes, één twee drie vier vijf zes zeven acht",
+            ),
+            ("1234 AB", "twaalfvierendertig AB"),
+            (
+                "Er waren, 12345 Mensen.",
+                "Er waren, twaalfduizend driehonderdvijfenveertig Mensen.",
+            ),
+        ],
+    );
+    unchanged("nl", &["MP3 en COVID-19", "2010-11"]);
+    keeps_sentences("nl", &["Telefoon 06-12345678. Dank je."]);
+}
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check("nl", &[("1012 AB", "duizend twaalf AB")]);
+}

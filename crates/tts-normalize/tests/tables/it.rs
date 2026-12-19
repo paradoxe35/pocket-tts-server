@@ -727,3 +727,52 @@ fn clock_times_before_a_preposition() {
         )],
     );
 }
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "it",
+        &[
+            ("00184 Roma", "zero zero uno otto quattro Roma"),
+            ("20121 Milano", "due zero uno due uno Milano"),
+            ("CAP 20121", "CAP due zero uno due uno"),
+            (
+                "ordine n. 12345",
+                "ordine numero uno due tre quattro cinque",
+            ),
+            (
+                "Conto 12345678",
+                "Conto uno due tre quattro cinque sei sette otto",
+            ),
+            ("volo AZ 610", "volo AZ sei uno zero"),
+            ("binario 9B", "binario nove B"),
+            (
+                "Tel. 333 123 4567",
+                "Telefono tre tre tre, uno due tre, quattro cinque sei sette",
+            ),
+            (
+                "06 1234 5678",
+                "zero sei, uno due tre quattro, cinque sei sette otto",
+            ),
+        ],
+    );
+    unchanged("it", &["MP3 e COVID-19", "2010-11"]);
+    keeps_sentences("it", &["Telefono 333 123 4567. Grazie."]);
+}
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "it",
+        &[
+            (
+                "conto n. 12345678",
+                "conto numero uno due tre quattro cinque sei sette otto",
+            ),
+            (
+                "Il negozio conto 12345 pezzi.",
+                "Il negozio conto dodicimilatrecentoquarantacinque pezzi.",
+            ),
+        ],
+    );
+}

@@ -1053,3 +1053,112 @@ fn clock_times_before_a_preposition() {
         ],
     );
 }
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "de",
+        &[
+            (
+                "Hauptstr. 5, 10115 Berlin",
+                "Hauptstr. fünf, eins null eins eins fünf Berlin",
+            ),
+            ("10115 Berlin", "eins null eins eins fünf Berlin"),
+            (
+                "Unter den Linden 77, 10117 Berlin",
+                "Unter den Linden siebenundsiebzig, eins null eins eins sieben Berlin",
+            ),
+            (
+                "60311 Frankfurt am Main",
+                "sechs null drei eins eins Frankfurt am Main",
+            ),
+            ("PLZ 10115", "PLZ eins null eins eins fünf"),
+            ("Nr. 12345", "Nummer eins zwei drei vier fünf"),
+            (
+                "Konto 12345678",
+                "Konto eins zwei drei vier fünf sechs sieben acht",
+            ),
+            (
+                "Kundennummer 00123",
+                "Kundennummer null null eins zwei drei",
+            ),
+            (
+                "ISBN 978-3-16-148410-0",
+                "ISBN neun sieben acht, drei, eins sechs, eins vier acht vier eins null, null",
+            ),
+            (
+                "IBAN DE89 3704 0044 0532 0130 00",
+                "IBAN DE acht neun, drei sieben null vier, null null vier vier, null fünf drei zwei, null eins drei null, null null",
+            ),
+            ("Flug LH 400", "Flug LH vier null null"),
+            ("Raum 4B", "Raum vier B"),
+            ("Gleis 9B", "Gleis neun B"),
+            (
+                "Tel.: 030 1234567",
+                "Telefon: null drei null, eins zwei drei vier fünf sechs sieben",
+            ),
+            (
+                "030 12345678",
+                "null drei null, eins zwei drei vier fünf sechs sieben acht",
+            ),
+            (
+                "0171-1234567",
+                "null eins sieben eins, eins zwei drei vier fünf sechs sieben",
+            ),
+            (
+                "Es kamen, 12345 Menschen.",
+                "Es kamen, zwölftausenddreihundertfünfundvierzig Menschen.",
+            ),
+            ("12345 Euro", "zwölftausenddreihundertfünfundvierzig Euro"),
+            ("Es kamen 10000 Menschen.", "Es kamen zehntausend Menschen."),
+        ],
+    );
+    unchanged("de", &["MP3 und COVID-19", "2010-11", "Gleis B"]);
+    keeps_sentences("de", &["Telefon: 030 1234567. Danke."]);
+}
+
+#[test]
+fn identifiers_phones_and_postal_codes_next_to_counts() {
+    check(
+        "de",
+        &[
+            (
+                "Kundennummer 123456 bitte angeben.",
+                "Kundennummer eins zwei drei vier fünf sechs bitte angeben.",
+            ),
+            (
+                "Konto 12345678 ist leer.",
+                "Konto eins zwei drei vier fünf sechs sieben acht ist leer.",
+            ),
+            (
+                "(2024) 12 345 Menschen.",
+                "(zweitausendvierundzwanzig) zwölftausenddreihundertfünfundvierzig Menschen.",
+            ),
+            (
+                "Tel. (030) 1234567",
+                "Telefon null drei null, eins zwei drei vier fünf sechs sieben",
+            ),
+            (
+                "Im Jahr 2024, 12345 Menschen, die kamen.",
+                "Im Jahr zweitausendvierundzwanzig, zwölftausenddreihundertfünfundvierzig Menschen, die kamen.",
+            ),
+            (
+                "Damals, 12345 Besucher, also viele.",
+                "Damals, zwölftausenddreihundertfünfundvierzig Besucher, also viele.",
+            ),
+            (
+                "10117 Berlin, Deutschland",
+                "zehntausendeinhundertsiebzehn Berlin, Deutschland",
+            ),
+        ],
+    );
+    unchanged(
+        "de",
+        &[
+            "Er verlor 250-1450 Euro.",
+            "Von 250-1450 Metern.",
+            "Zwischen 450-1750 Menschen.",
+            "030/1234567",
+        ],
+    );
+}
