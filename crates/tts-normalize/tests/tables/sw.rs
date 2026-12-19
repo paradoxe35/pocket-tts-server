@@ -303,14 +303,30 @@ fn clock_times() {
                 "Tutaanza saa nne na nusu asubuhi. Kisha tutakula.",
             ),
             ("(10:30 p.m.)", "(saa nne na nusu usiku)"),
-            // Ranges and lists are read on the 24-hour clock, all their times alike.
+            // A range or a list is read on one clock: the 24-hour one when one of its times is
+            // sure, else each time alone, after the "saa" of the first.
             (
                 "Ofisi saa 9:00-17:00.",
                 "Ofisi saa tatu asubuhi hadi saa kumi na moja jioni.",
             ),
             (
                 "Ofisi saa 8:00-12:00.",
-                "Ofisi saa mbili asubuhi hadi saa sita mchana.",
+                "Ofisi saa nane hadi saa kumi na mbili.",
+            ),
+            ("Saa 1:30-2:00.", "Saa moja na nusu hadi saa mbili."),
+            (
+                "Saa 2:30 na 3:30.",
+                "Saa mbili na nusu na saa tatu na nusu.",
+            ),
+            ("1:30-2:00", "saa saba na nusu hadi saa nane"),
+            (
+                "Jumatatu 9:00 na 14:00",
+                "Jumatatu saa tatu asubuhi na saa nane mchana",
+            ),
+            ("Saa 3:00 usiku hadi 5:00.", "Saa tatu usiku hadi saa tano."),
+            (
+                "Yohana 3:16 na 10:00",
+                "Yohana tatu, kumi na sita na saa nne",
             ),
             (
                 "Saa 8:00, 10:00 na 14:00.",
@@ -321,7 +337,7 @@ fn clock_times() {
                 "Kuanzia saa mbili asubuhi hadi saa kumi na moja jioni",
             ),
             ("9:00-17:00", "saa tatu asubuhi hadi saa kumi na moja jioni"),
-            ("9:00 - 11:00", "saa tatu asubuhi - saa tano asubuhi"),
+            ("9:00 - 11:00", "saa tatu - saa tano"),
             // "saa" before an hour of 1 to 12: Swahili time already, read as written.
             ("Saa 9:00", "Saa tisa"),
             ("saa 12:30", "saa kumi na mbili na nusu"),
@@ -343,6 +359,11 @@ fn clock_times() {
             ("saa 12:00 mchana", "saa sita mchana"),
             ("14:00 mchana", "saa nane mchana"),
             ("6:00 asubuhi", "saa kumi na mbili asubuhi"),
+            // On the 12-hour clock with the writer's part of the day.
+            ("12:00 usiku", "saa sita usiku"),
+            ("10:30 usiku", "saa nne na nusu usiku"),
+            ("05:00 asubuhi", "saa kumi na moja asubuhi"),
+            ("3:00 mchana", "saa tisa mchana"),
             // A lone hour is a number, and a duration stays one.
             ("saa 7 mchana", "saa saba mchana"),
             ("saa 2", "saa mbili"),
@@ -354,6 +375,12 @@ fn clock_times() {
         &[
             "14:00 asubuhi",
             "11:00 mchana",
+            "8:00 jioni",
+            "Ndege 8:00 hadi 10:00 jioni.",
+            "Video ina 3:45 dakika.",
+            "3:45 sekunde",
+            "Matokeo 2:10",
+            "mabao 3:00",
             "saa 3:00 jioni",
             "25:00",
             "12:60",
@@ -534,6 +561,18 @@ fn bible_references() {
         &[
             ("Yohana 3.16", "Yohana tatu, kumi na sita"),
             ("Alifika saa 6:10.", "Alifika saa sita na dakika kumi."),
+            (
+                "Soma Yohana 3:16 na 4:12.",
+                "Soma Yohana tatu, kumi na sita na nne, kumi na mbili.",
+            ),
+            (
+                "Yohana 3:16; 4:12 na 5:10.",
+                "Yohana tatu, kumi na sita; nne, kumi na mbili na tano, kumi.",
+            ),
+            ("Petro 1.000.", "Petro elfu moja."),
+            ("Marko 2.000 shilingi.", "Marko elfu mbili shilingi."),
+            ("Ayubu 7.000 kondoo.", "Ayubu elfu saba kondoo."),
+            ("Yohana 2.500 watu.", "Yohana elfu mbili mia tano watu."),
         ],
     );
 }

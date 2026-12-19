@@ -29,7 +29,8 @@ mod street;
 struct ReadmeExamples;
 
 use language::{
-    AbbreviationKind, Clock, Currency, Data, Language, fraction_index, starts_name, strip_zeros,
+    AbbreviationKind, Clock, ClockTime, Currency, Data, Language, fraction_index, starts_name,
+    strip_zeros,
 };
 use std::borrow::Cow;
 use std::cell::Cell;
@@ -2098,7 +2099,8 @@ impl Scanner<'_> {
             let minutes = self.digits_at(j + 1);
             let end = j + 1 + minutes.len();
             let previous = self.previous_word(i);
-            let is_reference = previous.chars().next().is_some_and(char::is_uppercase)
+            let is_reference = !self.data.books.is_empty()
+                && previous.chars().next().is_some_and(char::is_uppercase)
                 && !self.lang.is_time_word(&previous)
                 && (match self.book_before(i) {
                     Some(Book::FirstName) => minutes != "00" && !self.time_marker(end),
@@ -2118,7 +2120,12 @@ impl Scanner<'_> {
             && let Some(book) = self.book_before(i)
         {
             match self.char(j) {
-                Some('.') if matches!(book, Book::Name | Book::Abbreviation { .. }) => {
+                Some('.')
+                    if matches!(book, Book::Name | Book::Abbreviation { .. })
+                        && !(self.data.decimal_comma
+                            && self.digit_count(j + 1) == 3
+                            && self.sure_point_group(j)) =>
+                {
                     return self.reference(i, true, false);
                 }
                 Some(',') if book != Book::FirstName => {
@@ -2340,8 +2347,20 @@ impl Scanner<'_> {
             while self.char(gap).is_some_and(is_space) {
                 gap += 1;
             }
-            let next = self.skip_space(gap + 1);
-            if !matches!(self.char(gap), Some(c) if c == ';' || (c == ',' && list == ','))
+            let and = self.data.verse_and;
+            let joined = matches!(self.char(gap), Some(c) if c == ';' || (c == ',' && list == ','));
+            let word = !and.is_empty()
+                && gap > end
+                && self.starts_with(gap, and)
+                && self.char(gap + and.chars().count()).is_some_and(is_space);
+            let next = if word {
+                self.skip_space(gap + and.chars().count())
+            } else {
+                self.skip_space(gap + 1)
+            };
+            // "na 10:00" after a reference is a time: no verse starts with a zero.
+            let verse = next + self.digits_at(next).len() + 1;
+            if !(joined || (word && self.char(verse) != Some('0')))
                 || !self.digit(next)
                 || self.char(next + self.digits_at(next).len()) != Some(separator)
             {
@@ -2496,18 +2515,31 @@ impl Scanner<'_> {
             && self.next_word(end) == "h"
             && self.is_end(end + 2);
         let end = end + if h_after { 2 } else { 0 };
-        let (first, last) = self.clock_list(i, end);
-        let last_end = self.clock_at(last).unwrap_or(end);
+        let starts = self.clock_list(i, end);
+        let index = starts.iter().position(|&start| start == i).unwrap_or(0);
+        let times: Vec<ClockTime> = starts
+            .iter()
+            .map(|&start| {
+                let digits = self.digits_at(start);
+                let time_end = if start == i {
+                    end
+                } else {
+                    self.clock_at(start).unwrap_or(start)
+                };
+                ClockTime {
+                    hours: digits.parse().unwrap_or(0),
+                    padded: digits.len() == 2 && digits.starts_with('0'),
+                    after: self.two_words(time_end),
+                }
+            })
+            .collect();
         let clock = Clock {
-            hours: h,
             minutes: m,
-            padded: hours.len() == 2 && hours.starts_with('0'),
             hours_word: hours_word || h_after,
             previous: &self.previous_word(i),
-            first_previous: &self.previous_word(first),
-            after: &self.two_words(end),
-            last_after: &self.two_words(last_end),
-            listed: first != i || last != i,
+            first_previous: &self.previous_word(starts[0]),
+            times: &times,
+            index,
         };
         let (mut spoken, taken) = self.lang.clock_time(&clock)?;
         let mut end = end + taken;
@@ -2563,34 +2595,67 @@ impl Scanner<'_> {
         separators
     }
 
-    /// The start of the first and of the last time of the range or list of times that has the
-    /// one at `i`, which ends at `end` ("9:00-17:00", "8:00, 10:00 na 14:00").
-    fn clock_list(&self, i: usize, end: usize) -> (usize, usize) {
+    /// Past a space and a word at `j` ("usiku" in "3:00 usiku hadi 5:00"), if there is one.
+    fn word_at(&self, j: usize) -> Option<usize> {
+        let letters = self.chars[(j + 1).min(self.chars.len())..]
+            .iter()
+            .take_while(|c| c.is_alphabetic())
+            .count();
+        (self.char(j).is_some_and(is_space) && letters > 0).then_some(j + 1 + letters)
+    }
+
+    /// The starts of the times of the range or list of times that has the one at `i`, which
+    /// ends at `end` ("9:00-17:00", "8:00, 10:00 na 14:00", "3:00 usiku hadi 5:00"), in order. A
+    /// word may come before a separator that is a word; no time after a book is one of them.
+    fn clock_list(&self, i: usize, end: usize) -> Vec<usize> {
         let separators = self.clock_separators();
-        let (mut first, mut last, mut last_end) = (i, i, end);
+        let word = |separator: &String| separator.contains(char::is_alphabetic);
+        let mut starts = vec![i];
+        let mut last_end = end;
         for _ in 0..8 {
             let next = separators.iter().find_map(|separator| {
-                let start = last_end + separator.chars().count();
-                (self.starts_with(last_end, separator) && self.clock_at(start).is_some())
-                    .then_some(start)
+                let gaps = [
+                    Some(last_end),
+                    self.word_at(last_end).filter(|_| word(separator)),
+                ];
+                gaps.into_iter().flatten().find_map(|gap| {
+                    let start = gap + separator.chars().count();
+                    (self.starts_with(gap, separator) && self.clock_at(start).is_some())
+                        .then_some(start)
+                })
             });
             let Some(next) = next else { break };
-            last = next;
+            starts.push(next);
             last_end = self.clock_at(next).unwrap_or(next);
         }
         for _ in 0..8 {
+            let first = starts[0];
             let previous = separators.iter().find_map(|separator| {
                 let before = first.checked_sub(separator.chars().count())?;
                 if !self.starts_with(before, separator) {
                     return None;
                 }
-                (before.saturating_sub(5)..before)
-                    .find(|&start| self.clock_at(start) == Some(before))
+                let mut ends = vec![before];
+                let mut k = before;
+                while k > 0 && self.chars[k - 1].is_alphabetic() {
+                    k -= 1;
+                }
+                if word(separator) && k < before && k > 0 && is_space(self.chars[k - 1]) {
+                    ends.push(k - 1);
+                }
+                ends.into_iter().find_map(|time_end| {
+                    (time_end.saturating_sub(5)..time_end)
+                        .find(|&start| self.clock_at(start) == Some(time_end))
+                })
             });
-            let Some(previous) = previous else { break };
-            first = previous;
+            match previous {
+                Some(previous) if self.book_before(previous).is_none() => {
+                    starts.insert(0, previous);
+                }
+                _ => break,
+            }
         }
-        (first, last)
+        starts
     }
 
     /// The text at `j` up to the end of its second word.

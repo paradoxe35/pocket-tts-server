@@ -408,19 +408,25 @@ next hour less the rest ("08:45" is "saa tatu kasorobo asubuhi", "08:55" "saa ta
 tano asubuhi"; the University of Kansas course writes "kasororobo", the code the common
 "kasorobo"). The part of the day comes from the 24-hour clock: alfajiri from 4 to 6, asubuhi from 7
 to 11, mchana from 12 to 15, jioni from 16 to 18, usiku from 19 to 3 (the table of that course). It
-is said only where the clock is sure: a leading zero, an hour of 0 or 13 to 24, "am" or "pm"
-("10:30 pm"), or a range or a list of times, read all on the 24-hour clock as a timetable writes
-them ("Ofisi saa 8:00-12:00" is "saa mbili asubuhi hadi saa sita mchana"); "Kikao ni 1:00" is "saa
-saba", without it. "saa" before an hour of 1 to 12 that is not sure ("saa 6:10", "saa 12:30") means
-the text already counts the Swahili way, so the hour is read as written ("saa sita na dakika kumi").
-A part of the day written after the time stays, and decides: the hour is read as written when it
-fits that part on the Swahili clock ("saa 2:00 asubuhi" is "saa mbili asubuhi", 8 a.m.), converted
-when it fits the 24-hour one ("5:00 alfajiri" is "saa kumi na moja alfajiri", "saa 12:00 mchana"
-"saa sita mchana"), and left as written otherwise ("14:00 asubuhi"). "saa 2" alone is a number,
-which is also a duration of two hours, and a time with seconds stays as written. The period at the
-end of "a.m." or "p.m." stays only where it may end a sentence, at the end or before a capital, as
-that of "etc." does. Swahili texts write numbers both the English and the French way: a comma before
-three digits separates thousands ("2,500") and before other counts is the decimal point ("2,5"); a
+is said only where the clock is sure: a leading zero, an hour of 0 or 13 to 24, or "am" or "pm"
+("10:30 pm"); "Kikao ni 1:00" is "saa saba", without it. A range or a list of times is read on one
+clock: all on the 24-hour one with their parts of the day when one time is sure ("Ofisi saa
+9:00-17:00" is "saa tatu asubuhi hadi saa kumi na moja jioni"), else each time as if alone, after
+the "saa" of the first ("Ofisi saa 8:00-12:00" is "saa nane hadi saa kumi na mbili"). "saa" before
+an hour of 1 to 12 that is not sure ("saa 6:10", "saa 12:30") means the text already counts the
+Swahili way, so the hour is read as written ("saa sita na dakika kumi"). A part of the day written
+after a time, or after one time of a range ("2:00-4:00 asubuhi", "3:00 usiku hadi 5:00"), stays and
+decides for all its times: they are read as written when it names them on the Swahili clock ("saa
+2:00 asubuhi" is "saa mbili asubuhi", 8 a.m.), converted when it may say them on the 24-hour or the
+12-hour clock ("5:00 alfajiri" is "saa kumi na moja alfajiri", "10:30 usiku" "saa nne na nusu
+usiku"), and left as written otherwise ("14:00 asubuhi", "8:00 hadi 10:00 jioni"). A time before
+"dakika" or "sekunde" is a duration and one after "matokeo" or "mabao" a score: they stay as
+written. "saa 2" alone is a number, which is also a duration of two hours, and a time with seconds
+stays as written. The period at the end of "a.m." or "p.m." stays only where it may end a sentence,
+at the end or before a capital, as that of "etc." does. After a book, chapters and verses chain
+with "na" as with ";" ("Yohana 3:16 na 4:12"), and a thousand with a point is no verse ("Petro
+1.000" is "Petro elfu moja").
+Swahili texts write numbers both the English and the French way: a comma before three digits separates thousands ("2,500") and before other counts is the decimal point ("2,5"); a
 point separates thousands only where it cannot be the decimal point, before more groups
 ("1.000.000"), a decimal comma ("10.000,50") or a group ending in "00" ("1.000", "5.000 FC"), and is
 the decimal point otherwise ("2.375", "42.195 km", "$1.999"). After a book of the Bible or the start

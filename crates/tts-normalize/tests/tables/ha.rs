@@ -142,6 +142,11 @@ fn clock_times() {
                 "ƙarfe takwas na safe, ƙarfe goma na safe da ƙarfe biyu na rana",
             ),
             ("ƙarfe 10", "ƙarfe goma"),
+            ("ƙarfe 8:00 da 10:00", "ƙarfe takwas da ƙarfe goma"),
+            (
+                "ƙarfe 8:00 zuwa 10:00 na dare",
+                "ƙarfe takwas zuwa ƙarfe goma na dare",
+            ),
         ],
     );
     // Without a cue, "3:16" may be a chapter and verse; a part of the day that cannot say the hour
@@ -166,6 +171,11 @@ fn clock_times() {
             "16:9",
             "14:00 pm",
             "1:30:45",
+            "Kafin 2:1, 3:0",
+            "Mat. 5:3",
+            "ƙarfe 3:45 minti",
+            "Yahaya 3:16 da 4:12",
+            "ƙarfe 8:00 zuwa 10:00 na rana",
         ],
     );
     keeps_sentences("ha", &["Mun iso 10:30 p.m. Sai muka kwana."]);

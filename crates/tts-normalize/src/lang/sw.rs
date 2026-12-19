@@ -11,18 +11,24 @@
 //! the next hour less the rest: "saa tatu kasorobo" (8:45), "saa tatu kasoro dakika tano" (8:55).
 //! The part of the day follows the time of the 24-hour clock: alfajiri from 4 to 6, asubuhi from 7
 //! to 11, mchana from 12 to 15, jioni from 16 to 18, usiku from 19 to 3. It is said only where the
-//! clock is sure: a leading zero ("08:00"), an hour of 0 or 13 to 24, "am" or "pm" ("10:30 pm"; the
-//! period at the end of "p.m." stays only where it may end a sentence, as that of "etc." does), or
-//! a range or a list of times, which a timetable writes on the 24-hour clock ("9:00-17:00", "8:00,
-//! 10:00 na 14:00"). "1:00" alone is "saa saba", without the part of the day.
+//! clock is sure: a leading zero ("08:00"), an hour of 0 or 13 to 24, or "am" or "pm" ("10:30 pm";
+//! the period at the end of "p.m." stays only where it may end a sentence, as that of "etc." does).
+//! "1:00" alone is "saa saba", without the part of the day. A range or a list of times is read on
+//! one clock: all on the 24-hour one with their parts of the day when one of its times is sure
+//! ("9:00-17:00", "8:00, 10:00 na 14:00"), else each time as if alone, after the "saa" of the first
+//! ("saa 8:00-12:00" is "saa nane hadi saa kumi na mbili").
 //! A text writes clock times in either system. "saa" before an hour of 1 to 12 that is not sure
 //! ("saa 6:10", "saa 12:30") says the text already counts the Swahili way: the hour is read as
-//! written ("saa sita na dakika kumi"). A part of the day after the time is kept and not added
-//! again: the hour is read as written when that part fits it on the Swahili clock ("saa 2:00
-//! asubuhi" is "saa mbili asubuhi", 8 a.m.), converted when it fits the 24-hour clock ("5:00
-//! alfajiri", "saa 12:00 mchana" are "saa kumi na moja alfajiri", "saa sita mchana"), and left as
-//! written when it fits neither ("14:00 asubuhi"). "saa 2" alone is a number ("saa mbili", which is
-//! also two hours), and a time with seconds stays as written.
+//! written ("saa sita na dakika kumi"). A part of the day after a time, or after one time of a
+//! range ("2:00-4:00 asubuhi", "3:00 usiku hadi 5:00"), is kept, not added again, and decides for
+//! all its times: they are read as written when it names them on the Swahili clock ("saa 2:00
+//! asubuhi" is "saa mbili asubuhi", 8 a.m.), else converted when it may say them on the 24-hour
+//! or the 12-hour clock ("5:00 alfajiri", "saa 12:00 mchana", "10:30 usiku" and "12:00 usiku" are
+//! "saa kumi na moja alfajiri", "saa sita mchana", "saa nne na nusu usiku", "saa sita usiku"), and
+//! left as written otherwise ("14:00 asubuhi", "8:00 hadi 10:00 jioni"). A time before "dakika" or
+//! "sekunde" is a duration ("3:45 dakika") and one after a word of scores a score ("matokeo 2:10"):
+//! they stay as written. "saa 2" alone is a number ("saa mbili", which is also two hours), and a
+//! time with seconds stays as written.
 //! Sources: lesson 17 of the Kiswahili course of the University of Kansas
 //! (https://kiswahili.ku.edu/sites/kiswahili/files/documents/lessons/lesson_17.pdf: the table of
 //! the 24 hours with their parts of the day, "saa kumi na dakika kumi jioni", "na robo", "na nusu",
@@ -31,7 +37,9 @@
 //! 7:45) and https://elon.io/grammar/swahili/numbers/clock-east-african-time ("kasoro" with the
 //! next hour, "saa nne kasoro dakika tano asubuhi", 9:55).
 
-use crate::language::{BASIC, Clock, Data, Language, abbreviations, n2words, strip_zeros};
+use crate::language::{
+    BASIC, Clock, ClockTime, Data, Language, abbreviations, n2words, strip_zeros,
+};
 use n2words::FormKind;
 
 pub(crate) struct Swahili;
@@ -189,6 +197,8 @@ static DATA: Data = Data {
     ],
     fractions: ["nusu", "theluthi", "theluthi mbili", "robo", "robo tatu"],
     mixed_fractions: ["nusu", "theluthi", "theluthi mbili", "robo", "robo tatu"],
+    // Before a score with a colon, which is no clock time ("Matokeo 2:1"): stays as written.
+    score_words: &["matokeo", "mabao"],
     phone_words: &["simu", "tel", "piga"],
     decimal_comma: true,
     // The Congolese franc, https://en.wikipedia.org/wiki/Congolese_franc ("FC", "CDF"), and its
@@ -197,6 +207,7 @@ static DATA: Data = Data {
         &["FC", "CDF"],
         ["faranga ya Kongo", "faranga za Kongo", "santimu", "santimu"],
     )],
+    verse_and: "na",
     ..BASIC
 };
 
@@ -315,23 +326,63 @@ fn day_part(hours: u64) -> &'static str {
     }
 }
 
-/// Whether the part of the day `part` may say the hour `hours` of the 24-hour clock, with the
-/// hours around its edges that texts also give it ("saa kumi mchana", 4 p.m.; "saa moja jioni",
-/// 7 p.m.; "saa kumi usiku", 4 a.m.).
-fn fits(part: &str, hours: u64) -> bool {
+/// Whether the part of the day `part` says the hour `hours` of the 24-hour clock, as the table of
+/// the module documentation gives them, with adhuhuri (midday), alasiri (late afternoon) and
+/// magharibi (sunset): the test of an hour read the Swahili way ("saa 2:00 asubuhi").
+fn names(part: &str, hours: u64) -> bool {
     let h = hours % 24;
     match part {
         "alfajiri" => (4..=6).contains(&h),
-        "asubuhi" => (6..=11).contains(&h),
+        "asubuhi" => (7..=11).contains(&h),
         "adhuhuri" => (12..=13).contains(&h),
-        "mchana" => (12..=16).contains(&h),
+        "mchana" => (12..=15).contains(&h),
         "alasiri" => (15..=17).contains(&h),
-        "jioni" => (16..=19).contains(&h),
+        "jioni" => (16..=18).contains(&h),
         "magharibi" => (18..=19).contains(&h),
-        "usiku" => h >= 19 || h <= 4,
+        "usiku" => h >= 19 || h <= 3,
         _ => false,
     }
 }
+
+/// Whether the part of the day `part` may say the hour `hours` of the 24-hour clock, with the
+/// hours around its edges that texts also give it ("saa kumi mchana", 4 p.m.; "saa moja jioni",
+/// 7 p.m.; "saa kumi usiku", 4 a.m.; "saa kumi na moja asubuhi", 5 a.m.): the test of an hour of
+/// the 24-hour clock ("5:00 alfajiri").
+fn fits(part: &str, hours: u64) -> bool {
+    let h = hours % 24;
+    match part {
+        "asubuhi" => (5..=11).contains(&h),
+        "mchana" => (12..=16).contains(&h),
+        "jioni" => (16..=19).contains(&h),
+        "usiku" => h >= 19 || h <= 4,
+        part => names(part, h),
+    }
+}
+
+/// The hour of the 24-hour clock that `hours` is before the part of the day `part`: itself, or on
+/// the 12-hour clock the hour after noon ("10:30 usiku" is 22:30) or midnight ("12:00 usiku").
+fn hour_of(part: &str, hours: u64, sure: bool) -> Option<u64> {
+    let afternoon = [
+        "adhuhuri",
+        "mchana",
+        "alasiri",
+        "jioni",
+        "magharibi",
+        "usiku",
+    ];
+    if fits(part, hours) {
+        Some(hours)
+    } else if sure || !afternoon.contains(&part) {
+        None
+    } else if hours == 12 {
+        (part == "usiku").then_some(0)
+    } else {
+        (hours < 12 && fits(part, hours + 12)).then_some(hours + 12)
+    }
+}
+
+/// Words after a time with which it is a duration ("3:45 dakika").
+const DURATION_WORDS: [&str; 2] = ["dakika", "sekunde"];
 
 /// An hour of the Swahili clock, 1 to 12, and its minutes: "saa nne na nusu", "saa tatu
 /// kasorobo" (the hour before less a quarter), "saa tatu kasoro dakika tano".
@@ -486,38 +537,63 @@ impl Language for Swahili {
 
     /// The Swahili clock, see the module documentation.
     fn clock_time(&self, clock: &Clock) -> Option<(String, usize)> {
-        let half = clock.half();
-        let next = clock.next_word();
-        let written_part = DAY_PARTS.contains(&next.as_str()).then_some(next.as_str());
-        let hours = match half {
-            Some(_) if !(1..=12).contains(&clock.hours) => return None,
-            Some((pm, _)) => clock.hours % 12 + if pm { 12 } else { 0 },
-            None => clock.hours,
-        };
-        let clear = half.is_some() || clock.padded || hours == 0 || hours > 12;
-        let sure = clear || clock.listed;
-        let saa = |word: &str| word.eq_ignore_ascii_case("saa");
-        let as_written = match written_part {
-            Some(part) if !clear && (fits(part, hours + 6) || fits(part, hours + 18)) => true,
-            Some(part) if fits(part, hours) => false,
-            Some(_) => return None,
-            None => !sure && saa(clock.first_previous),
-        };
-        let time = if as_written {
-            swahili_time(hours, clock.minutes)?
+        let time = clock.time();
+        let previous = clock.previous.to_lowercase();
+        if DURATION_WORDS.contains(&time.next_word().as_str())
+            || DATA.score_words.contains(&previous.as_str())
+        {
+            return None;
+        }
+        let hours: Vec<(u64, bool)> = clock
+            .times
+            .iter()
+            .map(ClockTime::hours24)
+            .collect::<Option<_>>()?;
+        let sure = hours.iter().any(|(_, sure)| *sure);
+        let parts = clock.written(|time| {
+            let word = time.next_word();
+            DAY_PARTS.iter().find(|part| **part == word).copied()
+        });
+        let (h, _) = hours[clock.index];
+        // The hour as written on the Swahili clock, or the hour of the 24-hour clock.
+        let hour24 = if parts.iter().any(Option::is_some) {
+            let swahili = !sure
+                && hours.iter().zip(&parts).all(|((h, _), part)| {
+                    (1..=12).contains(h)
+                        && part.is_some_and(|part| names(part, h + 6) || names(part, h + 18))
+                });
+            if swahili {
+                None
+            } else {
+                let converted = hours
+                    .iter()
+                    .zip(&parts)
+                    .map(|((h, sure), part)| hour_of((*part)?, *h, *sure))
+                    .collect::<Option<Vec<_>>>()?;
+                Some(converted[clock.index])
+            }
+        } else if sure || !clock.first_previous.eq_ignore_ascii_case("saa") {
+            Some(h)
         } else {
-            let hour = (hours + 6) % 12;
-            swahili_time(if hour == 0 { 12 } else { hour }, clock.minutes)?
+            None
         };
-        let time = match written_part {
-            None if sure => format!("{time} {}", day_part(hours)),
-            _ => time,
+        let spoken = match hour24 {
+            None => swahili_time(h, clock.minutes)?,
+            Some(h24) => {
+                let hour = (h24 + 6) % 12;
+                let spoken = swahili_time(if hour == 0 { 12 } else { hour }, clock.minutes)?;
+                if sure && parts[clock.index].is_none() {
+                    format!("{spoken} {}", day_part(h24))
+                } else {
+                    spoken
+                }
+            }
         };
-        let time = match time.strip_prefix("saa ") {
-            Some(rest) if saa(clock.previous) => rest.to_string(),
-            _ => time,
+        let spoken = match spoken.strip_prefix("saa ") {
+            Some(rest) if previous == "saa" => rest.to_string(),
+            _ => spoken,
         };
-        Some((time, half.map_or(0, |(_, taken)| taken)))
+        Some((spoken, time.half().map_or(0, |(_, taken)| taken)))
     }
 
     /// "asilimia ishirini na tano".
