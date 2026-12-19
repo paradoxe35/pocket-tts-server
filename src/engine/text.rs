@@ -205,7 +205,8 @@ fn without_bare_space(tokenizer: &dyn TextTokenizer, pieces: &[u32]) -> Result<V
 /// Whether the tokenizer reads `word` better in lowercase: it knows the lowercase word as one
 /// token and splits the capitalized one ("Corps" -> ['▁Cor', 'p', 's'], "corps" -> ['▁corps']),
 /// or it spells the capital as a lone letter and splits the lowercase word in fewer pieces
-/// ("Naissance" -> ['▁N', 'ai', 'ssance'], "naissance" -> ['▁', 'naiss', 'ance']).
+/// ("Naissance" -> ['▁N', 'ai', 'ssance'], "naissance" -> ['▁', 'naiss', 'ance']). A capital
+/// spelled in bytes counts as one piece ("Ève" -> ['▁', '<0xC3>', '<0x88>', 've']).
 fn reads_better_in_lowercase(
     tokenizer: &dyn TextTokenizer,
     word: &str,
@@ -218,13 +219,17 @@ fn reads_better_in_lowercase(
     }
     let capitalized = without_bare_space(tokenizer, &capitalized)?;
     let lowercase = without_bare_space(tokenizer, &lowercase)?;
-    let Some(&first) = capitalized.first() else {
+    // A partial UTF-8 sequence may fail to decode: the capital is not complete yet.
+    let Some((first_pieces, first)) = (1..=capitalized.len()).find_map(|end| {
+        let first = tokenizer.decode(&capitalized[..end]).ok()?;
+        let first = first.trim();
+        (!first.is_empty() && !first.contains('\u{fffd}')).then(|| (end, first.to_string()))
+    }) else {
         return Ok(false);
     };
-    let first = tokenizer.decode(&[first])?;
-    let mut letters = first.trim().chars();
+    let mut letters = first.chars();
     let lone_letter = letters.next().is_some_and(char::is_alphabetic) && letters.next().is_none();
-    Ok(lone_letter && lowercase.len() < capitalized.len())
+    Ok(lone_letter && lowercase.len() + first_pieces - 1 < capitalized.len())
 }
 
 /// Lowercase the capitalized words inside a sentence that the tokenizer reads better in lowercase
@@ -544,43 +549,74 @@ mod tests {
         }
     }
 
-    /// `CharTokenizer` with a vocabulary: a known word alone is one token, or the bare space
-    /// marker and one token when it is listed with a leading '▁'.
-    struct VocabTokenizer(&'static [&'static str]);
+    /// `CharTokenizer` with a vocabulary: a listed word alone is encoded as its pieces, where '▁'
+    /// is the space marker and "<0xC3>" a byte.
+    struct VocabTokenizer(&'static [(&'static str, &'static [&'static str])]);
+
+    const PIECES: u32 = 0x20_0000;
 
     impl TextTokenizer for VocabTokenizer {
         fn encode(&self, text: &str) -> Result<Vec<u32>> {
             if text.is_empty() {
                 return Ok(Vec::new());
             }
-            if self.0.contains(&text) {
-                return Ok(vec![1]);
+            match self.0.iter().position(|(word, _)| *word == text) {
+                Some(entry) => Ok((0..self.0[entry].1.len() as u32)
+                    .map(|piece| PIECES + entry as u32 * 16 + piece)
+                    .collect()),
+                None => CharTokenizer.encode(text),
             }
-            if self.0.contains(&format!("\u{2581}{text}").as_str()) {
-                return Ok(vec![0, 1]);
-            }
-            CharTokenizer.encode(text)
         }
 
         fn decode(&self, tokens: &[u32]) -> Result<String> {
-            CharTokenizer.decode(tokens)
+            let mut bytes = Vec::new();
+            for &token in tokens {
+                if token < PIECES {
+                    bytes.extend(CharTokenizer.decode(&[token])?.bytes());
+                    continue;
+                }
+                let index = (token - PIECES) as usize;
+                let piece = self.0[index / 16].1[index % 16];
+                match piece
+                    .strip_prefix("<0x")
+                    .and_then(|hex| hex.strip_suffix('>'))
+                {
+                    Some(hex) => bytes.push(u8::from_str_radix(hex, 16)?),
+                    None => bytes.extend(piece.replace('\u{2581}', " ").bytes()),
+                }
+            }
+            Ok(String::from_utf8_lossy(&bytes).into_owned())
         }
     }
 
     const VOCAB: VocabTokenizer = VocabTokenizer(&[
-        "corps",
-        "sang",
-        "Pierre",
-        "pierre",
-        "épée",
-        "\u{2581}esprit",
-        "\u{2581}Christ",
-        "\u{2581}lot",
-        "\u{2581}naissance",
+        ("corps", &["\u{2581}corps"]),
+        ("sang", &["\u{2581}sang"]),
+        ("épée", &["\u{2581}épée"]),
+        ("Pierre", &["\u{2581}Pierre"]),
+        ("pierre", &["\u{2581}pierre"]),
+        ("esprit", &["\u{2581}", "esprit"]),
+        ("Christ", &["\u{2581}", "Christ"]),
+        ("christ", &["\u{2581}ch", "ris", "t"]),
+        ("Lot", &["\u{2581}L", "ot"]),
+        ("lot", &["\u{2581}", "lot"]),
+        ("Naissance", &["\u{2581}N", "ai", "ssance"]),
+        ("naissance", &["\u{2581}", "naiss", "ance"]),
+        ("Marc", &["\u{2581}Ma", "r", "c"]),
+        ("marc", &["\u{2581}mar", "c"]),
+        ("Job", &["\u{2581}J", "ob"]),
+        ("job", &["\u{2581}j", "ob"]),
+        ("Ève", &["\u{2581}", "<0xC3>", "<0x88>", "ve"]),
+        ("ève", &["\u{2581}", "ève"]),
+        ("Œuvrant", &["\u{2581}", "<0xC5>", "<0x92>", "uvrant"]),
+        ("œuvrant", &["\u{2581}œuvr", "ant"]),
     ]);
 
     /// `VOCAB` with a start and an end token around every encoding.
     struct SpecialTokenizer;
+
+    const START: u32 = u32::MAX - 1;
+    const END: u32 = u32::MAX;
 
     impl TextTokenizer for SpecialTokenizer {
         fn encode(&self, text: &str) -> Result<Vec<u32>> {
@@ -589,11 +625,15 @@ mod tests {
             } else {
                 VOCAB.encode(text)?
             };
-            Ok([vec![0xE000], tokens, vec![0xE001]].concat())
+            Ok([vec![START], tokens, vec![END]].concat())
         }
 
         fn decode(&self, tokens: &[u32]) -> Result<String> {
-            let tokens: Vec<u32> = tokens.iter().copied().filter(|&t| t < 0xE000).collect();
+            let tokens: Vec<u32> = tokens
+                .iter()
+                .copied()
+                .filter(|&t| t != START && t != END)
+                .collect();
             VOCAB.decode(&tokens)
         }
     }
@@ -621,6 +661,10 @@ mod tests {
             "la naissance du Jourdain"
         );
         assert_eq!(lower("Naissance du Fils"), "Naissance du Fils");
+        assert_eq!(
+            lower("avec Ève, Marc, Job et Œuvrant"),
+            "avec ève, Marc, Job et Œuvrant"
+        );
         assert_eq!(
             lowercase_split_capitals("avec Lot", &VOCAB, &BTreeSet::new()).unwrap(),
             "avec lot"

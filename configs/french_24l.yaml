@@ -4,7 +4,7 @@ weights_path_without_voice_cloning: hf://kyutai/pocket-tts-without-voice-cloning
 remove_semicolons: true
 lowercase_split_capitals: true
 # Names whose lowercase is another word, read differently.
-keep_capitals: [Lot, Job, Marc, Venus]
+keep_capitals: [Lot, Venus]
 # Replace characters that are absent from the training data.
 replace_characters:
   '"': ''
