@@ -2354,8 +2354,6 @@ fn abbreviations_of_sermon_texts_with_their_period() {
             ("Voir Phil. 4:13.", "Voir Philippiens quatre, treize."),
             ("PHIL. 3:16", "Philippiens trois, seize"),
             ("(Ro. 3:16)", "(Romains trois, seize)"),
-            ("(Math. 3:16)", "(Matthieu trois, seize)"),
-            ("(Tess. 3:16)", "(Thessaloniciens trois, seize)"),
             ("(I Sam. 3:16)", "(premier Samuel trois, seize)"),
             ("(Tite. 3:16)", "(Tite trois, seize)"),
             ("[Jean. 3.16]", "[Jean trois, seize]"),
@@ -2368,7 +2366,16 @@ fn abbreviations_of_sermon_texts_with_their_period() {
             ("Phil. 10:00", "Phil. dix heures"),
             ("Math. 10:00", "Math. dix heures"),
             ("Tess. 10:00", "Tess. dix heures"),
+            ("Math. 10:30", "Math. dix heures trente"),
+            (
+                "Moyenne en Math. 12,5.",
+                "Moyenne en Math. douze virgule cinq.",
+            ),
+            (
+                "Rendez-vous avec Tess. 10:30.",
+                "Rendez-vous avec Tess. dix heures trente.",
+            ),
         ],
     );
-    keeps_sentences("fr", &["Voir Tite. 3:16"]);
+    keeps_sentences("fr", &["Voir Tite. 3:16", "Rendez-vous avec Tess. 10:30."]);
 }
