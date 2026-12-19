@@ -110,7 +110,8 @@ pub(crate) struct Data {
     /// Books whose chapter and verse follow them ("Jean 3:16", "Jean 3.16"), as written.
     pub(crate) books: &'static [&'static str],
     /// Their usual abbreviations, as written, and the names read for them ("Jn", "Jean"; "Röm",
-    /// "Römer"); they include the books of `book_first_names`.
+    /// "Römer"); they include the books of `book_first_names`. One written with its period is a
+    /// book only before it ("Phil.", "Ro."): without it, it may be a name or a word.
     pub(crate) book_abbreviations: &'static [(&'static str, &'static str)],
     /// Those that are also first names ("Tim", "Jos"): before "2,3" a decimal, and before "6:30" a
     /// time when a time marker follows or the minutes are "00".
