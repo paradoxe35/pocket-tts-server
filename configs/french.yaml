@@ -2,6 +2,7 @@ weights_path: hf://kyutai/pocket-tts/languages/french/model.safetensors@3e82814a
 weights_path_without_voice_cloning: hf://kyutai/pocket-tts-without-voice-cloning/languages/french/model.safetensors@1e08e6a23401048648a9fdcfde2f89348215c2a7
 
 remove_semicolons: true
+lowercase_split_capitals: true
 # Replace characters that are absent from the training data.
 replace_characters:
   '"': ''
