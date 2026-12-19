@@ -875,6 +875,7 @@ impl Scanner<'_> {
         if let Some(m) = self
             .postcode(i)
             .or_else(|| self.code(i))
+            .or_else(|| self.lettered_number(i))
             .or_else(|| self.identifier(i))
             .or_else(|| self.cued_phone(i))
         {
@@ -3433,6 +3434,97 @@ impl Scanner<'_> {
             format!("{spoken} {}", letters(j + number.len(), after))
         };
         Match::new(end, spoken)
+    }
+
+    /// A number of up to four digits and one capital glued to it, after a word for "number" of
+    /// `Data::number_words`, "#", a counting noun or an abbreviation read before a number and
+    /// the word it is read as ("n° 132A", "No. 132A", "#12A", "chapitre 3A", "p. 12B", "page
+    /// 12B"), or after another such number in a list ("n° 12A, 12B et 13A"): the number and the
+    /// letter as written; another joined by a hyphen is a range and by a slash one more ("n°
+    /// 101A/101B").
+    fn lettered_number(&self, i: usize) -> Option<Match> {
+        let (spoken, mut end) = self.number_letter(i)?;
+        if !self.lettered_cue(i) {
+            return None;
+        }
+        let mut spoken = vec![spoken];
+        while let Some(joiner) = match self.char(end) {
+            Some('-' | '–') => Some(self.data.to),
+            Some('/') => Some(self.data.and),
+            _ => None,
+        } {
+            let Some((next, next_end)) = self.number_letter(end + 1) else {
+                break;
+            };
+            spoken.push(format!("{joiner} {next}"));
+            end = next_end;
+        }
+        if !self.is_end(end) {
+            return None;
+        }
+        Match::new(end, spoken.join(" "))
+    }
+
+    /// The number of up to four digits at `i` and the one capital glued to it, read, and where
+    /// they end.
+    fn number_letter(&self, i: usize) -> Option<(String, usize)> {
+        let digits = self.digit_count(i);
+        let letter = self.char(i + digits).filter(char::is_ascii_uppercase)?;
+        let end = i + digits + 1;
+        if !(1..=4).contains(&digits)
+            || (i > 0 && self.chars[i - 1].is_alphanumeric())
+            || self.char(end).is_some_and(char::is_alphanumeric)
+        {
+            return None;
+        }
+        let number = self.lang.integer(&self.digits_at(i))?;
+        Some((format!("{number} {letter}"), end))
+    }
+
+    /// Whether the number at `i` comes after a cue of `lettered_number`.
+    fn lettered_cue(&self, i: usize) -> bool {
+        if self.char(i.wrapping_sub(1)) == Some('#')
+            || self.after_words(i, self.data.number_words)
+            || self.after_words(i, self.data.counting_nouns)
+        {
+            return true;
+        }
+        let previous = self.previous_word(i);
+        let lower = previous.to_lowercase();
+        if self.data.abbreviations.iter().any(|a| {
+            a.kind == AbbreviationKind::Number
+                && (a.written.trim_end_matches('.') == previous || a.spoken.to_lowercase() == lower)
+        }) {
+            return true;
+        }
+        let mut j = i;
+        while j > 0 && is_space(self.chars[j - 1]) {
+            j -= 1;
+        }
+        if j == i {
+            return false;
+        }
+        if lower == self.data.and {
+            j -= self.data.and.chars().count();
+            while j > 0 && is_space(self.chars[j - 1]) {
+                j -= 1;
+            }
+        } else if j > 0 && self.chars[j - 1] == ',' {
+            j -= 1;
+        } else {
+            return false;
+        }
+        let letter = j
+            .checked_sub(1)
+            .filter(|&k| self.chars[k].is_ascii_uppercase());
+        let Some(k) = letter else {
+            return false;
+        };
+        let mut start = k;
+        while start > 0 && self.chars[start - 1].is_ascii_digit() {
+            start -= 1;
+        }
+        self.number_letter(start).is_some_and(|(_, end)| end == j) && self.lettered_cue(start)
     }
 
     /// An identifier read digit by digit, a pause between its groups: after a word of

@@ -2076,6 +2076,48 @@ fn postal_codes_identifiers_codes_and_phones() {
 }
 
 #[test]
+fn numbers_with_a_letter() {
+    check(
+        "en",
+        &[
+            ("No. 132A", "number one hundred thirty-two A"),
+            (
+                "Spiritual Building Stone No. 132A.",
+                "Spiritual Building Stone number one hundred thirty-two A.",
+            ),
+            ("number 132A", "number one hundred thirty-two A"),
+            ("#12A", "number twelve A"),
+            ("chapter 3A", "chapter three A"),
+            ("Apt. 4B", "apartment four B"),
+            (
+                "Nos. 101A/101B",
+                "numbers one hundred one A and one hundred one B",
+            ),
+            (
+                "No. 12A, 12B and 13A",
+                "number twelve A, twelve B and thirteen A",
+            ),
+            ("Room 132A", "Room one three two A"),
+        ],
+    );
+    unchanged(
+        "en",
+        &["132A", "the 4K screen", "63-0901M", "MP3, 3D and A4", "4x4"],
+    );
+    check(
+        "en",
+        &[
+            ("No. 132AB", "number 132AB"),
+            ("2nd, 5km", "second, five kilometers"),
+            (
+                "Revelation 19:13 and 15a",
+                "Revelation nineteen, thirteen and 15a",
+            ),
+        ],
+    );
+}
+
+#[test]
 fn identifiers_phones_and_postal_codes_next_to_counts() {
     check(
         "en",
