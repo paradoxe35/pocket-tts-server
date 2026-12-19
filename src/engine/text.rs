@@ -161,26 +161,40 @@ fn ensure_terminal_punctuation(text: &str) -> String {
     }
 }
 
-/// Whether the word starting at `start` follows a sentence end: the text start, a line break, an
-/// opening quote or bracket, or `.!?…:` possibly followed by closing quotes or brackets.
+/// Whether the word starting at `start` follows a sentence end: the text start, a blank line, or
+/// `.!?…`, with whitespace, quotes or brackets in between.
 fn starts_sentence(chars: &[char], start: usize) -> bool {
     let mut k = start;
-    while k > 0 && chars[k - 1].is_whitespace() {
-        if matches!(chars[k - 1], '\n' | '\r') {
-            return true;
+    let mut line_breaks = 0;
+    while k > 0
+        && (chars[k - 1].is_whitespace()
+            || OPENERS.contains(chars[k - 1])
+            || CLOSERS.contains(chars[k - 1]))
+    {
+        if chars[k - 1] == '\n' {
+            line_breaks += 1;
         }
         k -= 1;
     }
-    if k > 0 && OPENERS.contains(chars[k - 1]) && !CLOSERS.contains(chars[k - 1]) {
-        return true;
+    line_breaks >= 2 || k == 0 || TERMINAL_PUNCTUATION.contains(chars[k - 1])
+}
+
+/// The tokens of `word` alone, as inside a sentence, without the special tokens and the leading
+/// bare space marker ("esprit" -> ['▁', 'esprit'] -> ['esprit']).
+fn word_pieces(
+    tokenizer: &dyn TextTokenizer,
+    word: &str,
+    special_tokens: &HashSet<u32>,
+) -> Result<Vec<u32>> {
+    let mut pieces: Vec<u32> = tokenizer
+        .encode(word)?
+        .into_iter()
+        .filter(|t| !special_tokens.contains(t))
+        .collect();
+    if pieces.len() > 1 && tokenizer.decode(&pieces[..1])?.trim().is_empty() {
+        pieces.remove(0);
     }
-    while k > 0 && CLOSERS.contains(chars[k - 1]) {
-        k -= 1;
-    }
-    match k.checked_sub(1).map(|p| chars[p]) {
-        None => true,
-        Some(c) => c.is_whitespace() || TERMINAL_PUNCTUATION.contains(c) || c == ':',
-    }
+    Ok(pieces)
 }
 
 /// Lowercase the capitalized words inside a sentence that the tokenizer splits but knows as one
@@ -190,6 +204,7 @@ fn starts_sentence(chars: &[char], start: usize) -> bool {
 /// Words joined to a neighbour ("Saint-Esprit", "l'Agneau") are kept too.
 fn lowercase_split_capitals(text: &str, tokenizer: &dyn TextTokenizer) -> Result<String> {
     let chars: Vec<char> = text.chars().collect();
+    let special_tokens: HashSet<u32> = tokenizer.encode("")?.into_iter().collect();
     let mut decisions: HashMap<String, bool> = HashMap::new();
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
@@ -208,8 +223,10 @@ fn lowercase_split_capitals(text: &str, tokenizer: &dyn TextTokenizer) -> Result
             && chars[start].is_uppercase()
             && chars[start + 1..i].iter().all(|c| c.is_lowercase());
         let before = match start.checked_sub(1).map(|p| chars[p]) {
-            Some('(' | '[') if start >= 2 && chars[start - 2] == ' ' => Some(start - 1),
-            Some(' ') => Some(start),
+            Some(c) if c.is_whitespace() => Some(start),
+            Some(c) if OPENERS.contains(c) && start >= 2 && chars[start - 2].is_whitespace() => {
+                Some(start - 1)
+            }
             _ => None,
         };
         let joined = chars.get(i).is_some_and(|&c| {
@@ -228,8 +245,8 @@ fn lowercase_split_capitals(text: &str, tokenizer: &dyn TextTokenizer) -> Result
         let split = match decisions.get(&word) {
             Some(&split) => split,
             None => {
-                let split =
-                    tokenizer.encode(&lower)?.len() == 1 && tokenizer.encode(&word)?.len() > 1;
+                let split = word_pieces(tokenizer, &lower, &special_tokens)?.len() == 1
+                    && word_pieces(tokenizer, &word, &special_tokens)?.len() > 1;
                 decisions.insert(word.clone(), split);
                 split
             }
@@ -491,13 +508,20 @@ mod tests {
         }
     }
 
-    /// `CharTokenizer` with a vocabulary: a known word alone is one token.
+    /// `CharTokenizer` with a vocabulary: a known word alone is one token, or the bare space
+    /// marker and one token when it is listed with a leading '▁'.
     struct VocabTokenizer(&'static [&'static str]);
 
     impl TextTokenizer for VocabTokenizer {
         fn encode(&self, text: &str) -> Result<Vec<u32>> {
+            if text.is_empty() {
+                return Ok(Vec::new());
+            }
             if self.0.contains(&text) {
                 return Ok(vec![1]);
+            }
+            if self.0.contains(&format!("\u{2581}{text}").as_str()) {
+                return Ok(vec![0, 1]);
             }
             CharTokenizer.encode(text)
         }
@@ -507,7 +531,34 @@ mod tests {
         }
     }
 
-    const VOCAB: VocabTokenizer = VocabTokenizer(&["corps", "sang", "Pierre", "pierre"]);
+    const VOCAB: VocabTokenizer = VocabTokenizer(&[
+        "corps",
+        "sang",
+        "Pierre",
+        "pierre",
+        "épée",
+        "\u{2581}esprit",
+        "\u{2581}Christ",
+    ]);
+
+    /// `VOCAB` with a start and an end token around every encoding.
+    struct SpecialTokenizer;
+
+    impl TextTokenizer for SpecialTokenizer {
+        fn encode(&self, text: &str) -> Result<Vec<u32>> {
+            let tokens = if text.is_empty() {
+                Vec::new()
+            } else {
+                VOCAB.encode(text)?
+            };
+            Ok([vec![0xE000], tokens, vec![0xE001]].concat())
+        }
+
+        fn decode(&self, tokens: &[u32]) -> Result<String> {
+            let tokens: Vec<u32> = tokens.iter().copied().filter(|&t| t < 0xE000).collect();
+            VOCAB.decode(&tokens)
+        }
+    }
 
     #[test]
     fn split_capitals_are_lowercased_inside_sentences() {
@@ -519,6 +570,12 @@ mod tests {
         assert_eq!(
             lower("le Sang, le Corps et le Corps (Sang)"),
             "le sang, le corps et le corps (sang)"
+        );
+        assert_eq!(lower("dans ce Corps"), "dans ce corps");
+        assert_eq!(lower("une Épée et l'Esprit"), "une épée et l'Esprit");
+        assert_eq!(
+            lower("par le Saint Esprit et Christ"),
+            "par le Saint esprit et Christ"
         );
         assert_eq!(lower("Corps du Christ."), "Corps du Christ.");
         assert_eq!(
@@ -533,18 +590,40 @@ mod tests {
         assert_eq!(lower("avec Pierre et Jean"), "avec Pierre et Jean");
         assert_eq!(lower("le CORPS et le C"), "le CORPS et le C");
         assert_eq!(
-            lower("Où? Corps. Corps! Corps… Corps: Corps"),
-            "Où? Corps. Corps! Corps… Corps: Corps"
+            lower("Où? Corps. Corps! Corps… Corps"),
+            "Où? Corps. Corps! Corps… Corps"
         );
         assert_eq!(
             lower("Fin.» Corps. \" Corps\" Sang"),
             "Fin.» Corps. \" Corps\" sang"
         );
         assert_eq!(
-            lower("il dit « Corps » et (Corps) puis \"Sang\" (Ô Corps"),
-            "il dit « Corps » et (corps) puis \"Sang\" (Ô corps"
+            lower("il dit: Corps, « Corps » et (Corps) puis \"Sang\" (Ô Corps"),
+            "il dit: corps, « corps » et (corps) puis \"sang\" (Ô corps"
         );
-        assert_eq!(lower("la fin\nCorps du Christ"), "la fin\nCorps du Christ");
+        assert_eq!(lower("Il dit : « Corps"), "Il dit : « corps");
+        assert_eq!(
+            lower("dans ce\nCorps du Christ"),
+            "dans ce\ncorps du Christ"
+        );
+        assert_eq!(lower("dans ce\r\nCorps"), "dans ce\r\ncorps");
+        assert_eq!(
+            lower("la fin\n\nCorps du Christ"),
+            "la fin\n\nCorps du Christ"
+        );
+        assert_eq!(lower("la fin\r\n\r\nCorps"), "la fin\r\n\r\nCorps");
+        assert_eq!(
+            lower("ce\u{a0}Corps et ce\u{202f}Sang\tCorps"),
+            "ce\u{a0}corps et ce\u{202f}sang\tcorps"
+        );
+    }
+
+    #[test]
+    fn split_capitals_ignore_special_tokens() {
+        assert_eq!(
+            lowercase_split_capitals("dans ce Corps et cet Esprit", &SpecialTokenizer).unwrap(),
+            "dans ce corps et cet esprit"
+        );
     }
 
     #[test]
