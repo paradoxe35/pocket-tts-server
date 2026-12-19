@@ -374,6 +374,7 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Dan", "Sam", "Phil", "Tim"],
     one_chapter_books: &["Johannes"],
+    comma_verses: true,
     numbered_books: &[
         ("Mose", 5),
         ("Samuel", 2),

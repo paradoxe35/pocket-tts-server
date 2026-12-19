@@ -476,7 +476,8 @@ John went", "3 Kings 2 days" and "1 Mar 10:30" stay as they are. A book written 
 weekday or month ("Sam.", "Mo.") is one only with a number of its parts and before no time with
 "00" minutes or a time marker ("3 Sam. 10:30" and "1 Sam. 10:00" stay times, "Lisez 1 Sam. 15:22"
 is a reference, as no weekday follows its day); after a word, a clock time after a month stays a
-date and a time ("le 2 Mar. 10:30"). It never adds or
+date and a time ("le 2 Mar. 10:30"), and so does one with a colon in German, which writes verses
+after a comma ("jeden 1. Mo. 19:30", but "1. Mo. 3,15" is "erste Mose drei, fünfzehn"). It never adds or
 removes a sentence end. An abbreviated month is read only next to a day or before a year ("Dec. 25,
 2024", "25 déc. 2024", "on 5 Dec we met", "Jan 2024"); before a day the date must end there or a
 year follow, so that a sentence after it stays one ("I spoke with Jan. 3 of us agreed"), and one

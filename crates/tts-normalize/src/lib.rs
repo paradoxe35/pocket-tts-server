@@ -2498,7 +2498,8 @@ impl Scanner<'_> {
     /// weekday or `month`, are a clock time: with "00" minutes or a time marker ("1 Sam. 10:00").
     /// After a month, which may follow its day, also when a word comes before and they can be a
     /// time ("le 2 Mar. 10:30", "On 2 Mar. 10:30"); at the start of a text or a clause they are a
-    /// chapter and verse. No weekday follows its day ("Lisez 1 Sam. 15:22", "Am 2 Mo. 10:30").
+    /// chapter and verse. No weekday follows its day ("Lisez 1 Sam. 15:22"), but where verses
+    /// follow a comma, a clock time with a colon after one is a time ("jeden 1. Mo. 19:30").
     fn clock_after_date(&self, i: usize, start: usize, month: bool) -> bool {
         let hours = self.digits_at(start);
         let j = start + hours.len();
@@ -2510,15 +2511,16 @@ impl Scanner<'_> {
         if minutes == "00" || self.time_marker(end) {
             return true;
         }
+        let clock = !self.verse_like(&hours, &minutes, end);
         if !month {
-            return false;
+            return self.data.comma_verses && self.char(j) == Some(':') && clock;
         }
         let after_word = self.chars[..i]
             .iter()
             .rev()
             .find(|c| !c.is_whitespace())
             .is_some_and(|c| c.is_alphanumeric());
-        after_word && !self.verse_like(&hours, &minutes, end)
+        after_word && clock
     }
 
     /// A verse alone after a book of one chapter: "4" in "3 John 4", "5-8" in "3 John 5-8"; at the
