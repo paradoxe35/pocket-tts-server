@@ -2478,3 +2478,17 @@ fn o_clock_after_a_clock_time_is_said_once() {
     );
     unchanged("en", &["+1,000 visitors", "+5 points"]);
 }
+
+#[test]
+fn roman_numbered_books_and_comma_references() {
+    check(
+        "en",
+        &[
+            ("I Sam. 15:22", "first Samuel fifteen, twenty-two"),
+            ("II Cor.5:10", "second Corinthians five, ten"),
+            ("II Kings 2:12", "second Kings two, twelve"),
+            ("Jn,3:16", "John three, sixteen"),
+        ],
+    );
+    unchanged("en", &["I John went"]);
+}

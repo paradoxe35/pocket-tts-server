@@ -461,13 +461,15 @@ a number that is no reference ("Col. 3") or as a first name without a period ("P
 stays as written, and so does the start of several books ("Jo. 3:16"). In the
 languages with a decimal comma, "3,16" after a book is a chapter and verse only after an
 abbreviation that is no word ("Joh 3,16", "Jn 3,16") or a numbered book, when another chapter
-follows ("Johannes 3,16; 4,1"), or when more verses follow an abbreviation ("Röm 8,28.31"); after a
-name that may be a first name ("Markus 2,3", "Jean 12,5", "Lukas 1,7-2,3"), and before a unit, a
-currency or a percentage, it stays as written; "3.16" after a book name or abbreviation is a chapter and
+follows ("Johannes 3,16; 4,1"), or when more verses of the chapter follow ("Röm 8,28.31",
+"Actes 3,19-21", "Lc,17,28-37"); alone after a name that may be a first name ("Markus 2,3", "Jean
+12,5"), running into another chapter after one ("Lukas 1,7-2,3"), and before a unit, a currency or
+a percentage, it stays a number; "3.16" after a book name or abbreviation is a chapter and
 verse there, even glued to an abbreviation ("Jean 3.16", "(Jn.5.24)" is "(Jean cinq, vingt-quatre)"),
 while English keeps it a decimal ("John 3.16"). The number of a book ("1", "I", and "1." in German)
 is read as the language names it ("première Jean", "erster Korinther", "primera de Juan", "Yohana
-wa kwanza") only before a known book and its chapter and verse, or a verse alone after 2 and 3 John
+wa kwanza") only before a known book, in any of its forms ("I Sam. 15:22" is "premier Samuel
+quinze, vingt-deux", "II Cor.5:10" "deuxième Corinthiens cinq, dix"), and its chapter and verse, or a verse alone after 2 and 3 John
 at the end or before punctuation ("3 John 4." is "third John four.", not "2 John 3 times"), so that "I John went", "3 Kings 2 days" and "1 Mar 10:30" stay as
 they are. It never adds or
 removes a sentence end. An abbreviated month is read only next to a day or before a year ("Dec. 25,

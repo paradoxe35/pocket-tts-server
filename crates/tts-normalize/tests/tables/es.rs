@@ -999,3 +999,16 @@ fn judges_and_thursday() {
         ],
     );
 }
+
+#[test]
+fn roman_numbered_books_and_comma_references() {
+    check(
+        "es",
+        &[
+            ("I Sam. 15:22", "primero de Samuel quince, veintidós"),
+            ("II Cor.5:10", "segunda de Corintios cinco, diez"),
+            ("Hechos 3,19-21", "Hechos tres, diecinueve a veintiuno"),
+        ],
+    );
+    unchanged("es", &["Juan 1,7-2,3"]);
+}

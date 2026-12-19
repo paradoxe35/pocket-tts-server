@@ -1341,3 +1341,17 @@ fn phone_numbers_after_a_country_code() {
         )],
     );
 }
+
+#[test]
+fn roman_numbered_books_and_comma_references() {
+    check(
+        "de",
+        &[
+            ("I Sam. 15,22", "erster Samuel fünfzehn, zweiundzwanzig"),
+            ("II Kor.5,10", "zweiter Korinther fünf, zehn"),
+            ("Markus 2,3-5", "Markus zwei, drei bis fünf"),
+            ("Markus 2,3", "Markus zwei Komma drei"),
+        ],
+    );
+    unchanged("de", &["Lukas 1,7-2,3", "Lukas 2,3-5 kg"]);
+}
