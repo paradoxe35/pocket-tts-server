@@ -154,6 +154,7 @@ static DATA: Data = Data {
         ("bn", ["bilioni", "bilioni"]),
     ],
     mixed_fractions: ["nusu", "theluthi", "theluthi mbili", "robo", "robo tatu"],
+    phone_words: &["simu", "tel", "piga"],
     ..BASIC
 };
 

@@ -232,6 +232,27 @@ pub(crate) struct Data {
     pub(crate) durations_after: &'static [&'static str],
     /// The indefinite articles, lowercase: a quarter after one is a name ("un T3 2024").
     pub(crate) indefinite_articles: &'static [&'static str],
+    /// The shapes of the postal codes, "#" for a digit and "A" for a capital ("#####", "#### AA"),
+    /// longest first: read after a word of `postcode_words`, after a region of `regions`, or, in
+    /// a language without regions, before a city at the start of a line or after a comma ("75001
+    /// Paris", "1012 AB Amsterdam").
+    pub(crate) postcodes: &'static [&'static str],
+    /// Words before a postal code ("zip code", "code postal"), lowercase.
+    pub(crate) postcode_words: &'static [&'static str],
+    /// The abbreviations of the regions written after a comma and before a postal code
+    /// ("Jeffersonville, IN 47130"), in capitals.
+    pub(crate) regions: &'static [&'static str],
+    /// Words before an identifier read digit by digit ("ID 12345", "order 2024-00123"), lowercase.
+    pub(crate) id_words: &'static [&'static str],
+    /// Words before a code of capitals and digits ("flight UA123", "Gate B12", "Room 4B"),
+    /// lowercase.
+    pub(crate) code_words: &'static [&'static str],
+    /// Words before a phone number of any shape ("phone", "tél"), lowercase.
+    pub(crate) phone_words: &'static [&'static str],
+    /// The abbreviations of the extension after a phone number ("ext.", "x"), longest first, and
+    /// its word.
+    pub(crate) extensions: &'static [&'static str],
+    pub(crate) extension: &'static str,
 }
 
 /// A language that only reads numbers: start from this and fill what is known.
@@ -315,6 +336,14 @@ pub(crate) const BASIC: Data = Data {
     duration_words: &[],
     durations_after: &[],
     indefinite_articles: &[],
+    postcodes: &[],
+    postcode_words: &[],
+    regions: &[],
+    id_words: &[],
+    code_words: &[],
+    phone_words: &[],
+    extensions: &[],
+    extension: "",
 };
 
 impl Data {
@@ -471,6 +500,37 @@ pub(crate) trait Language: Sync {
             .map(|c| self.cardinal(&c.to_string()))
             .collect::<Option<Vec<_>>>()
             .map(|w| w.join(" "))
+    }
+
+    /// A postal code of `Data::postcodes`, its digits one by one and its letters as written.
+    fn postcode(&self, code: &str) -> Option<String> {
+        self.spell_code(code)
+    }
+
+    /// A code of digits and capitals ("FR76", "47130-1234"): its digits one by one and its
+    /// letters as written, a pause between the groups apart by hyphens.
+    fn spell_code(&self, code: &str) -> Option<String> {
+        let group = |group: &str| {
+            let mut words = Vec::new();
+            let mut rest = group.trim();
+            while let Some(c) = rest.chars().next() {
+                let run = rest
+                    .find(|n: char| n.is_ascii_digit() != c.is_ascii_digit() || n == ' ')
+                    .unwrap_or(rest.len());
+                let (part, after) = rest.split_at(run);
+                if c.is_ascii_digit() {
+                    words.push(self.digits(part)?);
+                } else {
+                    words.push(part.to_string());
+                }
+                rest = after.trim_start();
+            }
+            Some(words.join(" "))
+        };
+        code.split('-')
+            .map(group)
+            .collect::<Option<Vec<_>>>()
+            .map(|groups| groups.join(", "))
     }
 
     /// An integer as written: digit by digit after a leading zero or in long ids.

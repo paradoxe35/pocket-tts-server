@@ -791,3 +791,48 @@ fn clock_times_before_a_preposition() {
         )],
     );
 }
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "es",
+        &[
+            ("28001 Madrid", "dos ocho cero cero uno Madrid"),
+            ("C.P. 28001", "C.P. dos ocho cero cero uno"),
+            (
+                "código postal 08001",
+                "código postal cero ocho cero cero uno",
+            ),
+            (
+                "pedido 12345678",
+                "pedido uno dos tres cuatro cinco seis siete ocho",
+            ),
+            ("n.º 00123", "número cero cero uno dos tres"),
+            (
+                "ISBN 978-84-376-0494-7",
+                "ISBN nueve siete ocho, ocho cuatro, tres siete seis, cero cuatro nueve cuatro, siete",
+            ),
+            ("vuelo IB 3456", "vuelo IB tres cuatro cinco seis"),
+            ("puerta B12", "puerta B doce"),
+            (
+                "Tel. 612 345 678",
+                "Teléfono seis uno dos, tres cuatro cinco, seis siete ocho",
+            ),
+            (
+                "Tel.: 91 123 45 67",
+                "Teléfono: nueve uno, uno dos tres, cuatro cinco, seis siete",
+            ),
+            (
+                "teléfono 612345678",
+                "teléfono seis uno dos tres cuatro cinco seis siete ocho",
+            ),
+            (
+                "612 345 678 habitantes",
+                "seiscientos doce millones trescientos cuarenta y cinco mil seiscientos setenta y ocho habitantes",
+            ),
+            ("el 28001", "el veintiocho mil uno"),
+        ],
+    );
+    unchanged("es", &["MP3 y COVID-19", "2010-11"]);
+    keeps_sentences("es", &["Teléfono 612 345 678. Gracias."]);
+}

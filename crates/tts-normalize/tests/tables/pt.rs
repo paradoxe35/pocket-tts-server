@@ -786,3 +786,46 @@ fn clock_times_before_a_preposition() {
         )],
     );
 }
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "pt",
+        &[
+            ("1000-001 Lisboa", "um zero zero zero, zero zero um Lisboa"),
+            (
+                "01310-100 São Paulo",
+                "zero um três um zero, um zero zero São Paulo",
+            ),
+            ("CEP 01310-100", "CEP zero um três um zero, um zero zero"),
+            (
+                "código postal 1000-001",
+                "código postal um zero zero zero, zero zero um",
+            ),
+            (
+                "pedido nº 123456",
+                "pedido número um dois três quatro cinco seis",
+            ),
+            ("voo TP 123", "voo TP um dois três"),
+            ("portão B12", "portão B doze"),
+            (
+                "(11) 91234-5678",
+                "um um, nove um dois três quatro, cinco seis sete oito",
+            ),
+            (
+                "Tel. 912 345 678",
+                "Telefone nove um dois, três quatro cinco, seis sete oito",
+            ),
+            (
+                "telefone 21 123 4567",
+                "telefone dois um, um dois três, quatro cinco seis sete",
+            ),
+            (
+                "Em 2024, 12345 pessoas.",
+                "Em dois mil e vinte e quatro, doze mil trezentas e quarenta e cinco pessoas.",
+            ),
+        ],
+    );
+    unchanged("pt", &["MP3 e COVID-19", "2010-11"]);
+    keeps_sentences("pt", &["Telefone 912 345 678. Obrigado."]);
+}

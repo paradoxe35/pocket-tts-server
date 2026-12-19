@@ -156,6 +156,7 @@ static DATA: Data = Data {
     ],
     century: "secolo",
     abbreviations: abbreviations![
+        "Tel." => "Telefono" Phrase, "tel." => "telefono" Phrase,
         "Sig.ra" => "signora" Title, "Sig.na" => "signorina" Title, "Sig.ri" => "signori" Title,
         "Sig." => "signor" Title, "Dott.ssa" => "dottoressa" Title, "Dott." => "dottor" Title,
         "Dr." => "dottor" Title, "Prof.ssa" => "professoressa" Title,
@@ -358,6 +359,25 @@ static DATA: Data = Data {
     ],
     durations_after: &["record"],
     indefinite_articles: &["un", "uno", "una"],
+    postcodes: &["#####"],
+    postcode_words: &["cap"],
+    id_words: &[
+        "n",
+        "nr",
+        "numero",
+        "ordine",
+        "conto",
+        "fattura",
+        "riferimento",
+        "rif",
+        "id",
+        "isbn",
+        "pratica",
+    ],
+    code_words: &[
+        "volo", "sala", "aula", "gate", "posto", "binario", "camera", "terminal",
+    ],
+    phone_words: &["tel", "telefono", "cellulare", "cell", "fax", "chiamate"],
     ..BASIC
 };
 

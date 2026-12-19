@@ -238,6 +238,7 @@ static DATA: Data = Data {
         "gruppe",
     ],
     abbreviations: abbreviations![
+        "Tel." => "Telefon" Phrase,
         "Nr." => "Nummer" Number, "S." => "Seite" Number, "Abs." => "Absatz" Number,
         "Bd." => "Band" Number, "Kap." => "Kapitel" Number, "Art." => "Artikel" Number,
         "z. B." => "zum Beispiel" Phrase, "z.B." => "zum Beispiel" Phrase,
@@ -475,6 +476,34 @@ static DATA: Data = Data {
     ],
     durations_after: &["rekord"],
     indefinite_articles: &["ein", "eine", "einen", "einem", "einer", "eines"],
+    postcodes: &["#####"],
+    postcode_words: &["plz", "postleitzahl"],
+    id_words: &[
+        "nr",
+        "nummer",
+        "id",
+        "konto",
+        "kontonummer",
+        "bestellung",
+        "bestellnummer",
+        "rechnung",
+        "rechnungsnummer",
+        "kundennummer",
+        "aktenzeichen",
+        "isbn",
+        "ref",
+    ],
+    code_words: &[
+        "flug",
+        "raum",
+        "zimmer",
+        "gate",
+        "sitz",
+        "sitzplatz",
+        "gleis",
+        "terminal",
+    ],
+    phone_words: &["tel", "telefon", "fax", "handy", "mobil"],
     ..BASIC
 };
 

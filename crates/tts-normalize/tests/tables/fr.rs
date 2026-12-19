@@ -1692,3 +1692,94 @@ fn clock_times_before_a_preposition() {
         ],
     );
 }
+
+#[test]
+fn postal_codes_identifiers_codes_and_phones() {
+    check(
+        "fr",
+        &[
+            ("20000 Ajaccio", "vingt mille Ajaccio"),
+            (
+                "Tél. : 0612345678",
+                "Téléphone : zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
+            ),
+            ("75001 Paris", "soixante-quinze zéro zéro un Paris"),
+            (
+                "Paris, 75015 Paris",
+                "Paris, soixante-quinze zéro un cinq Paris",
+            ),
+            (
+                "01000 Bourg-en-Bresse",
+                "zéro un zéro zéro zéro Bourg-en-Bresse",
+            ),
+            (
+                "13100 Aix-en-Provence",
+                "treize un zéro zéro Aix-en-Provence",
+            ),
+            (
+                "code postal 75001",
+                "code postal soixante-quinze zéro zéro un",
+            ),
+            ("CP 13001", "CP treize zéro zéro un"),
+            ("n° 00123", "numéro zéro zéro un deux trois"),
+            (
+                "commande n° 12345678",
+                "commande numéro un deux trois quatre cinq six sept huit",
+            ),
+            (
+                "compte 12345678",
+                "compte un deux trois quatre cinq six sept huit",
+            ),
+            (
+                "réf. 2024-00123",
+                "réf. deux zéro deux quatre, zéro zéro un deux trois",
+            ),
+            (
+                "ISBN 978-2-07-036822-8",
+                "ISBN neuf sept huit, deux, zéro sept, zéro trois six huit deux deux, huit",
+            ),
+            (
+                "4111 1111 1111 1111",
+                "quatre un un un, un un un un, un un un un, un un un un",
+            ),
+            (
+                "FR76 3000 6000 0112 3456 7890 189",
+                "FR sept six, trois zéro zéro zéro, six zéro zéro zéro, zéro un un deux, trois quatre cinq six, sept huit neuf zéro, un huit neuf",
+            ),
+            ("vol AF123", "vol AF un deux trois"),
+            ("salle 4B", "salle quatre B"),
+            ("porte B12", "porte B douze"),
+            (
+                "Tél. : 081 234 56 78",
+                "Téléphone : zéro huit un, deux trois quatre, cinquante-six, soixante-dix-huit",
+            ),
+            (
+                "Tél. 06 12 34 56 78",
+                "Téléphone zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
+            ),
+            (
+                "06.12.34.56.78",
+                "zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
+            ),
+            (
+                "tél. 0612345678",
+                "téléphone zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
+            ),
+            (
+                "tél. 0612345678",
+                "téléphone zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
+            ),
+            (
+                "En 2024, 75001 Parisiens ont voté.",
+                "En deux mille vingt-quatre, soixante-quinze mille un Parisiens ont voté.",
+            ),
+            ("Total, 20000 Euros.", "Total, vingt mille Euros."),
+            ("Le vol 12 a eu lieu.", "Le vol douze a eu lieu."),
+        ],
+    );
+    unchanged("fr", &["MP3 et COVID-19", "le vol AF", "2010-11"]);
+    keeps_sentences(
+        "fr",
+        &["Téléphone : 06 12 34 56 78. Merci.", "75001 Paris. Merci."],
+    );
+}
