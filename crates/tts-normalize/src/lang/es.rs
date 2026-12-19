@@ -424,6 +424,16 @@ static DATA: Data = Data {
         "terminal",
     ],
     phone_words: &["tel", "teléfono", "tlf", "telf", "móvil", "fax", "llame"],
+    link_words: ["arroba", "punto", "barra", "guion bajo", "guion"],
+    hashtag: "hashtag",
+    version: ["versión", "punto"],
+    streets_before: &[
+        ("C/", "calle"),
+        ("c/", "calle"),
+        ("Pza.", "plaza"),
+        ("Ctra.", "carretera"),
+    ],
+    street_links: &["de", "del", "la", "las", "los"],
     ..BASIC
 };
 

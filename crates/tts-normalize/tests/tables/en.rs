@@ -194,8 +194,7 @@ fn symbols_and_fractions() {
     unchanged(
         "en",
         &[
-            "1/5", "5/3", "a/b/c", "w/o", "AT&T", "R&D", "x = y", "a + b", "i++", "C#", "#hashtag",
-            "~", "km/h",
+            "1/5", "5/3", "a/b/c", "w/o", "AT&T", "R&D", "x = y", "a + b", "i++", "C#", "~", "km/h",
         ],
     );
 }
@@ -273,8 +272,6 @@ fn false_positives() {
     unchanged(
         "en",
         &[
-            "Version 2.0.1",
-            "v1.9",
             "Python3",
             "x86_64",
             "x86",
@@ -282,10 +279,6 @@ fn false_positives() {
             "H2O",
             "1000s",
             "COVID-19",
-            "https://example.com/2024/03/15",
-            "www.example.com/page2",
-            "me@example.com",
-            "jo123@mail.com",
             "/usr/lib/x86_64-linux-gnu",
             "C:\\Users\\me\\file1.txt",
             "f(42)",
@@ -531,14 +524,6 @@ fn names_and_links_in_capitals() {
                 "O'Brien and mcdonald are here.",
             ),
             ("kama ǄEMAL sana", "kama ǅemal sana"),
-        ],
-    );
-    unchanged(
-        "en",
-        &[
-            "Visit www.EXAMPLE.com today.",
-            "Write to JOHN@EXAMPLE.COM now.",
-            "See HTTPS://EXAMPLE.ORG/PAGE today.",
         ],
     );
 }
@@ -1288,7 +1273,7 @@ fn a_sentence_after_a_day_and_month_or_a_unit() {
             ),
             (
                 "It weighs 3 kg. www.example.com",
-                "It weighs three kilograms. www.example.com",
+                "It weighs three kilograms. w w w dot example dot com",
             ),
             (
                 "Speed: 60 mph. after that",
@@ -1764,7 +1749,6 @@ fn months_with_years_quarters_and_decades() {
             "1965-64",
             "1965-660",
             "0965-66",
-            "Version 1.2.3",
         ],
     );
     keeps_sentences("en", &["It was 12/2024. Then Q3 2024. The 90s. Fine."]);
@@ -2065,7 +2049,6 @@ fn postal_codes_identifiers_codes_and_phones() {
             "lost 200-1000 pounds",
             "3-1",
             "2010-11",
-            "v1.2.3",
         ],
     );
     keeps_sentences(
@@ -2125,6 +2108,294 @@ fn identifiers_phones_and_postal_codes_next_to_counts() {
             "Between 450-1750 people came.",
             "Pages 345-1234.",
             "Years 865-1066.",
+        ],
+    );
+}
+
+#[test]
+fn email_addresses_links_handles_and_hashtags() {
+    check(
+        "en",
+        &[
+            ("user@mail.com", "user at mail dot com"),
+            ("Write to user@mail.com.", "Write to user at mail dot com."),
+            (
+                "first.last_2@mail-box.co.uk, then",
+                "first dot last underscore two at mail dash box dot co dot uk, then",
+            ),
+            ("me+news@example.com", "me plus news at example dot com"),
+            (
+                "jo123@mail.com",
+                "jo one hundred twenty-three at mail dot com",
+            ),
+            (
+                "id0612345@mail.com",
+                "id zero six one two three four five at mail dot com",
+            ),
+            ("me@example.com", "me at example dot com"),
+            ("(jane@doe.org).", "(jane at doe dot org)."),
+            (
+                "Write to JOHN@EXAMPLE.COM now.",
+                "Write to john at example dot com now.",
+            ),
+            ("https://example.com/a?b=1", "example dot com slash a"),
+            (
+                "See https://example.com/a?b=1 now.",
+                "See example dot com slash a now.",
+            ),
+            ("http://example.org/a#top.", "example dot org slash a."),
+            (
+                "https://example.com/2024/03/15",
+                "example dot com slash two thousand twenty-four slash zero three slash fifteen",
+            ),
+            ("www.example.org", "w w w dot example dot org"),
+            (
+                "www.example.com/page2",
+                "w w w dot example dot com slash page two",
+            ),
+            (
+                "Visit www.EXAMPLE.com today.",
+                "Visit w w w dot EXAMPLE dot com today.",
+            ),
+            ("WWW.EXAMPLE.COM", "w w w dot example dot com"),
+            ("example.com", "example dot com"),
+            (
+                "Go to example.fr/contact.",
+                "Go to example dot fr slash contact.",
+            ),
+            ("example.com/", "example dot com"),
+            (
+                "example.com/index.html",
+                "example dot com slash index dot html",
+            ),
+            (
+                "Have you seen example.com?",
+                "Have you seen example dot com?",
+            ),
+            ("example.com, then", "example dot com, then"),
+            ("on github.io/x", "on github.io/x"),
+            ("https://my-site.io", "my dash site dot io"),
+            ("@handle", "at handle"),
+            ("Follow @jane_doe.", "Follow at jane underscore doe."),
+            ("@ElonMusk", "at Elon Musk"),
+            ("#hashtag", "hashtag hashtag"),
+            ("#BlackLivesMatter", "hashtag Black Lives Matter"),
+            ("#Paris2024!", "hashtag Paris two thousand twenty-four!"),
+            ("#1", "number one"),
+            ("meet @ 5", "meet @ five"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "C#",
+            "F# and C# code",
+            "# Title",
+            "## Title",
+            "#",
+            "@",
+            "@5",
+            "@john.doe",
+            "@handle's",
+            "#mot_clé",
+            "user@@mail.com",
+            "user@mail",
+            "user@mail.c0m",
+            "a@b.c",
+            "did it.it was",
+            "end.de was",
+            "the U.S.A. and the U.K.",
+            "a.m.",
+            "St.John",
+            "example.com//a",
+            "example.com/%20",
+            "localhost:8000",
+            "*bold* and _italic_",
+            "[link](text)",
+            "😀@😀",
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &[
+            "Write to user@mail.com. Then call.",
+            "See example.com/a. Then go.",
+            "Is it example.com? Yes.",
+            "Visit https://example.com/a?b=1. Done.",
+            "Follow @jane. Tag #Paris. Bye.",
+        ],
+    );
+}
+
+#[test]
+fn versions_and_file_names() {
+    check(
+        "en",
+        &[
+            ("v2.3.1", "version two point three point one"),
+            ("version 2.3.1", "version two point three point one"),
+            ("Version 2.0.1", "Version two point zero point one"),
+            ("v1.9", "version one point nine"),
+            ("Version 1.2.3", "Version one point two point three"),
+            ("in v2.10.", "in version two point ten."),
+            ("v1.05", "version one point zero five"),
+            ("file.txt", "file dot TXT"),
+            ("Open report.pdf.", "Open report dot PDF."),
+            (
+                "my-notes_v2.docx",
+                "my dash notes underscore v two dot DOCX",
+            ),
+            ("song.mp3", "song dot MP three"),
+            ("Node.js", "Node dot JS"),
+            ("PHOTO.JPG", "Photo dot JPG"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "v2",
+            "V2.3",
+            "v2.3.1-beta",
+            "v2.",
+            "version two",
+            "file.Txt",
+            "file.xyz",
+            ".pdf",
+            "archive.tar.gz",
+            "Python3",
+        ],
+    );
+    check("en", &[("Python 3.12", "Python three point one two")]);
+}
+
+#[test]
+fn street_addresses() {
+    check(
+        "en",
+        &[
+            (
+                "123 Main St., Apt. 4, Springfield, IL 62704",
+                "one hundred twenty-three Main Street, apartment four, Springfield, IL six two seven zero four",
+            ),
+            ("5th Ave.", "fifth Avenue."),
+            ("on 5th Ave. near", "on fifth Avenue near"),
+            ("We live on Oak Dr.", "We live on Oak Drive."),
+            ("We live on Oak Dr., near", "We live on Oak Drive, near"),
+            ("on Elm St", "on Elm Street"),
+            ("on Sunset Blvd. Then we", "on Sunset Boulevard. Then we"),
+            ("12 Mill Rd", "twelve Mill Road"),
+            ("on Park Ln. today", "on Park Lane today"),
+            ("on Elm Ct.", "on Elm Court."),
+            ("Apt 4", "apartment four"),
+            ("Ste. 200", "suite two hundred"),
+            ("St. John", "Saint John"),
+            ("Mount St. Helens", "Mount Saint Helens"),
+            ("met Dr. Smith", "met Doctor Smith"),
+            ("on Oak Dr. Smith lives", "on Oak Doctor Smith lives"),
+            ("Ask Dr. Who", "Ask Doctor Who"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "Elm St. was",
+            "Hi Dr.",
+            "Hartford, Ct.",
+            "the Dr. said",
+            "we st. here",
+            "Main Stx",
+            "Apt. B",
+            "and Gounod Ave Maria",
+            "IL",
+        ],
+    );
+}
+
+#[test]
+fn links_and_streets_in_context() {
+    check(
+        "en",
+        &[
+            (
+                "I live on Oak Ave.  Then I moved.",
+                "I live on Oak Avenue.  Then I moved.",
+            ),
+            (
+                "I live on Oak Ave.\n\nThen I moved.",
+                "I live on Oak Avenue.\n\nThen I moved.",
+            ),
+            (
+                "\"I live on Main St.\" She smiled.",
+                "\"I live on Main Street.\" She smiled.",
+            ),
+            (
+                "I live on Main St.) Then left.",
+                "I live on Main Street.) Then left.",
+            ),
+            ("We had the 3 Dr. visits.", "We had the three Dr. visits."),
+            (
+                "Tests: 3 Dr. visits, 2 Ave. stops.",
+                "Tests: three Dr. visits, two Ave. stops.",
+            ),
+            ("We drove 5 Rd. miles", "We drove five Rd. miles"),
+            ("The 1 St. is wide", "The one St. is wide"),
+            (
+                "on 5th Ave. near 12 Elm St.",
+                "on fifth Avenue near twelve Elm Street.",
+            ),
+            ("HTTPS://EXAMPLE.COM", "example dot com"),
+            (
+                "See HTTPS://EXAMPLE.ORG/PAGE today.",
+                "See example dot org slash page today.",
+            ),
+            ("Visit EXAMPLE.COM today.", "Visit example dot com today."),
+            ("VISIT EXAMPLE.COM TODAY.", "Visit example dot com today."),
+            ("[t](https://x.com)", "[t](x dot com)"),
+            ("Mail <a@b.com>.", "Mail <a at b dot com>."),
+            ("x.com", "x dot com"),
+            ("'user@mail.com'", "'user at mail dot com'"),
+            ("Example.com", "Example dot com"),
+            (
+                "call 555-1234 or mail a@b.com",
+                "call five five five, one two three four or mail a at b dot com",
+            ),
+            ("ID 12345@x.com", "ID one two three four five at x dot com"),
+            (
+                "Call 1-800-555-0199 ext. 12 or visit help.com/support.",
+                "Call one, eight zero zero, five five five, zero one nine nine, extension twelve or visit help dot com slash support.",
+            ),
+            (
+                "Jeffersonville, IN 47130 on 5th Ave.",
+                "Jeffersonville, IN four seven one three zero on fifth Avenue.",
+            ),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "in Hartford Ct and",
+            "#fff",
+            "#FF5733",
+            "#include <stdio.h>",
+            "#define X",
+            "#endif",
+            "10.30.com",
+            "e.g.example.com",
+            "@user's",
+            "ASP.NET",
+            "He said hello.Com is a word.",
+            "It ended.Info follows.",
+            "Don't.com",
+            "example.com:8080/a",
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &[
+            "I live on Oak Ave.  Then I moved.",
+            "I live on Oak Ave.\n\nThen I moved.",
+            "\"I live on Main St.\" She smiled.",
+            "I live on Main St.) Then left.",
         ],
     );
 }

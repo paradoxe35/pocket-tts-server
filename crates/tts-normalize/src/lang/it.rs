@@ -378,6 +378,18 @@ static DATA: Data = Data {
         "volo", "sala", "aula", "gate", "posto", "binario", "camera", "terminal",
     ],
     phone_words: &["tel", "telefono", "cellulare", "cell", "fax", "chiamate"],
+    link_words: ["chiocciola", "punto", "barra", "trattino basso", "trattino"],
+    hashtag: "hashtag",
+    version: ["versione", "punto"],
+    streets_before: &[
+        ("V.le", "viale"),
+        ("P.zza", "piazza"),
+        ("P.le", "piazzale"),
+        ("C.so", "corso"),
+    ],
+    street_links: &[
+        "di", "del", "della", "dello", "dei", "degli", "delle", "dell", "san", "santa",
+    ],
     ..BASIC
 };
 

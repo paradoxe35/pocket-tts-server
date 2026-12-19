@@ -395,7 +395,6 @@ fn ranges_and_references() {
             "01-20",
             "Jean 3.16.2",
             "jean 3.16",
-            "Version 2.0",
             "Windows 3.1",
             "Python 3.12",
         ],
@@ -601,23 +600,16 @@ fn false_positives() {
     unchanged(
         "fr",
         &[
-            "Version 2.0.1",
-            "v1.9",
-            "www.example.com/2024",
             "COVID-19",
             "x86_64",
             "3D",
             "4K",
             "192.168.1.1",
-            "moi@exemple.fr",
             "USA",
             "ONU",
             "a+b",
             "f(42)",
-            "https://exemple.fr/page/2",
             "http://a.b/c?x=1",
-            "jean.dupont2@exemple.fr",
-            "v2.3",
             "1.2.3",
             "A4",
             "MP3",
@@ -1816,4 +1808,167 @@ fn identifiers_phones_and_postal_codes_next_to_counts() {
         ],
     );
     unchanged("fr", &["De 250-1450 euros."]);
+}
+
+#[test]
+fn adresses_liens_pseudos_et_hashtags() {
+    check(
+        "fr",
+        &[
+            ("user@mail.com", "user arobase mail point com"),
+            (
+                "Écrivez à jean.dupont@mail.fr.",
+                "Écrivez à jean point dupont arobase mail point fr.",
+            ),
+            ("moi@exemple.fr", "moi arobase exemple point fr"),
+            (
+                "jean.dupont2@exemple.fr",
+                "jean point dupont deux arobase exemple point fr",
+            ),
+            (
+                "prenom_nom-1@mail.fr",
+                "prenom tiret bas nom tiret un arobase mail point fr",
+            ),
+            (
+                "Voir https://www.service-public.fr/particuliers?x=1 ou service-public.fr.",
+                "Voir w w w point service tiret public point fr barre oblique particuliers ou service tiret public point fr.",
+            ),
+            (
+                "www.example.com/2024",
+                "w w w point example point com barre oblique deux mille vingt-quatre",
+            ),
+            (
+                "https://exemple.fr/page/2",
+                "exemple point fr barre oblique page barre oblique deux",
+            ),
+            (
+                "exemple.fr/contact",
+                "exemple point fr barre oblique contact",
+            ),
+            ("@handle", "arobase handle"),
+            ("#JeSuisLà", "hashtag Je Suis Là"),
+            ("#élection", "hashtag élection"),
+            ("#1", "numéro un"),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "C#",
+            "F#",
+            "# Titre",
+            "ok.ca va",
+            "il l'a dit.de rien",
+            "@",
+            "jean@mail",
+        ],
+    );
+    keeps_sentences(
+        "fr",
+        &[
+            "Écrivez à jean@mail.fr. Merci.",
+            "Allez sur exemple.fr. Voilà.",
+        ],
+    );
+}
+
+#[test]
+fn versions_et_noms_de_fichiers() {
+    check(
+        "fr",
+        &[
+            ("v2.3.1", "version deux point trois point un"),
+            ("version 2.3.1", "version deux point trois point un"),
+            ("Version 2.0.1", "Version deux point zéro point un"),
+            ("Version 2.0", "Version deux point zéro"),
+            ("version 2.3", "version deux point trois"),
+            ("v1.9", "version un point neuf"),
+            ("v2.3", "version deux point trois"),
+            ("le fichier rapport.pdf.", "le fichier rapport point PDF."),
+            ("photo.jpg", "photo point JPG"),
+        ],
+    );
+    unchanged("fr", &["v2", "fichier.xyz", "Jean 3.16x"]);
+    check("fr", &[("Jean 3.16", "Jean trois, seize")]);
+}
+
+#[test]
+fn adresses_postales() {
+    check(
+        "fr",
+        &[
+            ("12 av. Foch", "douze avenue Foch"),
+            ("12 av. de la Gare", "douze avenue de la Gare"),
+            ("Av. des Champs-Élysées", "avenue des Champs-Élysées"),
+            ("12 bd Voltaire", "douze boulevard Voltaire"),
+            ("12, bd. Haussmann", "douze, boulevard Haussmann"),
+            ("3 boul. Saint-Laurent", "trois boulevard Saint-Laurent"),
+            ("12 bis rue", "douze bis rue"),
+            ("50 av. J.-C.", "cinquante avant Jésus-Christ."),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "une bd Marvel",
+            "la bd de Tintin",
+            "av. notre ère",
+            "bd Voltaire",
+        ],
+    );
+    check(
+        "fr",
+        &[
+            ("50 av. notre ère", "cinquante av. notre ère"),
+            ("av. 3", "av. trois"),
+        ],
+    );
+}
+
+#[test]
+fn avant_et_avenue() {
+    check(
+        "fr",
+        &[
+            (
+                "Né en 63 av. Jésus-Christ",
+                "Né en soixante-trois av. Jésus-Christ",
+            ),
+            ("50 av. JC", "cinquante av. JC"),
+            ("300 av. J-C", "trois cents av. J-C"),
+            ("200 av. J.C.", "deux cents av. J.C."),
+            ("12 bd de Spirou", "douze boulevard de Spirou"),
+            ("12 bd. Voltaire", "douze boulevard Voltaire"),
+            ("bd. de la Villette", "boulevard de la Villette"),
+            (
+                "12 av. Foch, 75016 Paris",
+                "douze avenue Foch, soixante-quinze zéro un six Paris",
+            ),
+            (
+                "Tél. : 0612345678 ou jean@mail.fr",
+                "Téléphone : zéro six, douze, trente-quatre, cinquante-six, soixante-dix-huit ou jean arobase mail point fr",
+            ),
+        ],
+    );
+    unchanged(
+        "fr",
+        &[
+            "av. Pâques",
+            "av. TVA",
+            "av. Noël",
+            "Il aime les bd. Moi aussi.",
+            "J'ai acheté une bd. Elle est belle.",
+            "Il roule sur le boul. Ensuite il tourne.",
+            "Aujourd'hui.Fr est rare.",
+            "l'exemple.fr",
+            "d'aaaa.fr",
+        ],
+    );
+    keeps_sentences(
+        "fr",
+        &[
+            "Il aime les bd. Moi aussi.",
+            "J'ai acheté une bd. Elle est belle.",
+        ],
+    );
 }

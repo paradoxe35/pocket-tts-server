@@ -170,7 +170,8 @@ static DATA: Data = Data {
         "Mrs." => "Missus" Title, "Mrs" => "Missus" Title, "Mr." => "Mister" Title,
         "Mr" => "Mister" Title, "Ms." => "Miz" Title, "Dr." => "Doctor" Title,
         "Prof." => "Professor" Title, "St." => "Saint" Title, "Nos." => "numbers" Number,
-        "No." => "number" Number, "vs." => "versus" Phrase, "e.g." => "for example" Phrase,
+        "No." => "number" Number, "Apt." => "apartment" Number, "Apt" => "apartment" Number,
+        "Ste." => "suite" Number, "vs." => "versus" Phrase, "e.g." => "for example" Phrase,
         "i.e." => "that is" Phrase, "etc." => "et cetera" PhraseEnd,
     ],
     currencies: [
@@ -491,6 +492,19 @@ static DATA: Data = Data {
     ],
     extensions: &["ext.", "ext", "x"],
     extension: "extension",
+    link_words: ["at", "dot", "slash", "underscore", "dash"],
+    hashtag: "hashtag",
+    version: ["version", "point"],
+    streets_after: &[
+        ("St", "Street"),
+        ("Ave", "Avenue"),
+        ("Blvd", "Boulevard"),
+        ("Rd", "Road"),
+        ("Dr", "Drive"),
+        ("Ln", "Lane"),
+        ("Ct", "Court"),
+        ("Pkwy", "Parkway"),
+    ],
     ..BASIC
 };
 

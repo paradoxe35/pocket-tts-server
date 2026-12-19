@@ -285,6 +285,38 @@ fn capitals_in_a_long_text_take_linear_time() {
     }
 }
 
+/// Links take time in proportion to the text, long ones without a space too.
+#[test]
+fn links_take_linear_time() {
+    let time = |language: &str, input: String| {
+        let started = std::time::Instant::now();
+        std::hint::black_box(tts_normalize::normalize(&input, language));
+        started.elapsed()
+    };
+    for (language, unit) in [
+        ("en", "user@mail.com "),
+        ("en", "a.b"),
+        ("en", "a.com/b"),
+        ("fr", "www.a.fr/b?c "),
+        ("en", "#Tag @me v1.2 a.pdf "),
+        ("en", "on Oak Dr., "),
+        ("fr", "12 av. Foch "),
+        ("fr", "d'aaaa"),
+        ("en", "<a"),
+        ("en", "(a.b"),
+        ("en", "[a@"),
+        ("en", "'a.com"),
+        ("en", "a.com/"),
+    ] {
+        let short = time(language, unit.repeat(1_000));
+        let long = time(language, unit.repeat(4_000));
+        assert!(
+            long < short * 8 + std::time::Duration::from_millis(50),
+            "[{language}] {unit:?}: {short:?} for 1,000, {long:?} for 4,000"
+        );
+    }
+}
+
 /// A list of scores takes time in proportion to its length.
 #[test]
 fn a_long_list_of_scores_takes_linear_time() {

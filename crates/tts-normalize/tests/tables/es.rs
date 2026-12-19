@@ -315,9 +315,7 @@ fn false_positives() {
     unchanged(
         "es",
         &[
-            "v1.2.3",
             "x86_64",
-            "https://ejemplo.es/1965",
             "COVID-19",
             "MP3",
             "3D",
@@ -854,6 +852,90 @@ fn identifiers_phones_and_postal_codes_next_to_counts() {
                 "912 345 678",
                 "novecientos doce millones trescientos cuarenta y cinco mil seiscientos setenta y ocho",
             ),
+        ],
+    );
+}
+
+#[test]
+fn correos_enlaces_usuarios_y_etiquetas() {
+    check(
+        "es",
+        &[
+            (
+                "Escribe a juan@correo.es.",
+                "Escribe a juan arroba correo punto es.",
+            ),
+            (
+                "ana_lopez@mail.com",
+                "ana guion bajo lopez arroba mail punto com",
+            ),
+            (
+                "https://ejemplo.es/1965",
+                "ejemplo punto es barra mil novecientos sesenta y cinco",
+            ),
+            (
+                "www.ejemplo.es/a-b",
+                "w w w punto ejemplo punto es barra a guion b",
+            ),
+            ("@usuario", "arroba usuario"),
+            ("#Madrid", "hashtag Madrid"),
+        ],
+    );
+    unchanged("es", &["C#", "ejemplo.es", "hola.es"]);
+}
+
+#[test]
+fn versiones_y_archivos() {
+    check(
+        "es",
+        &[
+            ("versión 2.3.1", "versión dos punto tres punto uno"),
+            ("v1.2.3", "versión uno punto dos punto tres"),
+            ("el archivo informe.pdf", "el archivo informe punto PDF"),
+        ],
+    );
+}
+
+#[test]
+fn direcciones() {
+    check(
+        "es",
+        &[
+            ("C/ Mayor 5", "calle Mayor cinco"),
+            ("Pza. de España", "plaza de España"),
+            ("Ctra. de Burgos", "carretera de Burgos"),
+            ("Avda. de América", "avenida de América"),
+        ],
+    );
+    unchanged("es", &["cuenta c/c", "C/ y", "c/ el"]);
+}
+
+#[test]
+fn con_y_calle() {
+    check(
+        "es",
+        &[
+            ("c/ Mayor 5", "calle Mayor cinco"),
+            ("c/ de Alcalá, 3", "calle de Alcalá, tres"),
+            ("C/ IVA", "C/ iva"),
+        ],
+    );
+    unchanged(
+        "es",
+        &[
+            "El precio c/ IVA",
+            "envío c/ DHL",
+            "Pagos c/ Tarjeta",
+            "c/ de Alcalá",
+            "Llegamos a la Pza. Luego comimos.",
+            "Tomamos la Ctra. Después paramos.",
+        ],
+    );
+    keeps_sentences(
+        "es",
+        &[
+            "Llegamos a la Pza. Luego comimos.",
+            "Tomamos la Ctra. Después paramos.",
         ],
     );
 }

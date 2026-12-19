@@ -3,7 +3,7 @@
 //! since a TTS model reads text as written ("1965", "12h30", "2,5 %", "JÉSUS EST LE SEIGNEUR").
 //!
 //! It only rewrites what it recognizes, and leaves any token it is unsure of exactly as written:
-//! a pattern that does not end on a word boundary ("v1.2.3", "COVID-19", "x86_64", URLs) or that
+//! a pattern that does not end on a word boundary ("v1.2.3-beta", "COVID-19", "x86_64") or that
 //! is ambiguous (an English date such as 03/04/2024) is copied unchanged. It never adds or removes
 //! a sentence end: words replace digits, and the period of an abbreviation that ends a sentence
 //! ("etc.") stays.
@@ -21,6 +21,8 @@
 mod case;
 mod lang;
 mod language;
+mod link;
+mod street;
 
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
@@ -74,7 +76,8 @@ pub fn support_level(language: &str) -> Option<SupportLevel> {
 pub enum SupportLevel {
     /// Numbers, decimals, percentages, ordinals, years, dates, times, amounts, units, durations,
     /// ranges, symbols, signs between numbers, scores and ratios, Roman numerals, Bible
-    /// references, postal codes, identifiers, codes, phone numbers and abbreviations.
+    /// references, postal codes, identifiers, codes, phone numbers, abbreviations, email
+    /// addresses, links, handles, hashtags, versions, file names and street types.
     Full,
     /// Some of those: numbers, decimals and percentages, and more for Swahili (amounts, units,
     /// minutes and seconds, dates, ranges, abbreviations). The rest stays as written.
@@ -93,6 +96,9 @@ impl SupportLevel {
 
 const OPENERS: [char; 9] = ['(', '"', '«', '“', '‘', '„', '‚', '¿', '¡'];
 const HYPHENS: [char; 2] = ['-', '–'];
+/// The characters after which a link starts even inside a word, and the apostrophe of a quote that
+/// starts a word, not of an elision ("d'exemple.fr" stays).
+const LINK_OPENERS: [char; 3] = ['(', '[', '<'];
 
 struct Match {
     end: usize,
@@ -172,6 +178,15 @@ impl Scanner<'_> {
                     }
                     continue;
                 }
+            } else if i > 0
+                && (LINK_OPENERS.contains(&self.chars[i - 1])
+                    || (self.chars[i - 1] == '\'' && self.word_start(i - 1)))
+                && let Some(m) = self.link(i)
+            {
+                // "[text](https://example.com)", "<user@mail.com>".
+                self.out.push_str(&m.spoken);
+                i = m.end;
+                continue;
             }
             self.out.push(c);
             i += 1;
@@ -276,6 +291,9 @@ impl Scanner<'_> {
             let (end, spoken) = self.quantity(i)?;
             return Match::new(end, spoken);
         }
+        if let Some(m) = self.link(i) {
+            return Some(m);
+        }
         if c == 'R' && self.char(i + 1) == Some('$') {
             return self.prefixed_amount(i + 2, Currency::Real);
         }
@@ -294,6 +312,7 @@ impl Scanner<'_> {
                 .or_else(|| self.iban(i))
                 .or_else(|| self.short_name(i))
                 .or_else(|| self.abbreviation(i))
+                .or_else(|| self.street(i))
                 .or_else(|| self.roman(i))
                 .or_else(|| self.slash_words(i))
                 .or_else(|| self.quarter_year(i))

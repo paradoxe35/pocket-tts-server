@@ -3,8 +3,9 @@
 Text normalization for text-to-speech: numbers, decimals, percentages, ordinals, years, decades,
 dates, quarters, times, amounts, units, durations, ranges, phone numbers, postal codes,
 identifiers, fractions, symbols, signs between numbers, scores and ratios, Roman numerals, Bible
-references and abbreviations written out as words in the text's language, and words in capitals
-written as normal text, since a TTS model reads text as written.
+references, abbreviations, email addresses, links, handles, hashtags, versions, file names and
+street types written out as words in the text's language, and words in capitals written as normal
+text, since a TTS model reads text as written.
 
 > Le 25 juillet 1965, à 12h30, 1 000 personnes, soit 2,5 %.
 >
@@ -12,7 +13,7 @@ written as normal text, since a TTS model reads text as written.
 > soit deux virgule cinq pour cent.
 
 It only rewrites what it recognizes and leaves anything it is unsure of exactly as written
-("v1.2.3", "COVID-19", URLs, an English "03/04/2024"), never adds or removes a sentence end, and
+("v1.2.3-beta", "COVID-19", "localhost:8000", an English "03/04/2024"), never adds or removes a sentence end, and
 takes microseconds (about 7 µs for a sentence, 0.3 ms for 4,000 characters, natively). It is
 the normalizer of [pocket-tts-server](../../README.md#text-normalization), which has the details
 per language, the limits and the sources.
@@ -22,7 +23,7 @@ per language, the limits and the sources.
 | Support | Languages | What is read |
 |---|---|---|
 | full | `en`, `fr`, `de`, `es`, `it`, `pt`, `nl` | all of the above, with the agreement, ordinals and dates each language needs |
-| partial | `sw` (`swh`) | numbers, decimals, percentages, amounts, units, minutes and seconds, dates, ranges, references, abbreviations; times stay as written |
+| partial | `sw` (`swh`) | numbers, decimals, percentages, amounts, units, minutes and seconds, dates, ranges, references, abbreviations; times and links stay as written |
 | partial | `am`, `ha`, `yo`, `ti` (`amh`, `hau`, `yor`, `tir`) | numbers, decimals and percentages |
 
 A code is matched on its base, ignoring case: `fr`, `fr-FR`, `FR` and `fr_CA` are French. Text in

@@ -59,7 +59,7 @@ fn cardinals() {
             ("007", "nul nul zeven"),
         ],
     );
-    unchanged("nl", &["COVID-19", "x86_64", "v1.2.3", "A4", "3D"]);
+    unchanged("nl", &["COVID-19", "x86_64", "A4", "3D"]);
 }
 
 #[test]
@@ -755,4 +755,56 @@ fn postal_codes_identifiers_codes_and_phones() {
 #[test]
 fn identifiers_phones_and_postal_codes_next_to_counts() {
     check("nl", &[("1012 AB", "duizend twaalf AB")]);
+}
+
+#[test]
+fn adressen_links_namen_en_hashtags() {
+    check(
+        "nl",
+        &[
+            (
+                "Mail naar jan@post.nl.",
+                "Mail naar jan apenstaartje post punt nl.",
+            ),
+            (
+                "jan_de-vries@mail.com",
+                "jan underscore de streepje vries apenstaartje mail punt com",
+            ),
+            (
+                "www.voorbeeld.nl/contact",
+                "w w w punt voorbeeld punt nl schuine streep contact",
+            ),
+            ("voorbeeld.nl", "voorbeeld punt nl"),
+            ("@gebruiker", "apenstaartje gebruiker"),
+            ("#Amsterdam", "hashtag Amsterdam"),
+        ],
+    );
+    unchanged("nl", &["C#", "Kerk.de was"]);
+}
+
+#[test]
+fn versies_bestanden_en_straten() {
+    check(
+        "nl",
+        &[
+            ("versie 2.3.1", "versie twee punt drie punt één"),
+            ("v1.2.3", "versie één punt twee punt drie"),
+            ("het bestand notitie.docx", "het bestand notitie punt DOCX"),
+            ("Kerkstr. 12, Amsterdam", "Kerkstraat twaalf, Amsterdam"),
+            ("St. Jan", "Sint Jan"),
+        ],
+    );
+    unchanged("nl", &["Kerkstr", "Kerkstr.12"]);
+}
+
+#[test]
+fn geen_straten_of_domeinen() {
+    check(
+        "nl",
+        &[
+            ("Adminstr. 3", "Adminstr. drie"),
+            ("Registr. 5", "Registr. vijf"),
+        ],
+    );
+    unchanged("nl", &["Hij was er.net op tijd"]);
 }

@@ -388,3 +388,17 @@ fn postal_codes_identifiers_codes_and_phones() {
     );
     keeps_sentences("sw", &["simu 0712 345 678. Asante."]);
 }
+
+#[test]
+fn links_stay_as_written() {
+    unchanged(
+        "sw",
+        &[
+            "Andika kwa juma@mail.com",
+            "www.mfano.co.tz",
+            "@juma",
+            "#Tanzania",
+            "v2.3.1",
+        ],
+    );
+}
