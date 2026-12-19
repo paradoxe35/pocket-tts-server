@@ -2574,3 +2574,38 @@ fn numbered_book_abbreviations_are_books_only_after_their_number() {
         ],
     );
 }
+
+#[test]
+fn references_glued_and_after_a_hyphen_and_a_space() {
+    check(
+        "en",
+        &[
+            ("John 10:05", "John ten, five"),
+            ("Romans3:16", "Romans three, sixteen"),
+            (
+                "(Romans 8:28- 30)",
+                "(Romans eight, twenty-eight to thirty)",
+            ),
+            ("Dan 10.7", "Dan ten point seven"),
+        ],
+    );
+}
+
+#[test]
+fn a_verse_may_start_with_a_zero_after_a_book_name() {
+    check(
+        "en",
+        &[("Psalm 119:05", "Psalm one hundred nineteen, five")],
+    );
+}
+
+#[test]
+fn a_book_with_its_period_keeps_a_zero_led_verse() {
+    check(
+        "en",
+        &[
+            ("Rom. 8:01", "Romans eight, one"),
+            ("Gen 1:01", "Genesis one, one"),
+        ],
+    );
+}

@@ -966,3 +966,16 @@ fn references_with_a_space_at_the_separator() {
         ],
     );
 }
+
+#[test]
+fn references_glued_or_after_a_first_name_with_a_period() {
+    check("pt", &[("Jo 3.16", "Jo três, dezesseis")]);
+}
+
+#[test]
+fn a_verse_of_three_digits_after_a_period() {
+    check(
+        "pt",
+        &[("Sl 119.105.", "Salmo cento e dezenove, cento e cinco.")],
+    );
+}

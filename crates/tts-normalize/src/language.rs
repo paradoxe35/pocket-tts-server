@@ -111,15 +111,23 @@ pub(crate) struct Data {
     pub(crate) books: &'static [&'static str],
     /// Their usual abbreviations, as written, and the names read for them ("Jn", "Jean"; "Röm",
     /// "Römer"); they include the books of `book_first_names`. One written with its period is a
-    /// book only before it ("Phil.", "Ro."): without it, it may be a name or a word.
+    /// book only before it ("Ro."): without it, it may be a name or a word.
     pub(crate) book_abbreviations: &'static [(&'static str, &'static str)],
-    /// Those that are also first names ("Tim", "Jos"): before "2,3" a decimal, and before "6:30" a
-    /// time when a time marker follows or the minutes are "00".
+    /// Those that are also first names or words ("Tim", "Jos", "Mat"): before "2,3" a decimal, and
+    /// before "6:30" a time when a time marker follows or the minutes are "00"; before "10.7" a
+    /// chapter and verse where the decimal point is a comma and verses follow no comma.
     pub(crate) book_first_names: &'static [&'static str],
     /// A first name of `book_first_names` before a time that may be a clock time is a name, the
     /// time read as one, even with minutes that are not "00" ("Zamu: Isa 10:30"; "Isa 40:31" is
-    /// a chapter and verse), as names come before times in lists of turns.
+    /// a chapter and verse), as names come before times in lists of turns; unless it opens a
+    /// bracket or follows a semicolon, as the book of a reference in a list does ("(Mark 4:20)").
     pub(crate) first_names_before_times: bool,
+    /// Words after which a first name of `book_first_names` names its book before a time ("cf.
+    /// Mark 4:20", "Saint Luke 8:14"), lowercase.
+    pub(crate) citing_words: &'static [&'static str],
+    /// The articles, lowercase: after one, a first name or an abbreviation without a period that
+    /// is also a common word is a word, not a book ("le Mal 10:30"); "le Ps 23:1" is a book.
+    pub(crate) articles: &'static [&'static str],
     /// Chapters and verses are written with a comma ("Joh 3,16") and times with a colon: after a
     /// weekday that names a book ("1. Mo."), "19:30" is a time.
     pub(crate) comma_verses: bool,
@@ -347,6 +355,8 @@ pub(crate) const BASIC: Data = Data {
     book_abbreviations: &[],
     book_first_names: &[],
     first_names_before_times: false,
+    citing_words: &[],
+    articles: &[],
     comma_verses: false,
     one_chapter_books: &[],
     numbered_books: &[],

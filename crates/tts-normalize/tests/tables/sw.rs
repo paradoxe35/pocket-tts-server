@@ -754,3 +754,11 @@ fn references_with_a_space_at_the_separator() {
         ],
     );
 }
+
+#[test]
+fn a_verse_may_start_with_a_zero_after_a_book_name() {
+    check(
+        "sw",
+        &[("Zaburi 119:05", "Zaburi mia moja kumi na tisa, tano")],
+    );
+}
