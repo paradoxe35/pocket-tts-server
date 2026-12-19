@@ -29,7 +29,7 @@ mod street;
 struct ReadmeExamples;
 
 use language::{
-    AbbreviationKind, Currency, Data, Language, fraction_index, starts_name, strip_zeros,
+    AbbreviationKind, Clock, Currency, Data, Language, fraction_index, starts_name, strip_zeros,
 };
 use std::borrow::Cow;
 use std::cell::Cell;
@@ -856,7 +856,8 @@ impl Scanner<'_> {
             && self.is_end(i + 3)
         {
             let (n, d) = (self.chars[i].to_digit(10)?, self.chars[i + 2].to_digit(10)?);
-            return Match::new(i + 3, self.lang.fraction(n, d)?.to_string());
+            let spoken = self.lang.fraction_after(n, d, &self.previous_word(i))?;
+            return Match::new(i + 3, spoken);
         }
         if let Some(m) = self.date(i) {
             return Some(m);
@@ -874,6 +875,9 @@ impl Scanner<'_> {
         }
         if let Some(m) = self.time_or_reference(i) {
             return Some(m);
+        }
+        if self.data.decimal_comma && self.decimal_after_book(i) {
+            return None;
         }
         if let Some(m) = self.range(i) {
             return Some(m);
@@ -1125,6 +1129,10 @@ impl Scanner<'_> {
                 if !self.data.groups.contains(&separator)
                     || group.len() != 3
                     || (self.data.decimal_comma && grouped.is_some_and(|g| g != separator))
+                    || (self.data.decimal_comma
+                        && separator == '.'
+                        && grouped.is_none()
+                        && !self.sure_point_group(j))
                 {
                     break;
                 }
@@ -1151,6 +1159,17 @@ impl Scanner<'_> {
         })
     }
 
+    /// Whether the point at `j`, before three digits, is sure to separate thousands where it may
+    /// also be the decimal point: more groups follow ("1.000.000"), a decimal comma ("10.000,50"),
+    /// or the group ends in "00" ("2.500").
+    fn sure_point_group(&self, j: usize) -> bool {
+        let next = j + 4;
+        let after = self.digit_count(next + 1);
+        self.digits_at(j + 1).ends_with("00")
+            || (self.char(next) == Some('.') && after == 3)
+            || (self.char(next) == Some(',') && after > 0 && after != 3)
+    }
+
     fn read(&self, number: &Number) -> Option<String> {
         match &number.fraction {
             Some(fraction) => self.lang.decimal(&number.int, fraction),
@@ -1164,7 +1183,16 @@ impl Scanner<'_> {
         let number = self.parse_number(i)?;
         let after = self.skip_space(number.end);
         if self.char(after) == Some('%') && self.is_end(after + 1) {
-            return Some((after + 1, self.lang.percent(&self.read(&number)?)?));
+            let spoken = self.lang.percent(&self.read(&number)?)?;
+            // "asilimia 25%", "Kashi 25%": the word is not said twice.
+            let word = self.data.percent;
+            let spoken = match spoken.strip_prefix(word) {
+                Some(rest) if !word.is_empty() && self.previous_word(i).to_lowercase() == word => {
+                    rest.trim_start().to_string()
+                }
+                _ => spoken,
+            };
+            return Some((after + 1, spoken));
         }
         if self.data.basic {
             if !self.is_end(number.end) {
@@ -1224,7 +1252,16 @@ impl Scanner<'_> {
                 return Some((end, self.lang.time(number.int.parse().ok()?, 0, false)?));
             }
         }
-        if !self.is_end(number.end) {
+        // "TSh 2,000/=": the "/=" of an amount after a currency abbreviation goes.
+        let end = if self.starts_with(number.end, "/=")
+            && self.is_end(number.end + 2)
+            && self.after_currency_abbreviation(i)
+        {
+            number.end + 2
+        } else {
+            number.end
+        };
+        if !self.is_end(end) {
             return None;
         }
         let spoken = if number.fraction.is_none() && !number.grouped {
@@ -1232,7 +1269,16 @@ impl Scanner<'_> {
         } else {
             self.read(&number)?
         };
-        Some((number.end, spoken))
+        Some((end, spoken))
+    }
+
+    /// Whether an abbreviation of `Data::abbreviations` read before a number, such as a currency
+    /// ("TSh", "KSh."), comes before position `i`.
+    fn after_currency_abbreviation(&self, i: usize) -> bool {
+        let previous = self.previous_word(i);
+        self.data.abbreviations.iter().any(|a| {
+            a.kind == AbbreviationKind::Number && a.written.trim_end_matches('.') == previous
+        })
     }
 
     /// An integer alone, read after the words around it: a year, the day of a month.
@@ -2107,6 +2153,20 @@ impl Scanner<'_> {
         None
     }
 
+    /// Whether a decimal at `i` follows a book or the start of its name ("Yohana 3,16", "Yoh
+    /// 3,16"), where it may be a chapter and verse, and no unit, currency or percent sign follows.
+    fn decimal_after_book(&self, i: usize) -> bool {
+        let Some(number) = self.parse_number(i).filter(|n| n.fraction.is_some()) else {
+            return false;
+        };
+        let previous = self.previous_word(i);
+        let book = self.book_before(i).is_some()
+            || (previous.starts_with(char::is_uppercase)
+                && previous.chars().count() >= 3
+                && starts_name(&previous, self.data.books));
+        book && !self.measure_after(number.end)
+    }
+
     /// Whether "3:5", "119:105" or "12:10-12" after a name can only be a chapter and verse: no
     /// clock time, or a range whose end is no time.
     fn verse_like(&self, chapter: &str, verse: &str, end: usize) -> bool {
@@ -2436,11 +2496,20 @@ impl Scanner<'_> {
             && self.next_word(end) == "h"
             && self.is_end(end + 2);
         let end = end + if h_after { 2 } else { 0 };
-        let after: String = self.chars[end..].iter().take(8).collect();
-        let previous = self.previous_word(i);
-        let (mut spoken, taken) =
-            self.lang
-                .clock_time(h, m, hours_word || h_after, &previous, &after)?;
+        let (first, last) = self.clock_list(i, end);
+        let last_end = self.clock_at(last).unwrap_or(end);
+        let clock = Clock {
+            hours: h,
+            minutes: m,
+            padded: hours.len() == 2 && hours.starts_with('0'),
+            hours_word: hours_word || h_after,
+            previous: &self.previous_word(i),
+            first_previous: &self.previous_word(first),
+            after: &self.two_words(end),
+            last_after: &self.two_words(last_end),
+            listed: first != i || last != i,
+        };
+        let (mut spoken, taken) = self.lang.clock_time(&clock)?;
         let mut end = end + taken;
         let hour_word = self.data.hour_word_after;
         if !hour_word.is_empty() && self.next_word(end) == hour_word {
@@ -2458,6 +2527,86 @@ impl Scanner<'_> {
             return None;
         }
         Match::new(end, spoken)
+    }
+
+    /// The end of a clock time at `j` ("9:00", "14h", "12h30").
+    fn clock_at(&self, j: usize) -> Option<usize> {
+        let hours = self.digit_count(j);
+        if !(1..=2).contains(&hours) || (j > 0 && self.digit(j - 1)) {
+            return None;
+        }
+        let k = j + hours;
+        let end = match self.char(k) {
+            Some(':') if self.digit_count(k + 1) == 2 => k + 3,
+            Some('h') if self.data.hours_word => match self.digit_count(k + 1) {
+                0 => k + 1,
+                2 => k + 3,
+                _ => return None,
+            },
+            _ => return None,
+        };
+        (!self
+            .char(end)
+            .is_some_and(|c| c.is_alphanumeric() || c == ':'))
+        .then_some(end)
+    }
+
+    /// The separators between the times of a range or a list.
+    fn clock_separators(&self) -> Vec<String> {
+        let mut separators: Vec<String> = ["-", "–", ", ", " - ", " – "].map(String::from).into();
+        for word in [self.data.to, self.data.and] {
+            if !word.is_empty() {
+                separators.push(format!(" {word} "));
+                separators.push(format!(", {word} "));
+            }
+        }
+        separators
+    }
+
+    /// The start of the first and of the last time of the range or list of times that has the
+    /// one at `i`, which ends at `end` ("9:00-17:00", "8:00, 10:00 na 14:00").
+    fn clock_list(&self, i: usize, end: usize) -> (usize, usize) {
+        let separators = self.clock_separators();
+        let (mut first, mut last, mut last_end) = (i, i, end);
+        for _ in 0..8 {
+            let next = separators.iter().find_map(|separator| {
+                let start = last_end + separator.chars().count();
+                (self.starts_with(last_end, separator) && self.clock_at(start).is_some())
+                    .then_some(start)
+            });
+            let Some(next) = next else { break };
+            last = next;
+            last_end = self.clock_at(next).unwrap_or(next);
+        }
+        for _ in 0..8 {
+            let previous = separators.iter().find_map(|separator| {
+                let before = first.checked_sub(separator.chars().count())?;
+                if !self.starts_with(before, separator) {
+                    return None;
+                }
+                (before.saturating_sub(5)..before)
+                    .find(|&start| self.clock_at(start) == Some(before))
+            });
+            let Some(previous) = previous else { break };
+            first = previous;
+        }
+        (first, last)
+    }
+
+    /// The text at `j` up to the end of its second word.
+    fn two_words(&self, j: usize) -> String {
+        let mut words = 0;
+        let mut text = String::new();
+        for (k, &c) in self.chars[j..].iter().enumerate().take(40) {
+            if c.is_whitespace() && k > 0 && !self.chars[j + k - 1].is_whitespace() {
+                words += 1;
+                if words == 2 {
+                    break;
+                }
+            }
+            text.push(c);
+        }
+        text
     }
 
     /// "1-20", "1965–1970", "10-20 %".

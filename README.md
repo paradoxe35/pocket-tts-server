@@ -396,25 +396,36 @@ server's setting, and `LOG_LEVEL=debug` logs each normalized text. It takes micr
 | Portuguese (`pt`) | full | the same, with agreement ("duas pessoas"), "R$" amounts, "1000-001 Lisboa", "CEP 01310-100" and "(11) 91234-5678", "primeiro de janeiro", "T3 2024", "arroba", "barra", "underline" |
 | Italian (`it`) | full | the same, with agreement ("una casa"), "da uno a venti" ranges, "XIX secolo", "Q3 2024" and "T3 2024", "chiocciola", "trattino basso", "V.le", "P.zza", "P.le", "C.so" |
 | Dutch (`nl`) | full | the same, with years "negentienvijfenzestig" and "duizend tweehonderdvierendertig" for other numbers, "2 1/2" ("tweeënhalf"), "Q3 2024", "1012 AB Amsterdam" and "06-12345678", "apenstaartje", "schuine streep", "Kerkstr. 12" ("Kerkstraat twaalf") |
-| Swahili (`swh`) | partial | numbers, decimals ("2.5" and, as written in Congo, "2,5"; "1,000" and "1.000" are a thousand), percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings ("KSh 500" is "shilingi za Kenya mia tano"), Congolese francs ("5.000 FC" is "faranga za Kongo elfu tano"), units, fractions ("1/2" is "nusu", "3/4" "robo tatu"), ordinals ("7e", "7th" are "wa saba"), Roman numerals after a name ("Louis XIV" is "Louis wa kumi na nne"), clock times the Swahili way (below), minutes and seconds, dates and months with a year ("12/2024"), ranges, mixed numbers ("mbili na nusu"), references, abbreviations ("Dr.", "Mch.", "Mhe.", "Mwl."); links stay as written |
-| Hausa (`hau`) | partial | numbers, decimals ("2.5", and "2,5" and "1.000" as written in Niger), percentages, naira amounts ("₦500.50" is "naira ɗari biyar da kobo hamsin"), halves and quarters ("2 1/2" is "biyu da rabi"), clock times ("10:30" is "ƙarfe goma da rabi na safe", "16:51" "ƙarfe biyar saura minti tara na yamma"), dates ("25/12/1965" is "ashirin da biyar ga watan Disamba, …"), ranges ("zuwa") |
+| Swahili (`swh`) | partial | numbers, decimals ("2.5" and "2,5"; "1,000", and "1.000" where the point cannot be a decimal one, are a thousand), percentages, amounts (currency first: "dola milioni moja nukta tano", and "$1.5M"), shillings ("KSh 500" and "KSh. 500/=" are "shilingi za Kenya mia tano"), Congolese francs ("5.000 FC" is "faranga za Kongo elfu tano"), units, fractions ("1/2" is "nusu", "3/4" "robo tatu"), ordinals ("7e", "7th" are "wa saba", "Darasa la 7th" "Darasa la saba"), Roman numerals after a name or a noun ("Louis XIV" is "Louis wa kumi na nne", "Kidato IV" "Kidato cha nne"), clock times the Swahili way (below), minutes and seconds, dates and months with a year ("12/2024"), ranges, mixed numbers ("mbili na nusu"), references, abbreviations ("Dr.", "Mch.", "Mhe.", "Mwl."); links stay as written |
+| Hausa (`hau`) | partial | numbers, decimals ("2.5"), percentages, naira amounts ("₦500.50" is "naira ɗari biyar da kobo hamsin"), halves and quarters ("2 1/2" is "biyu da rabi"), clock times after "ƙarfe", a weekday or a word of time, or with "am" or "pm" ("ƙarfe 10:30" is "ƙarfe goma da rabi", "ƙarfe 16:51" "ƙarfe biyar saura minti tara na yamma"; "Yohanna 3:16" stays, as the books of the Bible are not listed), dates ("25/12/1965" is "ashirin da biyar ga watan Disamba, …"), ranges ("zuwa") |
 | Yoruba, Amharic, Tigrinya (`yor`, `amh`, `tir`) | partial | numbers, decimals and percentages only; Yoruba whole numbers up to 100 (its counting by twenties has several accepted forms past that, and a number after a noun, as in times and amounts, takes another form) |
 | The other Africa TTS languages | none | text as written |
 
 Swahili counts the hours from 6 o'clock, and the normalizer reads clock times that way: "07:00" is
 "saa moja asubuhi", "13:00" "saa saba mchana", "19:30" "saa moja na nusu usiku", "00:00" "saa sita
 usiku"; the minutes are "na dakika kumi", "na robo" (:15), "na nusu" (:30), and past the half the
-next hour less the rest ("8:45" is "saa tatu kasorobo asubuhi", "8:55" "saa tatu kasoro dakika
-tano asubuhi"). The part of the day comes from the 24-hour clock: alfajiri from 4 to 6, asubuhi
-from 7 to 11, mchana from 12 to 15, jioni from 16 to 18, usiku from 19 to 3 (the table of the
-University of Kansas course). Only the 24-hour clock is converted ("10:30", "14h", and "10:30 pm"
-from the 12-hour one). A part of the day after the digits ("saa 2:00 asubuhi", "2:30 usiku") or
-"saa" before an hour of 1 to 12 ("saa 6:10") means the text already counts the Swahili way, so the
-hour is read as written ("saa mbili asubuhi", "saa sita na dakika kumi"); "saa 2" alone is a
-number, which is also a duration of two hours, and a time with seconds stays as written. In
-Swahili and Hausa, whose countries write numbers both the English and the French way, a point or a
-comma before three digits separates thousands ("2.500" and "2,500" are two thousand five hundred)
-and before other counts is the decimal point ("2,5" and "2.5").
+next hour less the rest ("08:45" is "saa tatu kasorobo asubuhi", "08:55" "saa tatu kasoro dakika
+tano asubuhi"; the University of Kansas course writes "kasororobo", the code the common
+"kasorobo"). The part of the day comes from the 24-hour clock: alfajiri from 4 to 6, asubuhi from 7
+to 11, mchana from 12 to 15, jioni from 16 to 18, usiku from 19 to 3 (the table of that course). It
+is said only where the clock is sure: a leading zero, an hour of 0 or 13 to 24, "am" or "pm"
+("10:30 pm"), or a range or a list of times, read all on the 24-hour clock as a timetable writes
+them ("Ofisi saa 8:00-12:00" is "saa mbili asubuhi hadi saa sita mchana"); "Kikao ni 1:00" is "saa
+saba", without it. "saa" before an hour of 1 to 12 that is not sure ("saa 6:10", "saa 12:30") means
+the text already counts the Swahili way, so the hour is read as written ("saa sita na dakika kumi").
+A part of the day written after the time stays, and decides: the hour is read as written when it
+fits that part on the Swahili clock ("saa 2:00 asubuhi" is "saa mbili asubuhi", 8 a.m.), converted
+when it fits the 24-hour one ("5:00 alfajiri" is "saa kumi na moja alfajiri", "saa 12:00 mchana"
+"saa sita mchana"), and left as written otherwise ("14:00 asubuhi"). "saa 2" alone is a number,
+which is also a duration of two hours, and a time with seconds stays as written. The period at the
+end of "a.m." or "p.m." stays only where it may end a sentence, at the end or before a capital, as
+that of "etc." does. Swahili texts write numbers both the English and the French way: a comma before
+three digits separates thousands ("2,500") and before other counts is the decimal point ("2,5"); a
+point separates thousands only where it cannot be the decimal point, before more groups
+("1.000.000"), a decimal comma ("10.000,50") or a group ending in "00" ("1.000", "5.000 FC"), and is
+the decimal point otherwise ("2.375", "42.195 km", "$1.999"). After a book of the Bible or the start
+of its name, "3,16" is no decimal and stays as written ("Yohana 3,16", "Yoh 3,16"), and "1/2" after
+"tarehe" is a date ("tarehe moja Februari").
 
 Why the other Africa TTS languages are not normalized: in the Bantu languages (Zulu, Xhosa,
 Kinyarwanda, Lingala, Shona, …) numbers agree with the noun class of what is counted, so a

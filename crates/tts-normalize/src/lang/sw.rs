@@ -1,30 +1,37 @@
-//! Swahili (Africa TTS): numbers, decimals ("nukta"; "2,5" and "1.000" too, as written in Congo),
-//! percentages ("asilimia"), amounts (the currency first: "dola tano", "shilingi za Kenya elfu
-//! tano", "faranga za Kongo elfu tano"), units ("kilomita tano"), fractions ("nusu", "robo tatu"),
-//! ranges ("hadi"), dates ("tarehe ishirini na tano Julai …"), ordinals ("wa saba"), Roman numerals
-//! after a name ("Louis wa kumi na nne"), clock times and abbreviations.
+//! Swahili (Africa TTS): numbers, decimals ("nukta"; "2,5", and "1.000" where the point can only
+//! separate thousands, see `Data::decimal_comma`), percentages ("asilimia"), amounts (the currency
+//! first: "dola tano", "shilingi za Kenya elfu tano", "faranga za Kongo elfu tano"), units
+//! ("kilomita tano"), fractions ("nusu", "robo tatu"), ranges ("hadi"), dates ("tarehe ishirini na
+//! tano Julai …"), ordinals ("wa saba", "Kidato cha nne"), Roman numerals after a name ("Louis wa
+//! kumi na nne"), clock times and abbreviations.
 //!
 //! Clock times are read the Swahili way, whose hours count from 6 o'clock: 07:00 is "saa moja
 //! asubuhi", 13:00 "saa saba mchana", 19:30 "saa moja na nusu usiku", 00:00 "saa sita usiku". The
 //! minutes follow the hour: "na dakika kumi", "na robo" (:15), "na nusu" (:30), and past the half
 //! the next hour less the rest: "saa tatu kasorobo" (8:45), "saa tatu kasoro dakika tano" (8:55).
 //! The part of the day follows the time of the 24-hour clock: alfajiri from 4 to 6, asubuhi from 7
-//! to 11, mchana from 12 to 15, jioni from 16 to 18, usiku from 19 to 3.
-//! A text writes clock times in either system, so the digits are converted only from the 24-hour
-//! clock: "10:30", "14:00", "14h", "10:30 pm" are converted ("saa nne na nusu asubuhi"; the last
-//! period of "p.m." stays, as it may end a sentence). A part of
-//! the day after the digits ("saa 2:00 asubuhi", "2:30 usiku"), or "saa" before an hour of 1 to 12
-//! ("saa 6:10"), says the text already counts the Swahili way: the hour is read as written ("saa
-//! mbili asubuhi", "saa sita na dakika kumi"), and the part of the day is not added. "saa 2" alone
-//! is a number ("saa mbili", which is also two hours), and a time with seconds stays as written.
+//! to 11, mchana from 12 to 15, jioni from 16 to 18, usiku from 19 to 3. It is said only where the
+//! clock is sure: a leading zero ("08:00"), an hour of 0 or 13 to 24, "am" or "pm" ("10:30 pm"; the
+//! period at the end of "p.m." stays only where it may end a sentence, as that of "etc." does), or
+//! a range or a list of times, which a timetable writes on the 24-hour clock ("9:00-17:00", "8:00,
+//! 10:00 na 14:00"). "1:00" alone is "saa saba", without the part of the day.
+//! A text writes clock times in either system. "saa" before an hour of 1 to 12 that is not sure
+//! ("saa 6:10", "saa 12:30") says the text already counts the Swahili way: the hour is read as
+//! written ("saa sita na dakika kumi"). A part of the day after the time is kept and not added
+//! again: the hour is read as written when that part fits it on the Swahili clock ("saa 2:00
+//! asubuhi" is "saa mbili asubuhi", 8 a.m.), converted when it fits the 24-hour clock ("5:00
+//! alfajiri", "saa 12:00 mchana" are "saa kumi na moja alfajiri", "saa sita mchana"), and left as
+//! written when it fits neither ("14:00 asubuhi"). "saa 2" alone is a number ("saa mbili", which is
+//! also two hours), and a time with seconds stays as written.
 //! Sources: lesson 17 of the Kiswahili course of the University of Kansas
 //! (https://kiswahili.ku.edu/sites/kiswahili/files/documents/lessons/lesson_17.pdf: the table of
 //! the 24 hours with their parts of the day, "saa kumi na dakika kumi jioni", "na robo", "na nusu",
-//! "kasorobo"), https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time ("saa mbili kasorobo
-//! asubuhi", 7:45) and https://elon.io/grammar/swahili/numbers/clock-east-african-time ("kasoro"
-//! with the next hour, "saa nne kasoro dakika tano asubuhi", 9:55).
+//! and "kasororobo", written here the common way, "kasorobo"),
+//! https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time ("saa mbili kasorobo asubuhi",
+//! 7:45) and https://elon.io/grammar/swahili/numbers/clock-east-african-time ("kasoro" with the
+//! next hour, "saa nne kasoro dakika tano asubuhi", 9:55).
 
-use crate::language::{BASIC, Data, Language, abbreviations, n2words, strip_zeros};
+use crate::language::{BASIC, Clock, Data, Language, abbreviations, n2words, strip_zeros};
 use n2words::FormKind;
 
 pub(crate) struct Swahili;
@@ -134,6 +141,9 @@ static DATA: Data = Data {
         "Mhe." => "Mheshimiwa" Title, "Mwl." => "Mwalimu" Title,
         "k.m." => "kwa mfano" Phrase, "k.v." => "kama vile" Phrase, "mf." => "mfano" Phrase,
         "S.L.P." => "Sanduku la Posta" Phrase, "n.k." => "na kadhalika" PhraseEnd,
+        "TSh." => "shilingi za Tanzania" Number, "Tsh." => "shilingi za Tanzania" Number,
+        "KSh." => "shilingi za Kenya" Number, "Ksh." => "shilingi za Kenya" Number,
+        "USh." => "shilingi za Uganda" Number,
         "TSh" => "shilingi za Tanzania" Number, "Tsh" => "shilingi za Tanzania" Number,
         "TZS" => "shilingi za Tanzania" Number, "KSh" => "shilingi za Kenya" Number,
         "Ksh" => "shilingi za Kenya" Number, "KES" => "shilingi za Kenya" Number,
@@ -273,6 +283,22 @@ const DAY_PARTS: [&str; 8] = [
     "usiku",
 ];
 
+/// Nouns before an ordinal and the connective of their class: "Kidato cha nne", "Darasa la saba".
+/// Source: https://elon.io/grammar/swahili/agreement/ordinal-concord ("kitabu cha tatu", "gari la
+/// pili", the connective of each class before the ordinal).
+const NOUNS: [(&str, &str); 7] = [
+    ("kidato", "cha"),
+    ("darasa", "la"),
+    ("toleo", "la"),
+    ("hatua", "ya"),
+    ("awamu", "ya"),
+    ("kitabu", "cha"),
+    ("mkutano", "wa"),
+];
+
+/// Capitalized words after which a Roman numeral is no ruler's number ("Vita vya Dunia II").
+const NOT_NAMES: [&str; 1] = ["dunia"];
+
 /// The words of a connective before an ordinal ("wa", "ya": "karne ya 19th").
 const CONNECTIVES: [&str; 10] = [
     "wa", "ya", "la", "cha", "vya", "za", "kwa", "pa", "mwa", "ka",
@@ -289,6 +315,24 @@ fn day_part(hours: u64) -> &'static str {
     }
 }
 
+/// Whether the part of the day `part` may say the hour `hours` of the 24-hour clock, with the
+/// hours around its edges that texts also give it ("saa kumi mchana", 4 p.m.; "saa moja jioni",
+/// 7 p.m.; "saa kumi usiku", 4 a.m.).
+fn fits(part: &str, hours: u64) -> bool {
+    let h = hours % 24;
+    match part {
+        "alfajiri" => (4..=6).contains(&h),
+        "asubuhi" => (6..=11).contains(&h),
+        "adhuhuri" => (12..=13).contains(&h),
+        "mchana" => (12..=16).contains(&h),
+        "alasiri" => (15..=17).contains(&h),
+        "jioni" => (16..=19).contains(&h),
+        "magharibi" => (18..=19).contains(&h),
+        "usiku" => h >= 19 || h <= 4,
+        _ => false,
+    }
+}
+
 /// An hour of the Swahili clock, 1 to 12, and its minutes: "saa nne na nusu", "saa tatu
 /// kasorobo" (the hour before less a quarter), "saa tatu kasoro dakika tano".
 fn swahili_time(hour: u64, minutes: u64) -> Option<String> {
@@ -302,6 +346,26 @@ fn swahili_time(hour: u64, minutes: u64) -> Option<String> {
         45 => format!("saa {} kasorobo", name(next)?),
         _ => format!("saa {} kasoro dakika {}", name(next)?, name(60 - minutes)?),
     })
+}
+
+impl Swahili {
+    /// The ordinal `n` after a connective, without one: "kwanza", "pili", "saba".
+    fn connected(&self, n: u64, previous: &str) -> Option<String> {
+        if !CONNECTIVES.contains(&previous) {
+            return None;
+        }
+        Some(match n {
+            1 => "kwanza".into(),
+            2 => "pili".into(),
+            n => self.cardinal(&n.to_string())?,
+        })
+    }
+
+    /// The ordinal `n` after a noun of `NOUNS`, with its connective: "cha nne".
+    fn agreeing(&self, n: u64, previous: &str) -> Option<String> {
+        let (_, connective) = NOUNS.iter().find(|(noun, _)| *noun == previous)?;
+        Some(format!("{connective} {}", self.connected(n, connective)?))
+    }
 }
 
 impl Language for Swahili {
@@ -346,7 +410,7 @@ impl Language for Swahili {
     }
 
     /// "wa kwanza", "wa pili", then "wa" and the number: "wa saba", "wa kumi na nne".
-    /// Source: https://en.wikibooks.org/wiki/Swahili/Numbers (ordinals).
+    /// Source: https://elon.io/grammar/swahili/agreement/ordinal-concord ("mtoto wa kwanza").
     fn ordinal(&self, digits: &str, _: bool) -> Option<String> {
         Some(match strip_zeros(digits) {
             "0" => return None,
@@ -367,11 +431,13 @@ impl Language for Swahili {
             "th" => !matches!(n % 10, 1..=3) || (11..=13).contains(&(n % 100)),
             _ => n > 1,
         };
-        let ordinal = self.ordinal(digits, false).filter(|_| fits)?;
-        if CONNECTIVES.contains(&previous.to_lowercase().as_str()) {
-            return ordinal.strip_prefix("wa ").map(str::to_string);
+        if !fits {
+            return None;
         }
-        Some(ordinal)
+        let lower = previous.to_lowercase();
+        self.agreeing(n, &lower)
+            .or_else(|| self.connected(n, &lower))
+            .or_else(|| self.ordinal(digits, false))
     }
 
     /// "Louis wa kumi na nne", "Yohane Paulo wa pili".
@@ -379,49 +445,79 @@ impl Language for Swahili {
         self.ordinal(&value.to_string(), false)
     }
 
+    /// A Roman numeral after a counting noun ("sura III" is "sura tatu"), a noun of `NOUNS` ("Kidato
+    /// IV" is "Kidato cha nne"), a connective ("Kidato cha IV") or a name ("Louis XIV" is "Louis wa
+    /// kumi na nne"); after a word of `NOT_NAMES` ("Vita vya Dunia II") it stays as written.
+    fn roman(&self, value: u64, previous: &str, letters: usize) -> Option<String> {
+        let lower = previous.to_lowercase();
+        if DATA.counting_nouns.contains(&lower.as_str()) {
+            return self.cardinal(&value.to_string());
+        }
+        if value > 39 || NOT_NAMES.contains(&lower.as_str()) {
+            return None;
+        }
+        if let Some(spoken) = self.agreeing(value, &lower) {
+            return Some(spoken);
+        }
+        if letters < 2 {
+            return None;
+        }
+        if let Some(spoken) = self.connected(value, &lower) {
+            return Some(spoken);
+        }
+        previous
+            .starts_with(char::is_uppercase)
+            .then(|| self.regnal(value))?
+    }
+
+    /// "1/2" after "tarehe" is a date ("tarehe moja Februari"), and after "ukurasa" (page) a
+    /// page; elsewhere a fraction.
+    fn fraction_after(&self, numerator: u32, denominator: u32, previous: &str) -> Option<String> {
+        match previous.to_lowercase().as_str() {
+            "tarehe" => Some(format!(
+                "{} {}",
+                self.cardinal(&numerator.to_string())?,
+                self.month_name(denominator.into())?
+            )),
+            "ukurasa" | "kurasa" => None,
+            _ => self.fraction(numerator, denominator).map(str::to_string),
+        }
+    }
+
     /// The Swahili clock, see the module documentation.
-    fn clock_time(
-        &self,
-        hours: u64,
-        minutes: u64,
-        _: bool,
-        previous: &str,
-        after: &str,
-    ) -> Option<(String, usize)> {
-        let saa = previous.eq_ignore_ascii_case("saa");
-        let spaced = after.strip_prefix(' ');
-        let rest = spaced.unwrap_or(after).to_lowercase();
-        let half = ["a.m.", "p.m.", "am", "pm"].into_iter().find(|half| {
-            rest.strip_prefix(half)
-                .is_some_and(|end| !end.starts_with(char::is_alphanumeric))
-        });
-        let word: String = rest.chars().take_while(|c| c.is_alphabetic()).collect();
-        let written_part = spaced.is_some() && DAY_PARTS.contains(&word.as_str());
-        let (hours, taken) = match half {
-            Some(_) if !(1..=12).contains(&hours) => return None,
-            Some(half) => (
-                hours % 12 + if half.starts_with('p') { 12 } else { 0 },
-                half.trim_end_matches('.').len() + usize::from(spaced.is_some()),
-            ),
-            None => (hours, 0),
+    fn clock_time(&self, clock: &Clock) -> Option<(String, usize)> {
+        let half = clock.half();
+        let next = clock.next_word();
+        let written_part = DAY_PARTS.contains(&next.as_str()).then_some(next.as_str());
+        let hours = match half {
+            Some(_) if !(1..=12).contains(&clock.hours) => return None,
+            Some((pm, _)) => clock.hours % 12 + if pm { 12 } else { 0 },
+            None => clock.hours,
         };
-        let as_written = half.is_none() && (1..=12).contains(&hours) && (written_part || saa);
+        let clear = half.is_some() || clock.padded || hours == 0 || hours > 12;
+        let sure = clear || clock.listed;
+        let saa = |word: &str| word.eq_ignore_ascii_case("saa");
+        let as_written = match written_part {
+            Some(part) if !clear && (fits(part, hours + 6) || fits(part, hours + 18)) => true,
+            Some(part) if fits(part, hours) => false,
+            Some(_) => return None,
+            None => !sure && saa(clock.first_previous),
+        };
         let time = if as_written {
-            swahili_time(hours, minutes)?
+            swahili_time(hours, clock.minutes)?
         } else {
             let hour = (hours + 6) % 12;
-            let time = swahili_time(if hour == 0 { 12 } else { hour }, minutes)?;
-            if written_part {
-                time
-            } else {
-                format!("{time} {}", day_part(hours))
-            }
+            swahili_time(if hour == 0 { 12 } else { hour }, clock.minutes)?
         };
-        let time = match time.strip_prefix("saa ") {
-            Some(rest) if saa => rest.to_string(),
+        let time = match written_part {
+            None if sure => format!("{time} {}", day_part(hours)),
             _ => time,
         };
-        Some((time, taken))
+        let time = match time.strip_prefix("saa ") {
+            Some(rest) if saa(clock.previous) => rest.to_string(),
+            _ => time,
+        };
+        Some((time, half.map_or(0, |(_, taken)| taken)))
     }
 
     /// "asilimia ishirini na tano".

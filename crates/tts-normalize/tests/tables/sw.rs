@@ -43,9 +43,23 @@ fn numbers() {
             ("2.5", "mbili nukta tano"),
             ("2,5", "mbili nukta tano"),
             ("1.000", "elfu moja"),
+            ("2.500", "elfu mbili mia tano"),
             ("1.000.000", "milioni moja"),
+            ("1.250.000", "milioni moja elfu mia mbili hamsini"),
             ("25.000", "elfu ishirini na tano"),
             ("1.000,5", "elfu moja nukta tano"),
+            ("10.250,5", "elfu kumi mia mbili hamsini nukta tano"),
+            ("3.141", "tatu nukta moja nne moja"),
+            ("2.375%", "asilimia mbili nukta tatu saba tano"),
+            (
+                "42.195 km",
+                "kilomita arobaini na mbili nukta moja tisa tano",
+            ),
+            ("1.250 kg", "kilogramu moja nukta mbili tano sifuri"),
+            ("$1.999", "dola moja nukta tisa tisa tisa"),
+            ("1,250", "elfu moja mia mbili hamsini"),
+            ("Asilimia 25% ya watu", "Asilimia ishirini na tano ya watu"),
+            ("Tarehe 1/2.", "Tarehe moja Februari."),
             ("1,000.5", "elfu moja nukta tano"),
             ("0.125", "sifuri nukta moja mbili tano"),
             ("1/2", "nusu"),
@@ -127,6 +141,10 @@ fn amounts_and_units() {
             ("2,5 kg", "kilogramu mbili nukta tano"),
             ("5,50 €", "yuro tano na senti hamsini"),
             ("$5,50", "dola tano na senti hamsini"),
+            ("KSh. 500", "shilingi za Kenya mia tano"),
+            ("TSh. 1,000", "shilingi za Tanzania elfu moja"),
+            ("TSh 2,000/=", "shilingi za Tanzania elfu mbili"),
+            ("Bei ni KSh 500/=.", "Bei ni shilingi za Kenya mia tano."),
         ],
     );
     // The shilling symbols are only read before a number; degrees and an amount written with "/="
@@ -144,6 +162,7 @@ fn amounts_and_units() {
             "5,000/=",
             "FCFA",
             "FC Barcelona",
+            "2,000/=",
             "5000FCB",
         ],
     );
@@ -230,13 +249,14 @@ fn abbreviations() {
 
 #[test]
 fn clock_times() {
-    // The 24-hour clock is read the Swahili way, whose hours count from 6 o'clock.
+    // The 24-hour clock is read the Swahili way, whose hours count from 6 o'clock, with the part
+    // of the day where the clock is sure: a leading zero, 0 or 13 to 24, "am" or "pm".
     check(
         "sw",
         &[
             ("07:00", "saa moja asubuhi"),
-            ("10:30", "saa nne na nusu asubuhi"),
-            ("12:00", "saa sita mchana"),
+            ("09:30", "saa tatu na nusu asubuhi"),
+            ("12:00 pm", "saa sita mchana"),
             ("13:00", "saa saba mchana"),
             ("15:59", "saa kumi kasoro dakika moja mchana"),
             ("16:10", "saa kumi na dakika kumi jioni"),
@@ -247,41 +267,82 @@ fn clock_times() {
             ("03:20", "saa tisa na dakika ishirini usiku"),
             ("04:15", "saa kumi na robo alfajiri"),
             ("06:00", "saa kumi na mbili alfajiri"),
-            ("8:45", "saa tatu kasorobo asubuhi"),
-            ("8:55", "saa tatu kasoro dakika tano asubuhi"),
-            ("11:45", "saa sita kasorobo asubuhi"),
+            ("08:45", "saa tatu kasorobo asubuhi"),
+            ("08:55", "saa tatu kasoro dakika tano asubuhi"),
             ("17:45", "saa kumi na mbili kasorobo jioni"),
-            ("9:05", "saa tatu na dakika tano asubuhi"),
             ("14h", "saa nane mchana"),
-            ("12h30", "saa sita na nusu mchana"),
+            ("14h30", "saa nane na nusu mchana"),
             ("10:30 am", "saa nne na nusu asubuhi"),
             ("10:30 pm", "saa nne na nusu usiku"),
             ("10:30pm", "saa nne na nusu usiku"),
-            ("10:30 p.m.", "saa nne na nusu usiku."),
-            ("10:30 p.m. kisha", "saa nne na nusu usiku. kisha"),
             ("12:00 am", "saa sita usiku"),
             ("12:15 PM", "saa sita na robo mchana"),
             ("saa 14:00", "saa nane mchana"),
             ("saa 14h", "saa nane mchana"),
             ("saa 10:30 pm", "saa nne na nusu usiku"),
-            ("Jumatatu 9:00", "Jumatatu saa tatu asubuhi"),
-            ("Mkutano 9:00", "Mkutano saa tatu asubuhi"),
+            // An hour of 1 to 12 without a leading zero: the hour converted, no part of the day.
+            ("10:30", "saa nne na nusu"),
+            ("Kikao ni 1:00.", "Kikao ni saa saba."),
+            ("12:00", "saa sita"),
+            ("8:45", "saa tatu kasorobo"),
+            ("8:55", "saa tatu kasoro dakika tano"),
+            ("11:45", "saa sita kasorobo"),
+            ("9:05", "saa tatu na dakika tano"),
+            ("12h30", "saa sita na nusu"),
+            ("Jumatatu 9:00", "Jumatatu saa tatu"),
+            ("Mkutano 9:00", "Mkutano saa tatu"),
+            ("Ibada ni 10:00.", "Ibada ni saa nne."),
+            // The period of "a.m." stays only where it may end a sentence.
+            ("10:30 p.m.", "saa nne na nusu usiku."),
+            (
+                "Tutaanza 10:30 a.m. kisha tutakula.",
+                "Tutaanza saa nne na nusu asubuhi kisha tutakula.",
+            ),
+            (
+                "Tutaanza 10:30 a.m. Kisha tutakula.",
+                "Tutaanza saa nne na nusu asubuhi. Kisha tutakula.",
+            ),
+            ("(10:30 p.m.)", "(saa nne na nusu usiku)"),
+            // Ranges and lists are read on the 24-hour clock, all their times alike.
+            (
+                "Ofisi saa 9:00-17:00.",
+                "Ofisi saa tatu asubuhi hadi saa kumi na moja jioni.",
+            ),
+            (
+                "Ofisi saa 8:00-12:00.",
+                "Ofisi saa mbili asubuhi hadi saa sita mchana.",
+            ),
+            (
+                "Saa 8:00, 10:00 na 14:00.",
+                "Saa mbili asubuhi, saa nne asubuhi na saa nane mchana.",
+            ),
             (
                 "Kuanzia 8:00 hadi 17:00",
                 "Kuanzia saa mbili asubuhi hadi saa kumi na moja jioni",
             ),
             ("9:00-17:00", "saa tatu asubuhi hadi saa kumi na moja jioni"),
-            ("Ibada ni 10:00.", "Ibada ni saa nne asubuhi."),
-            // A part of the day after the hour, or "saa" before an hour of 1 to 12: Swahili time
-            // already, read as written.
+            ("9:00 - 11:00", "saa tatu asubuhi - saa tano asubuhi"),
+            // "saa" before an hour of 1 to 12: Swahili time already, read as written.
+            ("Saa 9:00", "Saa tisa"),
+            ("saa 12:30", "saa kumi na mbili na nusu"),
+            ("saa 6:10", "saa sita na dakika kumi"),
+            // A part of the day after the time: read as written when it fits the Swahili hour,
+            // converted when it fits the 24-hour one.
             ("saa 2:00 asubuhi", "saa mbili asubuhi"),
             ("Saa 2:30 usiku", "Saa mbili na nusu usiku"),
             ("2:00 asubuhi", "saa mbili asubuhi"),
             ("saa 4:45 asubuhi", "saa tano kasorobo asubuhi"),
+            ("saa 1:00 magharibi", "saa moja magharibi"),
+            ("7:00 adhuhuri", "saa saba adhuhuri"),
+            ("11:00 alfajiri", "saa kumi na moja alfajiri"),
+            ("saa 2:00-4:00 asubuhi", "saa mbili hadi saa nne asubuhi"),
+            (
+                "Tuliamka 5:00 alfajiri.",
+                "Tuliamka saa kumi na moja alfajiri.",
+            ),
+            ("saa 12:00 mchana", "saa sita mchana"),
             ("14:00 mchana", "saa nane mchana"),
-            ("Saa 9:00", "Saa tisa"),
-            ("saa 12:30", "saa kumi na mbili na nusu"),
-            ("saa 6:10", "saa sita na dakika kumi"),
+            ("6:00 asubuhi", "saa kumi na mbili asubuhi"),
             // A lone hour is a number, and a duration stays one.
             ("saa 7 mchana", "saa saba mchana"),
             ("saa 2", "saa mbili"),
@@ -291,6 +352,9 @@ fn clock_times() {
     unchanged(
         "sw",
         &[
+            "14:00 asubuhi",
+            "11:00 mchana",
+            "saa 3:00 jioni",
             "25:00",
             "12:60",
             "9:5",
@@ -302,7 +366,12 @@ fn clock_times() {
     );
     keeps_sentences(
         "sw",
-        &["Tulifika 10:30 p.m. Kisha tukalala.", "Ni 14h. Twende."],
+        &[
+            "Tulifika 10:30 p.m. Kisha tukalala.",
+            "Tulifika 10:30 p.m.",
+            "Ni 14h. Twende.",
+            "Tuliamka 5:00 alfajiri. Kisha.",
+        ],
     );
 }
 
@@ -325,6 +394,16 @@ fn ordinals_and_roman_numerals() {
             ("Papa Yohane Paulo II", "Papa Yohane Paulo wa pili"),
             ("Malkia Elizabeth II", "Malkia Elizabeth wa pili"),
             ("sura III", "sura tatu"),
+            ("Kidato IV", "Kidato cha nne"),
+            ("kidato cha IV", "kidato cha nne"),
+            ("Darasa la 7th", "Darasa la saba"),
+            ("Darasa VII", "Darasa la saba"),
+            ("Toleo II", "Toleo la pili"),
+            ("Hatua 3rd", "Hatua ya tatu"),
+            ("Awamu I", "Awamu ya kwanza"),
+            ("Kitabu II", "Kitabu cha pili"),
+            ("Mkutano 2nd", "Mkutano wa pili"),
+            ("Mfalme Henry VIII", "Mfalme Henry wa nane"),
         ],
     );
     unchanged(
@@ -338,6 +417,9 @@ fn ordinals_and_roman_numerals() {
             "XIV",
             "I",
             "Vita vya Pili",
+            "Vita vya Dunia II",
+            "Dunia II",
+            "Juma I",
         ],
     );
 }
@@ -380,7 +462,20 @@ fn amounts_with_a_scale_and_references() {
             ("Yohana 3:16", "Yohana tatu, kumi na sita"),
         ],
     );
-    unchanged("sw", &["1,2,3"]);
+    // After a book or the start of its name, "3,16" is no decimal; "ukurasa 1/2" is a page.
+    unchanged(
+        "sw",
+        &[
+            "1,2,3",
+            "Yohana 3,16 inasema.",
+            "Yoh 3,16.",
+            "Mwanzo 1,1 inasema.",
+            "Mat 5,3",
+            "ukurasa 1/2",
+            "kurasa 3/4",
+        ],
+    );
+    check("sw", &[("Luka 2.5 km", "Luka kilomita mbili nukta tano")]);
 }
 
 #[test]

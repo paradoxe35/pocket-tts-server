@@ -1,19 +1,21 @@
-//! Hausa (Africa TTS): numbers, decimals ("digo", point; "2,5" and "1.000" too, as written in
-//! Niger), percentages ("kashi 25 cikin ɗari", 25 parts in a hundred), naira amounts ("naira dubu
-//! biyar da kobo hamsin"), halves and quarters ("biyu da rabi"), ranges ("zuwa"), dates ("ashirin
-//! da biyar ga watan Disamba, …") and clock times. n2words orders Hausa thousands wrongly ("biyu
-//! dubu"), so the numbers are spelled here.
+//! Hausa (Africa TTS): numbers, decimals ("digo", point), percentages ("kashi 25 cikin ɗari", 25
+//! parts in a hundred), naira amounts ("naira dubu biyar da kobo hamsin"), halves and quarters
+//! ("biyu da rabi"), ranges ("zuwa"), dates ("ashirin da biyar ga watan Disamba, …") and clock
+//! times. n2words orders Hausa thousands wrongly ("biyu dubu"), so the numbers are spelled here.
 //!
 //! A clock time is "ƙarfe" and the hour of the 12-hour clock, its minutes ("da minti goma", "da
 //! kwata" for :15, "da rabi" for :30, and past the half the next hour less the rest: "ƙarfe shida
-//! saura kwata" for 5:45, "ƙarfe biyar saura minti tara" for 4:51), then the part of the day of
-//! the 24-hour clock: "na dare" to 4, "na safe" from 5 to 11, "na rana" from 12 to 15, "na yamma"
-//! from 16 to 19, "na dare" from 20. "14:00" is "ƙarfe biyu na rana", "10:30 pm" "ƙarfe goma da
-//! rabi na dare" (the last period of "p.m." stays, as it may end a sentence). The books of the
-//! Bible are not listed, so "3:16" is a time only after "ƙarfe", a day of the week or a word of
-//! `TIME_CUES`, at the start or after punctuation, or before "am", "pm" or a part of the day;
-//! otherwise it may be a chapter and verse ("Yohanna 3:16") and stays as written. After "ƙarfe" the word is not repeated, and before a part of the day that is
-//! written ("ƙarfe 8:00 na safe") the hour is read as written and the part is not added.
+//! saura kwata" for 5:45, "ƙarfe biyar saura minti tara" for 4:51). The part of the day follows
+//! when the clock is sure, with a leading zero, an hour of 0 or 13 to 24, "am" or "pm", or in a
+//! range or a list of times: "na dare" to 4, "na safe" from 5 to 11, "na rana" from 12 to 15, "na
+//! yamma" from 16 to 19, "na dare" from 20. "ƙarfe 14:00" is "ƙarfe biyu na rana", "ƙarfe 10:30"
+//! "ƙarfe goma da rabi", "10:30 pm" "ƙarfe goma da rabi na dare" (the period at the end of "p.m."
+//! stays only where it may end a sentence, as that of "etc." does). The books of the Bible are not
+//! listed, so "3:16" is a time only after "ƙarfe", a day of the week or a word of `TIME_CUES`, at
+//! the head of a range or a list after one, or before "am", "pm" or a part of the day; otherwise it
+//! may be a chapter and verse ("Yohanna 3:16") and stays as written. After "ƙarfe" the word is not
+//! repeated. A part of the day that is written ("ƙarfe 8:00 na safe") is not added again, and a
+//! time it cannot say stays as written ("ƙarfe 13:30 na safe").
 //! Sources: https://www.teachyourselfhausa.com/telling-of-time.php ("Karfe uku da minti ishirin
 //! da biyar", "Karfe biyar saura minti tara"),
 //! https://wisc.pb.unizin.org/lctlresources/chapter/telling-time-in-hausa/ ("da rabi", "da
@@ -23,14 +25,13 @@
 //! the CLDR date format of Hausa ("d MMMM, y") and its month names
 //! (https://www.localeplanet.com/icu/ha/index.html), read with "ga watan" (of the month).
 
-use crate::language::{BASIC, Data, Language, strip_zeros};
+use crate::language::{BASIC, Clock, Data, Language, strip_zeros};
 use n2words::FormKind;
 
 pub(crate) struct Hausa;
 
 static DATA: Data = Data {
     basic: false,
-    groups: &[',', '.'],
     point: "digo",
     to: "zuwa",
     percent: "kashi",
@@ -53,7 +54,6 @@ static DATA: Data = Data {
     mixed_fractions: ["rabi", "", "", "kwata", ""],
     and: "da",
     scales: &["dubu", "miliyan", "biliyan"],
-    decimal_comma: true,
     // The naira and its kobo, https://en.wikipedia.org/wiki/Nigerian_naira.
     local_currencies: &[(&["₦", "NGN"], ["naira", "naira", "kobo", "kobo"])],
     ..BASIC
@@ -124,6 +124,19 @@ const TIME_CUES: [&str; 13] = [
     "tun", "misalin", "wajen",
 ];
 
+/// Whether the part of the day "na {part}" may say the hour `hours` of the 24-hour clock, with the
+/// hours around its edges that texts also give it ("ƙarfe ɗaya na safe", 1 a.m.).
+fn fits(part: &str, hours: u64) -> bool {
+    let h = hours % 24;
+    match part {
+        "safe" => h <= 11,
+        "rana" => (11..=16).contains(&h),
+        "yamma" => (15..=20).contains(&h),
+        "dare" => h >= 18 || h <= 5,
+        _ => false,
+    }
+}
+
 impl Language for Hausa {
     fn data(&self) -> &'static Data {
         &DATA
@@ -165,52 +178,49 @@ impl Language for Hausa {
     }
 
     /// The Hausa clock, see the module documentation.
-    fn clock_time(
-        &self,
-        hours: u64,
-        minutes: u64,
-        _: bool,
-        previous: &str,
-        after: &str,
-    ) -> Option<(String, usize)> {
-        let before = previous.to_lowercase();
-        let karfe = ["ƙarfe", "karfe"].contains(&before.as_str());
-        let rest = after.strip_prefix(' ');
-        let lower = rest.unwrap_or(after).to_lowercase();
-        let half = ["a.m.", "p.m.", "am", "pm"].into_iter().find(|half| {
-            lower
-                .strip_prefix(half)
-                .is_some_and(|end| !end.starts_with(char::is_alphanumeric))
+    fn clock_time(&self, clock: &Clock) -> Option<(String, usize)> {
+        let cue = |word: &str| {
+            let word = word.to_lowercase();
+            ["ƙarfe", "karfe"].contains(&word.as_str()) || TIME_CUES.contains(&word.as_str())
+        };
+        let karfe = |word: &str| ["ƙarfe", "karfe"].contains(&word.to_lowercase().as_str());
+        let half = clock.half();
+        let following = clock.following().to_lowercase();
+        let written_part = ["safe", "rana", "yamma", "dare"].into_iter().find(|part| {
+            following
+                .strip_prefix(" na ")
+                .and_then(|rest| rest.strip_prefix(part))
+                .is_some_and(|end| !end.starts_with(char::is_alphabetic))
         });
-        let written_part = rest.is_some()
-            && ["na safe", "na rana", "na yamma", "na dare"]
-                .iter()
-                .any(|part| lower.starts_with(part));
-        let cue = previous.is_empty() || karfe || TIME_CUES.contains(&before.as_str());
-        if !cue && half.is_none() && !written_part {
+        if !cue(clock.previous)
+            && !cue(clock.first_previous)
+            && half.is_none()
+            && written_part.is_none()
+        {
             return None;
         }
-        let (hours, taken) = match half {
-            Some(_) if !(1..=12).contains(&hours) => return None,
-            Some(half) => (
-                hours % 12 + if half.starts_with('p') { 12 } else { 0 },
-                half.trim_end_matches('.').len() + usize::from(rest.is_some()),
-            ),
-            None => (hours, 0),
+        let hours = match half {
+            Some(_) if !(1..=12).contains(&clock.hours) => return None,
+            Some((pm, _)) => clock.hours % 12 + if pm { 12 } else { 0 },
+            None => clock.hours,
         };
+        let clear = half.is_some() || clock.padded || hours == 0 || hours > 12;
+        if let Some(part) = written_part
+            && !(fits(part, hours) || (!clear && fits(part, hours + 12)))
+        {
+            return None;
+        }
         let hour = |h: u64| cardinal((h + 11) % 12 + 1);
         let next = hours + 1;
-        let time = match minutes {
+        let time = match clock.minutes {
             0 => hour(hours)?,
             15 => format!("{} da kwata", hour(hours)?),
             30 => format!("{} da rabi", hour(hours)?),
-            1..=30 => format!("{} da minti {}", hour(hours)?, cardinal(minutes)?),
+            m @ 1..=30 => format!("{} da minti {}", hour(hours)?, cardinal(m)?),
             45 => format!("{} saura kwata", hour(next)?),
-            _ => format!("{} saura minti {}", hour(next)?, cardinal(60 - minutes)?),
+            m => format!("{} saura minti {}", hour(next)?, cardinal(60 - m)?),
         };
-        let time = if written_part {
-            time
-        } else {
+        let time = if written_part.is_none() && (clear || clock.listed) {
             let part = match hours % 24 {
                 5..=11 => "safe",
                 12..=15 => "rana",
@@ -218,14 +228,14 @@ impl Language for Hausa {
                 _ => "dare",
             };
             format!("{time} na {part}")
+        } else {
+            time
         };
-        Some((
-            if karfe {
-                time
-            } else {
-                format!("ƙarfe {time}")
-            },
-            taken,
-        ))
+        let time = if karfe(clock.previous) {
+            time
+        } else {
+            format!("ƙarfe {time}")
+        };
+        Some((time, half.map_or(0, |(_, taken)| taken)))
     }
 }

@@ -281,9 +281,11 @@ pub(crate) struct Data {
     /// The words after which a street type before the name is another abbreviation ("63 av.
     /// Jésus-Christ", "av. Pâques"), as written.
     pub(crate) street_stops: &'static [&'static str],
-    /// The comma is a decimal point too, before other than three digits ("2,5"), and the point
-    /// separates thousands before three ("1.000"), as in the countries of the language that write
-    /// numbers the French way; the groups of a number take one separator ("1,000.5", "1.000,5").
+    /// Numbers are written both the English and the French way: a comma before three digits
+    /// separates thousands ("1,000") and before other counts is the decimal point ("2,5"); a point
+    /// separates thousands only where it cannot be one, before more groups ("1.000.000"), a decimal
+    /// comma ("10.000,50") or a group that ends in "00" ("1.000", "2.500"), and is the decimal
+    /// point otherwise ("2.375", "42.195 km"). The groups of a number take one separator.
     pub(crate) decimal_comma: bool,
     /// The currencies of the language: their symbols and codes, read before the number ("₦500",
     /// "NGN 500") or after it ("5000 FC"), and their four words, as in `currencies`.
@@ -866,24 +868,85 @@ pub(crate) trait Language: Sync {
         None
     }
 
-    /// A clock time after the word `previous` and before the text `after`, its next few
-    /// characters: the reading, and how many characters of `after` it takes along ("10:30 pm").
-    /// The default reads `time`.
-    fn clock_time(
-        &self,
-        hours: u64,
-        minutes: u64,
-        hours_word: bool,
-        previous: &str,
-        after: &str,
-    ) -> Option<(String, usize)> {
-        let _ = (previous, after);
-        Some((self.time(hours, minutes, hours_word)?, 0))
+    /// A clock time with the text around it: the reading, and how many characters of
+    /// `Clock::after` it takes along ("10:30 pm"). The default reads `time`.
+    fn clock_time(&self, clock: &Clock) -> Option<(String, usize)> {
+        Some((self.time(clock.hours, clock.minutes, clock.hours_word)?, 0))
     }
 
     /// The ordinal written with one of `Data::ordinal_suffixes` after the word `previous`.
     fn ordinal_after(&self, digits: &str, suffix: &str, previous: &str) -> Option<String> {
         let _ = previous;
         self.ordinal_with_suffix(digits, suffix)
+    }
+
+    /// "1/2" after the word `previous`; `None` leaves it as written.
+    fn fraction_after(&self, numerator: u32, denominator: u32, previous: &str) -> Option<String> {
+        let _ = previous;
+        self.fraction(numerator, denominator).map(str::to_string)
+    }
+}
+
+/// A clock time as written, and the text around it.
+pub(crate) struct Clock<'a> {
+    pub(crate) hours: u64,
+    pub(crate) minutes: u64,
+    /// Its hours are written with a leading zero ("08:00").
+    pub(crate) padded: bool,
+    /// The "12h30" notation.
+    pub(crate) hours_word: bool,
+    /// The word before it, and the word before the first time of its range or list.
+    pub(crate) previous: &'a str,
+    pub(crate) first_previous: &'a str,
+    /// The text after it, up to two words, and the same after the last time of its range or list.
+    pub(crate) after: &'a str,
+    pub(crate) last_after: &'a str,
+    /// It is one of a range or a list of times ("9:00-17:00", "8:00, 10:00 na 14:00").
+    pub(crate) listed: bool,
+}
+
+impl Clock<'_> {
+    /// The text after it or, in a range or a list, after its last time.
+    pub(crate) fn following(&self) -> &str {
+        if self.listed {
+            self.last_after
+        } else {
+            self.after
+        }
+    }
+
+    /// The word of `following` after a space, lowercase and without a period at its end.
+    pub(crate) fn next_word(&self) -> String {
+        self.following()
+            .strip_prefix(' ')
+            .map(|rest| {
+                rest.chars()
+                    .take_while(|c| c.is_alphabetic() || *c == '.' || *c == '\'')
+                    .collect::<String>()
+                    .trim_end_matches('.')
+                    .to_lowercase()
+            })
+            .unwrap_or_default()
+    }
+
+    /// "am", "a.m.", "pm" or "p.m." glued to it or after a space, and how many characters of
+    /// `after` they take: the period at the end of "p.m." stays where it may end a sentence, at
+    /// the end or before a capital, as that of "etc." does.
+    pub(crate) fn half(&self) -> Option<(bool, usize)> {
+        let space = usize::from(self.after.starts_with(' '));
+        let rest = &self.after[space..];
+        ["a.m.", "p.m.", "am", "pm"].into_iter().find_map(|half| {
+            let written = rest.get(..half.len())?;
+            let end = &rest[half.len()..];
+            if !written.eq_ignore_ascii_case(half) || end.starts_with(char::is_alphanumeric) {
+                return None;
+            }
+            let keeps_period = half.ends_with('.')
+                && (end.is_empty()
+                    || (end.starts_with(char::is_whitespace)
+                        && end.trim_start().starts_with(char::is_uppercase)));
+            let taken = space + half.len() - usize::from(keeps_period);
+            Some((half.starts_with('p'), taken))
+        })
     }
 }
