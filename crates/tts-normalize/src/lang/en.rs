@@ -4,6 +4,12 @@ use crate::language::{BASIC, Data, Language, abbreviations, strip_zeros};
 
 pub(crate) struct English;
 
+/// The prepositions after which a quarter takes "the" ("in the third quarter").
+const QUARTER_PREPOSITIONS: &[&str] = &[
+    "in", "during", "for", "by", "since", "until", "from", "of", "over", "through", "before",
+    "after",
+];
+
 /// The books of the Bible, for "John 3:16".
 const BIBLE_BOOKS: &[&str] = &[
     "Genesis",
@@ -417,6 +423,9 @@ static DATA: Data = Data {
     score_verbs: &["won", "wins", "win"],
     score_to: "to",
     ratio_words: &[
+        "npk",
+        "fertilizer",
+        "fertiliser",
         "ratio",
         "ratios",
         "aspect",
@@ -427,6 +436,20 @@ static DATA: Data = Data {
     ],
     ratio_to: "to",
     of: "of",
+    day_halves: &["a.m.", "p.m.", "a.m", "p.m", "am", "pm"],
+    time_names: &["noon", "midnight"],
+    quarters: &["Q"],
+    quarter: ["quarter", "of"],
+    decade_suffixes: &["'s", "’s", "s"],
+    decade_words: &[
+        "the", "their", "his", "her", "my", "your", "our", "its", "early", "mid", "late",
+    ],
+    duration_words: &[
+        "in", "took", "takes", "take", "ran", "run", "runs", "finished", "finish", "for", "after",
+        "lasted", "lasts", "time", "times", "record",
+    ],
+    durations_after: &["long", "record"],
+    indefinite_articles: &["a", "an"],
     ..BASIC
 };
 
@@ -489,6 +512,56 @@ impl Language for English {
         let name = self.month_name(month)?;
         let day = self.ordinal(&day.to_string(), false)?;
         Some(format!("{name} {day}, {}", self.year(year)?))
+    }
+
+    /// "sixty-six" after "nineteen sixty-five" ("1965-66"), and the whole year in a new century
+    /// ("1999-00").
+    fn short_year(&self, year: &str, digits: &str) -> Option<String> {
+        if digits == "00" {
+            return self.year(year);
+        }
+        self.cardinal(digits)
+    }
+
+    /// "nineteen sixties", "the nineties", "'60s": a decade from 1100 to 2090, or of two digits
+    /// when sure or after one of `Data::decade_words` ("in their 20s"), so that "45s" or "wait
+    /// 30s" stay as written.
+    fn decade(&self, digits: &str, _: &str, previous: &str, sure: bool) -> Option<String> {
+        let n: u64 = digits.parse().ok()?;
+        if !n.is_multiple_of(10) {
+            return None;
+        }
+        let spoken = match digits.len() {
+            4 if (1100..=2090).contains(&n) => self.year(digits)?,
+            2 if (10..=90).contains(&n)
+                && (sure
+                    || DATA
+                        .decade_words
+                        .contains(&previous.to_lowercase().as_str())) =>
+            {
+                self.cardinal(digits)?
+            }
+            _ => return None,
+        };
+        Some(match spoken.strip_suffix('y') {
+            Some(head) => format!("{head}ies"),
+            None => format!("{spoken}s"),
+        })
+    }
+
+    /// "third quarter of twenty twenty-four", and "the third quarter" after a preposition ("in Q3
+    /// 2024"), not after a determiner or a name ("this Q3 2024", "Apple's Q3 2024").
+    fn quarter(&self, number: u64, year: &str, previous: &str) -> Option<String> {
+        let quarter = format!(
+            "{} quarter of {}",
+            self.ordinal(&number.to_string(), false)?,
+            self.year(year)?
+        );
+        if QUARTER_PREPOSITIONS.contains(&previous.to_lowercase().as_str()) {
+            Some(format!("the {quarter}"))
+        } else {
+            Some(quarter)
+        }
     }
 
     /// "Henry the eighth". "I" alone is never a number in English.

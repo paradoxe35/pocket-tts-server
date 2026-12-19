@@ -85,10 +85,7 @@ fn times() {
             ("by 10:45.", "by ten forty-five."),
         ],
     );
-    unchanged(
-        "en",
-        &["at 25:00", "at 12:60", "at 3:1", "12:30:45", "10:30am"],
-    );
+    unchanged("en", &["at 25:00", "at 12:60", "at 3:1", "12:30:4", "13pm"]);
 }
 
 #[test]
@@ -286,7 +283,7 @@ fn false_positives() {
             "x86",
             "0x1F",
             "H2O",
-            "1960s",
+            "1000s",
             "COVID-19",
             "https://example.com/2024/03/15",
             "www.example.com/page2",
@@ -1029,7 +1026,7 @@ fn first_name_books_before_a_time_marker() {
             ("Phil 4:13", "Phil four, thirteen"),
             ("Matt 6:33", "Matt six, thirty-three"),
             ("Josh 24:15", "Josh twenty-four, fifteen"),
-            ("Phil 6:30 pm", "Phil six thirty pm"),
+            ("Phil 6:30 pm", "Phil six thirty PM"),
             ("Phil 6:30 p.m. today", "Phil six thirty p.m. today"),
             ("Phil 6:30 o'clock", "Phil six thirty o'clock"),
             ("Phil 6:30 o’clock", "Phil six thirty o’clock"),
@@ -1137,12 +1134,12 @@ fn durations() {
             ("20min 1h", "twenty minutes one hour"),
         ],
     );
-    // A decade, a time after "at", and minutes of one digit stay.
+    // Seconds that may be a decade, a time after "at", and minutes of one digit stay.
     unchanged(
         "en",
         &[
-            "1960s",
-            "the 90s",
+            "wait 30s",
+            "the 1965s",
             "at 2h30",
             "2h30",
             "Doors open 7h30.",
@@ -1560,11 +1557,11 @@ fn scores_and_ratios() {
         &[
             ("won the game 3-1", "won the game 3-1"),
             ("They won 3-1 at home.", "They won 3-1 at home."),
-            ("Score 3:30 pm today", "Score three thirty pm today"),
+            ("Score 3:30 pm today", "Score three thirty PM today"),
             ("They won 21:19", "They won twenty-one to nineteen"),
             ("They won 21:19 pm", "They won twenty-one nineteen pm"),
             ("ratio 12:30", "ratio twelve to thirty"),
-            ("ratio 12:30 pm", "ratio twelve thirty pm"),
+            ("ratio 12:30 pm", "ratio twelve thirty PM"),
             ("They won 12:10", "They won twelve to ten"),
             ("They won 1:30", "They won one thirty"),
             ("They won 10:05", "They won ten oh five"),
@@ -1613,4 +1610,292 @@ fn scores_and_ratios() {
         ],
     );
     keeps_sentences("en", &["They won 3-1. The odds were 2:1 odds. Done."]);
+}
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "en",
+        &[
+            ("at 1:30:45", "at one thirty and forty-five seconds"),
+            ("at 13:30:00", "at thirteen thirty"),
+            ("at 6:00:05", "at six o'clock and five seconds"),
+            (
+                "He ran it in 1:30:45.",
+                "He ran it in one hour thirty minutes forty-five seconds.",
+            ),
+            (
+                "The video is 1:02:33 long.",
+                "The video is one hour two minutes thirty-three seconds long.",
+            ),
+            ("It took 0:00:05.", "It took five seconds."),
+            ("It took 2:00:00.", "It took two hours."),
+            ("12:30:45", "twelve thirty and forty-five seconds"),
+            ("They won 21:19", "They won twenty-one to nineteen"),
+            ("aspect ratio 16:9", "aspect ratio sixteen to nine"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "at 25:00:00",
+            "12:61:00",
+            "12:30:61",
+            "12:30:456",
+            "1:30:45:10",
+            "John 1:30:45",
+            "ratio 1:10:20",
+            "a ratio of 1:30:45",
+        ],
+    );
+    keeps_sentences("en", &["He ran it in 1:30:45. Then he rested."]);
+}
+
+#[test]
+fn ranges_of_times_and_halves_of_the_day() {
+    check(
+        "en",
+        &[
+            ("Open 9am-5pm.", "Open nine AM to five PM."),
+            ("$5-10", "five to ten dollars"),
+            (
+                "Open 9 a.m.-5 p.m. daily.",
+                "Open nine a.m. to five p.m. daily.",
+            ),
+            ("10:30 a.m.–1 p.m.", "ten thirty a.m. to one p.m."),
+            ("from noon-2 p.m.", "from noon to two p.m."),
+            ("midnight-6am", "midnight to six AM"),
+            ("9:30am-noon", "nine thirty AM to noon"),
+            ("at 10:30-11:30pm", "at ten thirty to eleven thirty PM"),
+            ("from 11:00-noon", "from eleven o'clock to noon"),
+            ("9:00-5:00 pm", "nine o'clock to five PM"),
+            ("At 10:30pm.", "At ten thirty PM."),
+            ("At 9am.", "At nine AM."),
+            ("at 9:00am", "at nine AM"),
+            ("At 10:30PM.", "At ten thirty PM."),
+            ("At 2 PM.", "At two PM."),
+            ("Phil 6:30pm", "Phil six thirty PM"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "13pm",
+            "0am",
+            "9am-5",
+            "at 9-5pm",
+            "noon-3",
+            "afternoon-2pm",
+        ],
+    );
+    keeps_sentences(
+        "en",
+        &["We open at 9 a.m. Then we rest.", "Open 9am-5 p.m. Come."],
+    );
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    // Not a quarter, or no year after it: the year alone is read.
+    check(
+        "en",
+        &[
+            ("Q5 2024", "Q5 twenty twenty-four"),
+            ("9 amazing", "nine amazing"),
+        ],
+    );
+    check(
+        "en",
+        &[
+            (
+                "In 12/2024 we met.",
+                "In December twenty twenty-four we met.",
+            ),
+            ("01/2024", "January twenty twenty-four"),
+            ("12/1999", "December nineteen ninety-nine"),
+            (
+                "On 2024/12/25 we met.",
+                "On December twenty-fifth, twenty twenty-four we met.",
+            ),
+            (
+                "In Q3 2024 sales rose.",
+                "In the third quarter of twenty twenty-four sales rose.",
+            ),
+            ("Q1 1999.", "First quarter of nineteen ninety-nine."),
+            ("in the 1960s", "in the nineteen sixties"),
+            ("the 1960's", "the nineteen sixties"),
+            ("the 1900s", "the nineteen hundreds"),
+            ("the 2000s", "the two thousands"),
+            ("the 2010s", "the twenty tens"),
+            ("the 90s", "the nineties"),
+            ("in her 30s", "in her thirties"),
+            ("the late 60s", "the late sixties"),
+            ("in the '60s", "in the sixties"),
+            ("in the ’80s", "in the eighties"),
+            ("1960s-era", "nineteen sixties era"),
+            (
+                "From 1965-66 he worked.",
+                "From nineteen sixty-five to sixty-six he worked.",
+            ),
+            (
+                "the 2024–25 season",
+                "the twenty twenty-four to twenty-five season",
+            ),
+            ("1999-00", "nineteen ninety-nine to two thousand"),
+            ("1965-1966", "nineteen sixty-five to nineteen sixty-six"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "1/2024",
+            "13/2024",
+            "12/3000",
+            "12/2024/1",
+            "On 12/25 we met.",
+            "In 2024/13/01.",
+            "Q3",
+            "1000s of people",
+            "It took 45s.",
+            "wait 30s",
+            "30s",
+            "'99",
+            "the 00s",
+            "2024-12",
+            "2010-11",
+            "2008-09",
+            "1965-64",
+            "1965-660",
+            "0965-66",
+            "Version 1.2.3",
+        ],
+    );
+    keeps_sentences("en", &["It was 12/2024. Then Q3 2024. The 90s. Fine."]);
+}
+
+#[test]
+fn quarters_names_clock_times_ratios_and_decades_in_context() {
+    check(
+        "en",
+        &[
+            (
+                "Q3 2024 results.",
+                "Third quarter of twenty twenty-four results.",
+            ),
+            (
+                "In the Q3 2024 report.",
+                "In the third quarter of twenty twenty-four report.",
+            ),
+            ("this Q3 2024", "this third quarter of twenty twenty-four"),
+            (
+                "The Audi Q3 2024 model.",
+                "The Audi Q3 twenty twenty-four model.",
+            ),
+            ("a Q3 2024 model", "a Q3 twenty twenty-four model"),
+            (
+                "Logged 2024-12-25 13:30:45 UTC.",
+                "Logged December twenty-fifth, twenty twenty-four thirteen thirty and forty-five seconds UTC.",
+            ),
+            (
+                "The train leaves 13:30:45.",
+                "The train leaves thirteen thirty and forty-five seconds.",
+            ),
+            (
+                "The 13:30:45 train.",
+                "The thirteen thirty and forty-five seconds train.",
+            ),
+            (
+                "It lasted 25:10:00.",
+                "It lasted twenty-five hours ten minutes.",
+            ),
+            (
+                "lap time 1:30:45",
+                "lap time one hour thirty minutes forty-five seconds",
+            ),
+            ("At 2 pm.", "At two PM."),
+            ("9 a.m.-noon", "nine a.m. to noon"),
+            ("John 6:30 pm", "John six, thirty pm"),
+            ("the mid-1960s", "the mid nineteen sixties"),
+            ("late-90s", "late nineties"),
+            ("mid-60s", "mid sixties"),
+            ("In the 50s and 60s", "In the fifties and sixties"),
+            ("the 60s and 70s", "the sixties and seventies"),
+            (
+                "the 1950s and 1960s",
+                "the nineteen fifties and nineteen sixties",
+            ),
+            ("1960s-70s", "nineteen sixties to seventies"),
+            ("wait 20 and 30s", "wait twenty and 30s"),
+            ("12/2024 people", "December twenty twenty-four people"),
+        ],
+    );
+    unchanged(
+        "en",
+        &[
+            "Use 10:10:10 fertilizer.",
+            "NPK 20:20:20.",
+            "at 25:00:00",
+            "mid-45s",
+            "pre-60s",
+            "mid-2024",
+        ],
+    );
+}
+
+#[test]
+fn clock_times_before_a_preposition_and_quarters_after_names() {
+    check(
+        "en",
+        &[
+            (
+                "At 13:30:45 in London the alarm rang.",
+                "At thirteen thirty and forty-five seconds in London the alarm rang.",
+            ),
+            (
+                "At 10:15:00 for the team meeting.",
+                "At ten fifteen for the team meeting.",
+            ),
+            (
+                "The meeting at 09:00:00 after breakfast.",
+                "The meeting at nine o'clock after breakfast.",
+            ),
+            (
+                "Kickoff 20:45:00 in Paris.",
+                "Kickoff twenty forty-five in Paris.",
+            ),
+            (
+                "Logged 2024-12-25 13:30:45 in the log.",
+                "Logged December twenty-fifth, twenty twenty-four thirteen thirty and forty-five seconds in the log.",
+            ),
+            (
+                "He finished in 2:05:30.",
+                "He finished in two hours five minutes thirty seconds.",
+            ),
+            (
+                "Apple's Q3 2024 results",
+                "Apple's third quarter of twenty twenty-four results",
+            ),
+            (
+                "Tesla's Q3 2024.",
+                "Tesla's third quarter of twenty twenty-four.",
+            ),
+            (
+                "Tesla Q3 2024 deliveries rose.",
+                "Tesla Q3 twenty twenty-four deliveries rose.",
+            ),
+            ("Audi Q3 2024 models.", "Audi Q3 twenty twenty-four models."),
+            (
+                "Sales rose. Q3 2024 was strong.",
+                "Sales rose. Third quarter of twenty twenty-four was strong.",
+            ),
+            (
+                "during Q3 2024",
+                "during the third quarter of twenty twenty-four",
+            ),
+            (
+                "The Q3 2024 report.",
+                "The third quarter of twenty twenty-four report.",
+            ),
+        ],
+    );
 }

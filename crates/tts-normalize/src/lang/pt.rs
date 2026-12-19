@@ -355,9 +355,16 @@ static DATA: Data = Data {
     ],
     score_verbs: &["venceu", "ganhou", "vence"],
     score_to: "a",
-    ratio_words: &["proporção", "razão", "formato", "escala"],
+    ratio_words: &["adubo", "npk", "proporção", "razão", "formato", "escala"],
     ratio_to: "para",
     of: "de",
+    quarters: &["T"],
+    quarter: ["trimestre", "de"],
+    duration_words: &[
+        "em", "após", "durante", "durou", "dura", "tempo", "recorde", "correu",
+    ],
+    durations_after: &["recorde"],
+    indefinite_articles: &["um", "uma"],
     ..BASIC
 };
 
@@ -608,6 +615,14 @@ impl Language for Portuguese {
             self.cardinal(&day.to_string())?
         };
         Some(format!("{day} de {name} de {}", self.year(year)?))
+    }
+
+    fn month_year(&self, month: u64, year: &str) -> Option<String> {
+        Some(format!(
+            "{} de {}",
+            self.month_name(month)?,
+            self.year(year)?
+        ))
     }
 
     /// "uma casa", "duas pessoas", and "primeiro de janeiro" in Brazil.

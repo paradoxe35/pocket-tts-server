@@ -128,6 +128,7 @@ static DATA: Data = Data {
     ],
     short_month_words: &["mar"],
     day_of: "de",
+    hours_word: true,
     time_words: &[
         "a",
         "las",
@@ -378,9 +379,24 @@ static DATA: Data = Data {
     ],
     score_verbs: &["ganó", "gana"],
     score_to: "a",
-    ratio_words: &["proporción", "relación", "formato", "escala", "ratio"],
+    ratio_words: &[
+        "fertilizante",
+        "npk",
+        "proporción",
+        "relación",
+        "formato",
+        "escala",
+        "ratio",
+    ],
     ratio_to: "a",
     of: "de",
+    quarters: &["T"],
+    quarter: ["trimestre", "de"],
+    duration_words: &[
+        "en", "tras", "durante", "duró", "dura", "tiempo", "récord", "corrió", "marca",
+    ],
+    durations_after: &["récord"],
+    indefinite_articles: &["un", "una", "uno"],
     ..BASIC
 };
 
@@ -755,8 +771,14 @@ impl Language for Spanish {
         Some(format!("{spoken} {word}{unit}"))
     }
 
-    fn time(&self, hours: u64, minutes: u64, _: bool) -> Option<String> {
+    /// "doce y treinta", and "doce horas y treinta" for "12h30".
+    fn time(&self, hours: u64, minutes: u64, hours_word: bool) -> Option<String> {
         let hour = self.cardinal_feminine(&hours.to_string())?;
+        let hour = match (hours_word, hours >= 2 || hours == 0) {
+            (true, true) => format!("{hour} horas"),
+            (true, false) => format!("{hour} hora"),
+            (false, _) => hour,
+        };
         Some(match minutes {
             0 => hour,
             m => format!("{hour} y {}", self.cardinal(&m.to_string())?),
@@ -767,6 +789,21 @@ impl Language for Spanish {
         let name = self.month_name(month)?;
         let day = self.cardinal(&day.to_string())?;
         Some(format!("{day} de {name} de {}", self.year(year)?))
+    }
+
+    fn month_year(&self, month: u64, year: &str) -> Option<String> {
+        Some(format!(
+            "{} de {}",
+            self.month_name(month)?,
+            self.year(year)?
+        ))
+    }
+
+    /// "primer trimestre", "tercer trimestre".
+    fn ordinal_before_noun(&self, digits: &str, _: &str, _: &str) -> Option<String> {
+        let ordinal = self.ordinal(digits, false)?;
+        let ordinal = replace_last_word(&ordinal, "primero", "primer");
+        Some(replace_last_word(&ordinal, "tercero", "tercer"))
     }
 
     fn integer_before_word(&self, digits: &str, next: &str, _: &str) -> Option<String> {

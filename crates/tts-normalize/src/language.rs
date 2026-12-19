@@ -211,6 +211,27 @@ pub(crate) struct Data {
     pub(crate) of: &'static str,
     /// Phone numbers read by pairs ("zéro six, douze") rather than digit by digit.
     pub(crate) phone_pairs: bool,
+
+    /// The words after an hour that say the half of the day ("am", "p.m."), lowercase, longest
+    /// first: read glued to the time ("10:30pm") and in a range ("9 a.m.-5 p.m.").
+    pub(crate) day_halves: &'static [&'static str],
+    /// Words that name a time of day ("noon"), lowercase: read in a range ("noon-2 p.m.").
+    pub(crate) time_names: &'static [&'static str],
+    /// The letters written before the number of a quarter and a year ("Q3 2024", "T3 2024").
+    pub(crate) quarters: &'static [&'static str],
+    /// The noun of a quarter and the word between it and its year ("quarter", "of"), or empty.
+    pub(crate) quarter: [&'static str; 2],
+    /// The endings of a decade after its number ("1960s", "60er"), longest first.
+    pub(crate) decade_suffixes: &'static [&'static str],
+    /// The words before a decade of two digits ("the 90s", "in her 30s"), lowercase; those of
+    /// them joined to it by a hyphen are read before it ("mid-60s").
+    pub(crate) decade_words: &'static [&'static str],
+    /// Words before a time with seconds that make it a duration ("ran it in 1:30:45"), lowercase.
+    pub(crate) duration_words: &'static [&'static str],
+    /// Words after a time with seconds that make it a duration ("1:02:33 long"), lowercase.
+    pub(crate) durations_after: &'static [&'static str],
+    /// The indefinite articles, lowercase: a quarter after one is a name ("un T3 2024").
+    pub(crate) indefinite_articles: &'static [&'static str],
 }
 
 /// A language that only reads numbers: start from this and fill what is known.
@@ -285,6 +306,15 @@ pub(crate) const BASIC: Data = Data {
     ratio_to: "",
     of: "",
     phone_pairs: false,
+    day_halves: &[],
+    time_names: &[],
+    quarters: &[],
+    quarter: ["", ""],
+    decade_suffixes: &[],
+    decade_words: &[],
+    duration_words: &[],
+    durations_after: &[],
+    indefinite_articles: &[],
 };
 
 impl Data {
@@ -671,5 +701,59 @@ pub(crate) trait Language: Sync {
             .months
             .get(usize::try_from(month).ok()?.checked_sub(1)?)?;
         (!name.is_empty()).then_some(name)
+    }
+
+    /// A month and a year written with digits ("12/2024"): "December twenty twenty-four".
+    fn month_year(&self, month: u64, year: &str) -> Option<String> {
+        Some(format!("{} {}", self.month_name(month)?, self.year(year)?))
+    }
+
+    /// A time with seconds after a word of time ("at 13:30:45"): the time, then its seconds
+    /// after `Data::and` ("one thirty and forty-five seconds"), or, where `Data::duration_and`
+    /// joins the parts of a duration, the hour, then its minutes and seconds as a duration ("las
+    /// trece, treinta minutos y cuarenta y cinco segundos").
+    fn time_seconds(&self, hours: u64, minutes: u64, seconds: u64) -> Option<String> {
+        let data = self.data();
+        let read = |symbol: &str, n: u64| self.unit(data.unit(symbol)?, &n.to_string(), None);
+        let seconds = read("s", seconds)?;
+        if !data.duration_and {
+            let time = self.time(hours, minutes, false)?;
+            return Some(format!("{time} {} {seconds}", data.and));
+        }
+        let hour = self.time(hours, 0, false)?;
+        Some(match minutes {
+            0 => format!("{hour}, {seconds}"),
+            m => format!("{hour}, {} {} {seconds}", read("min", m)?, data.and),
+        })
+    }
+
+    /// The last year of a range written with its last two digits ("1965-66"), from the whole
+    /// year `year` and those two digits.
+    fn short_year(&self, year: &str, digits: &str) -> Option<String> {
+        let _ = digits;
+        self.year(year)
+    }
+
+    /// A quarter of a year ("Q3 2024"), 1 to 4, after the word `previous`: "third quarter of
+    /// twenty twenty-four", "drittes Quartal".
+    fn quarter(&self, number: u64, year: &str, previous: &str) -> Option<String> {
+        let [noun, of] = self.data().quarter;
+        if noun.is_empty() {
+            return None;
+        }
+        let ordinal = self.ordinal_before_noun(&number.to_string(), previous, noun)?;
+        let year = self.year(year)?;
+        Some(match of {
+            "" => format!("{ordinal} {noun} {year}"),
+            of => format!("{ordinal} {noun} {of} {year}"),
+        })
+    }
+
+    /// A decade or a number with one of `Data::decade_suffixes` ("1960s", "60er"), after the word
+    /// `previous`; `sure` when an apostrophe ("'60s") or another decade ("the 50s and 60s") makes
+    /// it one. `None` leaves it.
+    fn decade(&self, digits: &str, suffix: &str, previous: &str, sure: bool) -> Option<String> {
+        let _ = (digits, suffix, previous, sure);
+        None
     }
 }

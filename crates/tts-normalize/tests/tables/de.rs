@@ -201,7 +201,7 @@ fn times() {
             ("um 10:45.", "um zehn Uhr fünfundvierzig."),
         ],
     );
-    unchanged("de", &["um 25:00", "um 12:60", "12:30:45", "12.3 Uhr"]);
+    unchanged("de", &["um 25:00", "um 12:60", "12:30:4", "12.3 Uhr"]);
 }
 
 #[test]
@@ -937,6 +937,119 @@ fn amounts_mixed_numbers_signs_scores_and_ratios() {
         &[
             "Er zahlte €1,2 Mio. Dann 5x. Ende.",
             "Es kostet €5 Mio. Dann € 5 Mio., dann.",
+        ],
+    );
+}
+
+#[test]
+fn times_with_seconds() {
+    check(
+        "de",
+        &[
+            (
+                "Um 1:30:45 Uhr.",
+                "Um ein Uhr dreißig und fünfundvierzig Sekunden.",
+            ),
+            (
+                "um 13:30:45",
+                "um dreizehn Uhr dreißig und fünfundvierzig Sekunden",
+            ),
+            (
+                "Er lief 2:05:30.",
+                "Er lief zwei Stunden fünf Minuten dreißig Sekunden.",
+            ),
+        ],
+    );
+    unchanged("de", &["um 25:00:00", "12:61:00", "Maßstab 1:10:20"]);
+}
+
+#[test]
+fn ranges_of_times() {
+    check(
+        "de",
+        &[
+            ("Geöffnet 9-17 Uhr.", "Geöffnet neun bis siebzehn Uhr."),
+            ("9:00-17:00 Uhr", "neun Uhr bis siebzehn Uhr"),
+        ],
+    );
+}
+
+#[test]
+fn months_with_years_quarters_and_decades() {
+    check("de", &[("Q5 2024", "Q5 zweitausendvierundzwanzig")]);
+    check(
+        "de",
+        &[
+            ("Im 12/2024.", "Im Dezember zweitausendvierundzwanzig."),
+            (
+                "Am 2024/12/25.",
+                "Am fünfundzwanzigsten Dezember zweitausendvierundzwanzig.",
+            ),
+            (
+                "Im Q3 2024 stiegen sie.",
+                "Im dritten Quartal zweitausendvierundzwanzig stiegen sie.",
+            ),
+            (
+                "Q4 2023 war gut",
+                "Viertes Quartal zweitausenddreiundzwanzig war gut",
+            ),
+            ("im 4. Quartal", "im vierten Quartal"),
+            ("Die 60er Jahre.", "Die sechziger Jahre."),
+            ("Die 1960er Jahre.", "Die neunzehnhundertsechziger Jahre."),
+            ("die 1960er-Jahre", "die neunzehnhundertsechziger Jahre"),
+            ("In den 60ern.", "In den sechzigern."),
+            ("die 68er", "die achtundsechziger"),
+            ("ein 5er", "ein fünfer"),
+            ("die 2010er", "die zweitausendzehner"),
+            (
+                "1965-66",
+                "neunzehnhundertfünfundsechzig bis neunzehnhundertsechsundsechzig",
+            ),
+        ],
+    );
+    unchanged("de", &["60erJahre", "Q3", "05er", "12345er", "2010-11"]);
+}
+
+#[test]
+fn quarters_names_clock_times_and_ratios_in_context() {
+    check(
+        "de",
+        &[
+            (
+                "Am 25.12.2024 13:30:45",
+                "Am fünfundzwanzigsten Dezember zweitausendvierundzwanzig dreizehn Uhr dreißig und fünfundvierzig Sekunden",
+            ),
+            (
+                "Der Audi Q3 2024 kommt.",
+                "Der Audi Q3 zweitausendvierundzwanzig kommt.",
+            ),
+            (
+                "ein Q3 2024 Modell",
+                "ein Q3 zweitausendvierundzwanzig Modell",
+            ),
+            ("die 60er und 70er", "die sechziger und siebziger"),
+        ],
+    );
+    unchanged("de", &["Dünger 10:10:10", "NPK 20:20:20"]);
+}
+
+#[test]
+fn clock_times_before_a_preposition() {
+    check(
+        "de",
+        &[
+            (
+                "Der Zug fährt um 13:30:45 nach Hamburg.",
+                "Der Zug fährt um dreizehn Uhr dreißig und fünfundvierzig Sekunden nach Hamburg.",
+            ),
+            (
+                "Um 13:30:45 in Berlin.",
+                "Um dreizehn Uhr dreißig und fünfundvierzig Sekunden in Berlin.",
+            ),
+            (
+                "Q3 2024 war gut",
+                "Drittes Quartal zweitausendvierundzwanzig war gut",
+            ),
         ],
     );
 }

@@ -303,6 +303,27 @@ fn a_long_list_of_scores_takes_linear_time() {
     );
 }
 
+/// A range of times ends at its second time, so a long chain of them ("9:00-9:00-…") reads in
+/// constant stack, on a thread of 2 MB.
+#[test]
+fn chains_of_ranges_of_times_do_not_overflow_the_stack() {
+    let thread = std::thread::Builder::new()
+        .stack_size(2 * 1024 * 1024)
+        .spawn(|| {
+            for (language, unit) in [
+                ("en", "9:00-"),
+                ("fr", "9h-"),
+                ("de", "9:00-"),
+                ("en", "9am-"),
+            ] {
+                let text = unit.repeat(20_000);
+                assert_eq!(normalize(&text, language), text);
+            }
+        })
+        .unwrap();
+    thread.join().unwrap();
+}
+
 /// `cargo test -p tts-normalize --release -- --ignored --nocapture normalize_speed`
 #[test]
 #[ignore]

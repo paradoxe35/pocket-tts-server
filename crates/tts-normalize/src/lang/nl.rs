@@ -390,6 +390,8 @@ static DATA: Data = Data {
     score_verbs: &["won", "wonnen", "wint"],
     score_to: "tegen",
     ratio_words: &[
+        "kunstmest",
+        "npk",
         "verhouding",
         "beeldverhouding",
         "formaat",
@@ -398,6 +400,13 @@ static DATA: Data = Data {
     ],
     ratio_to: "op",
     of: "van",
+    quarters: &["Q"],
+    quarter: ["kwartaal", "van"],
+    duration_words: &[
+        "in", "na", "duur", "duurde", "duurt", "tijd", "liep", "record",
+    ],
+    durations_after: &["record"],
+    indefinite_articles: &["een"],
     ..BASIC
 };
 

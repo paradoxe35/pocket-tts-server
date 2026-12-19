@@ -154,6 +154,8 @@ static DATA: Data = Data {
     ],
     hour_word_after: "Uhr",
     ordinal_period_nouns: &[
+        "Quartal",
+        "Quartals",
         "Jahrhundert",
         "Jahrhunderts",
         "Jahrtausend",
@@ -453,6 +455,8 @@ static DATA: Data = Data {
     score_verbs: &["gewann", "gewannen", "gewinnt"],
     score_to: "zu",
     ratio_words: &[
+        "dünger",
+        "npk",
         "verhältnis",
         "seitenverhältnis",
         "mischungsverhältnis",
@@ -463,6 +467,14 @@ static DATA: Data = Data {
     ],
     ratio_to: "zu",
     of: "von",
+    quarters: &["Q"],
+    quarter: ["Quartal", ""],
+    decade_suffixes: &["ern", "er"],
+    duration_words: &[
+        "in", "nach", "dauer", "zeit", "lief", "dauerte", "dauert", "rekord", "für", "binnen",
+    ],
+    durations_after: &["rekord"],
+    indefinite_articles: &["ein", "eine", "einen", "einem", "einer", "eines"],
     ..BASIC
 };
 
@@ -569,6 +581,7 @@ const NOT_FEMININE_IN_E: &[&str] = &[
 ];
 /// Neuter nouns among those an ordinal is written before ("5. Mal").
 const NEUTER_NOUNS: &[&str] = &[
+    "Quartal",
     "Jahrhundert",
     "Jahrtausend",
     "Jh",
@@ -758,6 +771,19 @@ impl Language for German {
             0 => format!("{hour} Uhr"),
             m => format!("{hour} Uhr {}", self.cardinal(&m.to_string())?),
         })
+    }
+
+    /// "sechziger" for "60er", "neunzehnhundertsechzigern" for "1960ern", "Fünfer" for "5er".
+    fn decade(&self, digits: &str, suffix: &str, _: &str, _: bool) -> Option<String> {
+        if digits.is_empty() || digits.len() > 4 || digits.starts_with('0') {
+            return None;
+        }
+        let number = if digits.len() == 4 {
+            self.year(digits)?
+        } else {
+            self.cardinal(digits)?
+        };
+        Some(format!("{number}{suffix}"))
     }
 
     fn date(&self, day: u64, month: u64, year: &str, previous: &str) -> Option<String> {

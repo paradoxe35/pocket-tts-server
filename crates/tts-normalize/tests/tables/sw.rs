@@ -357,3 +357,16 @@ fn amounts_with_a_scale_symbol_and_mixed_numbers() {
     );
     unchanged("sw", &["5x", "24/7", "16:9"]);
 }
+
+#[test]
+fn months_with_years() {
+    check("sw", &[("Q3 2024", "Q3 elfu mbili na ishirini na nne")]);
+    check(
+        "sw",
+        &[(
+            "Mwezi 12/2024.",
+            "Mwezi Desemba elfu mbili na ishirini na nne.",
+        )],
+    );
+    unchanged("sw", &["Saa 1:30:45", "1:30:45", "13/2024"]);
+}
