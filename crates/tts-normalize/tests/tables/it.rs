@@ -839,6 +839,7 @@ fn abbreviated_books_read_with_their_names() {
     check(
         "it",
         &[
+            ("Mar. 10:30", "Mar. dieci e trenta"),
             ("Gv 3:16", "Giovanni tre, sedici"),
             ("Rm 8,28", "Romani otto, ventotto"),
             ("1 Cor 13,4", "prima Corinzi tredici, quattro"),

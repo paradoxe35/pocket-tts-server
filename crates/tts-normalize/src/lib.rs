@@ -2194,8 +2194,9 @@ impl Scanner<'_> {
 
     /// Whether "6:30", its minutes ending at `end`, is a chapter and verse after the word
     /// `previous` that names `book`: after a capitalized word that is no time word, a book that is
-    /// no first name, a first name before minutes that are not "00" and no time marker, or any
-    /// capitalized word before numbers that are no time.
+    /// no first name, a first name or the start of a name before minutes that are not "00" and no
+    /// time marker ("Phil 6:30 pm", "Kla. 10:00"), or any capitalized word before numbers that are
+    /// no time.
     fn chapter_after(
         &self,
         previous: &str,
@@ -2208,7 +2209,7 @@ impl Scanner<'_> {
             && previous.chars().next().is_some_and(char::is_uppercase)
             && !self.lang.is_time_word(previous)
             && (match book {
-                Some(Book::FirstName) => minutes != "00" && !self.time_marker(end),
+                Some(Book::FirstName | Book::Start) => minutes != "00" && !self.time_marker(end),
                 book => book.is_some(),
             } || self.verse_like(hours, minutes, end))
     }
@@ -2245,28 +2246,41 @@ impl Scanner<'_> {
         self.book(&word, period)
     }
 
-    /// How `word`, with a `period` after it, names a book.
+    /// How `word`, with a `period` after it, names a book; never an abbreviated weekday or month,
+    /// in any case ("Mo. 10:30", "Mar. 10:30", "Jue. 10:30").
     fn book(&self, word: &str, period: bool) -> Option<Book> {
         if self.data.books.contains(&word) {
             return Some(Book::Name);
         }
-        if self.data.book_first_names.contains(&word) {
-            return Some(if period {
+        let book = if self.data.book_first_names.contains(&word) {
+            if period {
                 Book::Abbreviation { distinct: false }
             } else {
                 Book::FirstName
-            });
-        }
-        if self.data.book_abbreviations.iter().any(|(a, _)| *a == word) {
+            }
+        } else if self.data.book_abbreviations.iter().any(|(a, _)| *a == word) {
             let common = case::common_words(self.data)
                 .is_some_and(|words| words.contains_key(&word.to_lowercase()));
             let distinct =
                 !common && (word.chars().count() >= 3 || !word.chars().any(case::is_vowel));
-            return Some(Book::Abbreviation { distinct });
-        }
-        let start = word.chars().next().is_some_and(char::is_uppercase)
-            && starts_name(word, self.data.books);
-        (period && start).then_some(Book::Start)
+            Book::Abbreviation { distinct }
+        } else if period
+            && word.chars().next().is_some_and(char::is_uppercase)
+            && starts_name(word, self.data.books)
+        {
+            Book::Start
+        } else {
+            return None;
+        };
+        let lower = || word.chars().flat_map(char::to_lowercase);
+        let mut calendar = self
+            .data
+            .short_weekdays
+            .iter()
+            .chain(self.data.short_months);
+        let date =
+            calendar.any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()));
+        (!date).then_some(book)
     }
 
     /// The name of the book that `word`, which names it as `book`, abbreviates: from
@@ -2345,6 +2359,11 @@ impl Scanner<'_> {
                     && self.digit_count(j + 1) == 3
                     && self.sure_point_group(j)) =>
             {
+                let minutes = self.digits_at(j + 1);
+                let end = j + 1 + minutes.len();
+                if book == Book::Start && (minutes == "00" || self.time_marker(end)) {
+                    return None;
+                }
                 self.reference(start, true, false)?
             }
             ',' if comma => {

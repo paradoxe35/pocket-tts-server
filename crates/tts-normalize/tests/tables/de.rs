@@ -1304,6 +1304,14 @@ fn abbreviated_books_read_with_their_names() {
     check(
         "de",
         &[
+            (
+                "Öffnungszeiten: Mo. 10:30, Mi. 10:30",
+                "Öffnungszeiten: Mo. zehn Uhr dreißig, Mi. zehn Uhr dreißig",
+            ),
+            ("Termin: Mi. 14:00 Uhr", "Termin: Mi. vierzehn Uhr"),
+            ("Kla. 10:00", "Kla. zehn Uhr"),
+            ("Kla. 12.30 Uhr", "Kla. zwölf Uhr dreißig"),
+            ("Kla. 3.22", "Klagelieder drei, zweiundzwanzig"),
             ("Röm. 8,28", "Römer acht, achtundzwanzig"),
             ("Röm. 8:28", "Römer acht, achtundzwanzig"),
             ("Offb. 3,20", "Offenbarung drei, zwanzig"),

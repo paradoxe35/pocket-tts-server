@@ -2422,6 +2422,8 @@ fn abbreviated_books_read_with_their_names() {
     check(
         "en",
         &[
+            ("Mar. 10:30", "Mar. ten thirty"),
+            ("Num. 6:24", "Numbers six, twenty-four"),
             ("Rom. 8:28", "Romans eight, twenty-eight"),
             ("Rev. 3:20", "Revelation three, twenty"),
             ("Gen. 1:1", "Genesis one, one"),

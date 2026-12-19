@@ -2018,6 +2018,12 @@ fn abbreviated_books_read_with_their_names() {
     check(
         "fr",
         &[
+            (
+                "Mar. 10:30, Sam. 10:30",
+                "Mar. dix heures trente, Sam. dix heures trente",
+            ),
+            ("Rom. 10:00", "Rom. dix heures"),
+            ("Héb. 10:30 heures", "Héb. dix heures trente heures"),
             ("Rom. 8:28", "Romains huit, vingt-huit"),
             ("Apoc. 13:3", "Apocalypse treize, trois"),
             ("Héb. 11:1", "Hébreux onze, un"),

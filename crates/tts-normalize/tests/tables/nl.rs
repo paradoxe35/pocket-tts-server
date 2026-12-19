@@ -817,6 +817,7 @@ fn abbreviated_books_read_with_their_names() {
     check(
         "nl",
         &[
+            ("Za. 10:30", "Za. tien uur dertig"),
             ("Rom. 8:28", "Romeinen acht, achtentwintig"),
             ("Hand 2:38", "Handelingen twee, achtendertig"),
             ("Mk 1:1", "Markus één, één"),

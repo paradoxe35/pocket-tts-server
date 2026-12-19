@@ -969,6 +969,11 @@ fn abbreviated_books_read_with_their_names() {
     check(
         "es",
         &[
+            (
+                "Mar. 10:30, Jue. 10:30",
+                "Mar. diez y treinta, Jue. diez y treinta",
+            ),
+            ("Mc.5,24", "Marcos cinco, veinticuatro"),
             ("Rom. 8:28", "Romanos ocho, veintiocho"),
             ("Ap 3:20", "Apocalipsis tres, veinte"),
             ("Mr 10:45", "Marcos diez, cuarenta y cinco"),
