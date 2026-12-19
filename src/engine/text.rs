@@ -204,9 +204,9 @@ fn without_bare_space(tokenizer: &dyn TextTokenizer, pieces: &[u32]) -> Result<V
 
 /// Whether the tokenizer reads `word` better in lowercase: it knows the lowercase word as one
 /// token and splits the capitalized one ("Corps" -> ['▁Cor', 'p', 's'], "corps" -> ['▁corps']),
-/// or it spells the capital as a lone letter and splits the lowercase word in fewer pieces
-/// ("Naissance" -> ['▁N', 'ai', 'ssance'], "naissance" -> ['▁', 'naiss', 'ance']). A capital
-/// spelled in bytes counts as one piece ("Ève" -> ['▁', '<0xC3>', '<0x88>', 've']).
+/// or it splits the lowercase word in fewer pieces ("Naissances" -> ['▁Na', 'iss', 'ances'],
+/// "naissances" -> ['▁', 'naiss', 'ances']). A leading bare space marker is not a piece, and a
+/// capital spelled in bytes counts as one ("Ève" -> ['▁', '<0xC3>', '<0x88>', 've']).
 fn reads_better_in_lowercase(
     tokenizer: &dyn TextTokenizer,
     word: &str,
@@ -220,16 +220,14 @@ fn reads_better_in_lowercase(
     let capitalized = without_bare_space(tokenizer, &capitalized)?;
     let lowercase = without_bare_space(tokenizer, &lowercase)?;
     // A partial UTF-8 sequence may fail to decode: the capital is not complete yet.
-    let Some((first_pieces, first)) = (1..=capitalized.len()).find_map(|end| {
-        let first = tokenizer.decode(&capitalized[..end]).ok()?;
-        let first = first.trim();
-        (!first.is_empty() && !first.contains('\u{fffd}')).then(|| (end, first.to_string()))
+    let Some(first_pieces) = (1..=capitalized.len()).find(|&end| {
+        tokenizer
+            .decode(&capitalized[..end])
+            .is_ok_and(|first| !first.trim().is_empty() && !first.contains('\u{fffd}'))
     }) else {
         return Ok(false);
     };
-    let mut letters = first.chars();
-    let lone_letter = letters.next().is_some_and(char::is_alphabetic) && letters.next().is_none();
-    Ok(lone_letter && lowercase.len() + first_pieces - 1 < capitalized.len())
+    Ok(lowercase.len() + first_pieces - 1 < capitalized.len())
 }
 
 /// Lowercase the capitalized words inside a sentence that the tokenizer reads better in lowercase
@@ -602,8 +600,10 @@ mod tests {
         ("lot", &["\u{2581}", "lot"]),
         ("Naissance", &["\u{2581}N", "ai", "ssance"]),
         ("naissance", &["\u{2581}", "naiss", "ance"]),
-        ("Marc", &["\u{2581}Ma", "r", "c"]),
-        ("marc", &["\u{2581}mar", "c"]),
+        ("Naissances", &["\u{2581}Na", "iss", "ances"]),
+        ("naissances", &["\u{2581}", "naiss", "ances"]),
+        ("Marc", &["\u{2581}Mar", "c"]),
+        ("marc", &["\u{2581}m", "arc"]),
         ("Job", &["\u{2581}J", "ob"]),
         ("job", &["\u{2581}j", "ob"]),
         ("Ève", &["\u{2581}", "<0xC3>", "<0x88>", "ve"]),
@@ -661,6 +661,10 @@ mod tests {
             "la naissance du Jourdain"
         );
         assert_eq!(lower("Naissance du Fils"), "Naissance du Fils");
+        assert_eq!(
+            lower("de nouvelles Naissances authentiques"),
+            "de nouvelles naissances authentiques"
+        );
         assert_eq!(
             lower("avec Ève, Marc, Job et Œuvrant"),
             "avec ève, Marc, Job et Œuvrant"

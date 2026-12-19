@@ -188,9 +188,10 @@ pub struct Config {
     pub append_terminal_punctuation: bool,
     #[serde(default = "default_true")]
     pub capitalize_first_letter: bool,
-    /// Lowercase the capitalized words inside a sentence that the tokenizer splits but reads
-    /// better in lowercase ("dans ce Corps" -> "dans ce corps", "la Naissance" -> "la naissance"),
-    /// so their silent letters stay silent and their capital is not spelled out.
+    /// Lowercase the capitalized words inside a sentence that the tokenizer splits in more pieces
+    /// than their lowercase ("dans ce Corps" -> "dans ce corps", "de nouvelles Naissances" -> "de
+    /// nouvelles naissances"), so their silent letters stay silent and their start is not spelled
+    /// out.
     #[serde(default)]
     pub lowercase_split_capitals: bool,
     /// Words `lowercase_split_capitals` keeps: names whose lowercase is another word ("Lot").
