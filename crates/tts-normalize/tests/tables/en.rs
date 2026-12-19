@@ -2576,11 +2576,11 @@ fn numbered_book_abbreviations_are_books_only_after_their_number() {
 }
 
 #[test]
-fn references_glued_and_verses_never_start_with_a_zero() {
+fn references_glued_and_after_a_hyphen_and_a_space() {
     check(
         "en",
         &[
-            ("John 10:05", "John ten oh five"),
+            ("John 10:05", "John ten, five"),
             ("Romans3:16", "Romans three, sixteen"),
             (
                 "(Romans 8:28- 30)",
@@ -2588,5 +2588,13 @@ fn references_glued_and_verses_never_start_with_a_zero() {
             ),
             ("Dan 10.7", "Dan ten point seven"),
         ],
+    );
+}
+
+#[test]
+fn a_verse_may_start_with_a_zero_after_a_book_name() {
+    check(
+        "en",
+        &[("Psalm 119:05", "Psalm one hundred nineteen, five")],
     );
 }

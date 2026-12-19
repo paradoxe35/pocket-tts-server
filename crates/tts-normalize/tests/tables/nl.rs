@@ -866,3 +866,8 @@ fn references_with_a_space_at_the_separator() {
         ],
     );
 }
+
+#[test]
+fn a_verse_may_start_with_a_zero_after_a_book_name() {
+    check("nl", &[("Psalm 119:05", "Psalm honderdnegentien, vijf")]);
+}

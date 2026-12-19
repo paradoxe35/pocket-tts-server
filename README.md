@@ -474,26 +474,31 @@ only after a range or list of verses ("Jean 11. 25-26", "6. 37 & 44") or before 
 quote, a semicolon, a comma, a colon or "&" ("(Jean 5. 18)"), as in "Jean 5. 18." or "Jean 5. 18
 hommes" the period may end a sentence; with minutes "00" or a time marker after it, it is a time
 ("Rom. 5: 00"). A chapter glued to the name of a book ("Romains7:1", "I Pierre1:3") or after an
-elided article ("d’Actes 2.38") is one too, but no verse starts with a zero ("Jean 10:05" is a
-time). In French, a first name that also abbreviates a book ("Dan", "Mark", "John") is one before a
-time only right after a bracket or a semicolon ("(Mark 4:20)", but "avec Dan 10:30"), and before a
-chapter and verse with a period ("Dan 10.7"), where French writes no decimal. The number of a book
-("1", "I", and "1." in German) is read as the language names it ("première Jean", "erster
-Korinther", "primera de Juan", "Yohana wa kwanza") only before a known book, in any of its forms ("I
-Sam. 15:22" is "premier Samuel quinze, vingt-deux", "II Cor.5:10" "deuxième Corinthiens cinq, dix",
-and up to "5. Mose 6,4" "fünfte Mose sechs, vier"), and its chapter and verse, or a verse alone
-after 2 and 3 John at the end or before punctuation ("3 John 4." is "third John four.", not "2 John
-3 times"), or a chapter alone there, after a Roman or an Arabic numeral ("(II Tim. 3)" is "(deuxième
-Timothée trois)", "Il a vu 2 Pierre 3." "Il a vu deuxième Pierre trois."; the English "I John 3"
-stays, as "I" is a word), so that "I John went", "3 Kings 2 days" and "1 Mar 10:30" stay as they
-are. Abbreviations that are also words, names or weekdays name a book only after its number ("II Roi
-2:11" is "deuxième Rois deux, onze", "I Tim 3:16" "première Timothée trois, seize"; "Le Roi 10:30"
-and "Tim 10:30" stay times). A book written as an abbreviated weekday or month ("Sam.", "Mo.") is
-one only with a number of its parts and before no time with "00" minutes or a time marker ("3 Sam.
-10:30" and "1 Sam. 10:00" stay times, "Lisez 1 Sam. 15:22" is a reference, as no weekday follows its
-day); after a word, a clock time after a month stays a date and a time ("le 2 Mar. 10:30"), and so
-does one with a colon in German, which writes verses after a comma ("jeden 1. Mo. 19:30", but "1.
-Mo. 3,15" is "erste Mose drei, fünfzehn"). It never adds or
+elided article ("d’Actes 2.38") is one too. After an abbreviation, a chapter or a verse of two
+digits that starts with a zero is a time ("Rom 07:30", "Rom 10:05", but "Psaume 119:05" is a
+reference), and after a period "2.0", four digits and three not before a range or a bracket stay
+numbers ("Gen 2.500"); after an article, an abbreviation without its period is a word ("le Mal
+10:30"). In French, a first name that also abbreviates a book ("Dan", "Mark", "John") is one before
+a time only where it is cited: after a bracket, "cf." or "Saint", or after a semicolon or a verse
+and a comma in brackets ("(Mark 4:20)", "(Jean 3:16, John 5:24)", "Saint Luke 8:14", but "avec Dan
+10:30" and "Lundi ; Dan 10:30"); and before a chapter and verse with a period ("Dan 10.7"), where
+French writes no decimal. The number of a book ("1", "I", and "1." in German) is read as the
+language names it ("première Jean", "erster Korinther", "primera de Juan", "Yohana wa kwanza") only
+before a known book, in any of its forms ("I Sam. 15:22" is "premier Samuel quinze, vingt-deux", "II
+Cor.5:10" "deuxième Corinthiens cinq, dix", and up to "5. Mose 6,4" "fünfte Mose sechs, vier"), and
+its chapter and verse, or a verse alone after 2 and 3 John at the end or before punctuation ("3 John
+4." is "third John four.", not "2 John 3 times"), or a chapter alone there, after a Roman or an
+Arabic numeral ("(II Tim. 3)" is "(deuxième Timothée trois)", "Il a vu 2 Pierre 3." "Il a vu
+deuxième Pierre trois."; the English "I John 3" stays, as "I" is a word), so that "I John went", "3
+Kings 2 days" and "1 Mar 10:30" stay as they are. Abbreviations that are also words, names or
+weekdays name a book only after its number ("II Roi 2:11" is "deuxième Rois deux, onze", "I Tim
+3:16" "première Timothée trois, seize"; "Le Roi 10:30" and "Tim 10:30" stay times). A book written
+as an abbreviated weekday or month ("Sam.", "Mo.") is one only with a number of its parts and before
+no time with "00" minutes or a time marker ("3 Sam. 10:30" and "1 Sam. 10:00" stay times, "Lisez 1
+Sam. 15:22" is a reference, as no weekday follows its day); after a word, a clock time after a month
+stays a date and a time ("le 2 Mar. 10:30"), and so does one with a colon in German, which writes
+verses after a comma ("jeden 1. Mo. 19:30", but "1. Mo. 3,15" is "erste Mose drei, fünfzehn"). It
+never adds or
 removes a sentence
 end. An abbreviated month is read only next to a day or before a year ("Dec. 25,
 2024", "25 déc. 2024", "on 5 Dec we met", "Jan 2024"); before a day the date must end there or a

@@ -173,6 +173,8 @@ static DATA: Data = Data {
         "Peter",
     ],
     first_names_before_times: true,
+    citing_words: &["cf", "saint", "st"],
+    articles: &["le", "la", "les", "l", "un", "une", "du", "des"],
     one_chapter_books: &["Jean"],
     numbered_books: &[
         ("Samuel", 2),

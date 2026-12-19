@@ -1428,3 +1428,15 @@ fn references_with_a_space_at_the_separator() {
         ],
     );
 }
+
+#[test]
+fn a_verse_may_start_with_a_zero_after_a_book_name() {
+    check(
+        "de",
+        &[
+            ("1. Mo. 3,05", "erste Mose drei, fünf"),
+            ("Ps 119,05", "Psalm hundertneunzehn, fünf"),
+            ("Röm 8,01", "Römer acht, eins"),
+        ],
+    );
+}

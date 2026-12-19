@@ -1088,7 +1088,12 @@ fn references_glued_or_after_a_first_name_with_a_period() {
         "es",
         &[
             ("Jos 1.3", "Jos uno, tres"),
-            ("Juan 10:05", "Juan diez y cinco"),
+            ("Juan 10:05", "Juan diez, cinco"),
         ],
     );
+}
+
+#[test]
+fn a_verse_may_start_with_a_zero_after_a_book_name() {
+    check("es", &[("Salmo 119:05", "Salmo ciento diecinueve, cinco")]);
 }

@@ -122,6 +122,12 @@ pub(crate) struct Data {
     /// a chapter and verse), as names come before times in lists of turns; unless it opens a
     /// bracket or follows a semicolon, as the book of a reference in a list does ("(Mark 4:20)").
     pub(crate) first_names_before_times: bool,
+    /// Words after which a first name of `book_first_names` names its book before a time ("cf.
+    /// Mark 4:20", "Saint Luke 8:14"), lowercase.
+    pub(crate) citing_words: &'static [&'static str],
+    /// The articles, lowercase: after one, an abbreviation without a period or a first name is a
+    /// word, not a book ("le Mal 10:30", "les Rom").
+    pub(crate) articles: &'static [&'static str],
     /// Chapters and verses are written with a comma ("Joh 3,16") and times with a colon: after a
     /// weekday that names a book ("1. Mo."), "19:30" is a time.
     pub(crate) comma_verses: bool,
@@ -349,6 +355,8 @@ pub(crate) const BASIC: Data = Data {
     book_abbreviations: &[],
     book_first_names: &[],
     first_names_before_times: false,
+    citing_words: &[],
+    articles: &[],
     comma_verses: false,
     one_chapter_books: &[],
     numbered_books: &[],

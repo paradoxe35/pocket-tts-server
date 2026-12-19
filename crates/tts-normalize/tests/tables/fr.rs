@@ -2420,7 +2420,7 @@ fn abbreviations_glued_chapters_and_english_names_of_sermon_texts() {
             ("(Hebrews 11:1)", "(Hébreux onze, un)"),
             ("(Exodus 3:14)", "(Exode trois, quatorze)"),
             ("(Mark 4:20)", "(Mark quatre, vingt)"),
-            ("; John 5:24", "; John cinq, vingt-quatre"),
+            ("; John 5:24", "; John cinq heures vingt-quatre"),
             ("(Romain 8:22)", "(Romain huit, vingt-deux)"),
             ("(Mathieu 5:13)", "(Mathieu cinq, treize)"),
             (
@@ -2460,7 +2460,7 @@ fn first_names_words_and_numbers_stay_before_times_and_decimals() {
             ("Matt 10:00", "Matt dix heures"),
             ("Rom 10:00", "Rom dix heures"),
             ("Eph 10:30 heures", "Eph dix heures trente"),
-            ("Jean 10:05", "Jean dix heures cinq"),
+            ("Jean 10:05", "Jean dix, cinq"),
             ("Mal 10:00", "Mal dix heures"),
             ("Le Mal 3,5", "Le Mal trois virgule cinq"),
             ("Rom 3,5 kg", "Rom trois virgule cinq kilogrammes"),
@@ -2479,4 +2479,77 @@ fn first_names_words_and_numbers_stay_before_times_and_decimals() {
         ],
     );
     keeps_sentences("fr", &["Rendez-vous avec Dan 10:30."]);
+}
+
+#[test]
+fn zero_led_numbers_long_decimals_and_articles_keep_books_from_times() {
+    check(
+        "fr",
+        &[
+            ("Psaume 119:05", "Psaume cent dix-neuf, cinq"),
+            ("Jean 25:05", "Jean vingt-cinq, cinq"),
+            ("Jean 10:05", "Jean dix, cinq"),
+            ("Gen 2:0", "Genèse deux, zéro"),
+            ("Romains 7:01", "Romains sept, un"),
+            ("Rom 10:05", "Rom dix heures cinq"),
+            ("Gen 2:07", "Gen deux heures sept"),
+            ("Eph 00:30", "Eph zéro heure trente"),
+            ("Eph 07:30", "Eph sept heures trente"),
+            ("Rom 0:30", "Rom zéro heure trente"),
+            ("Rom 0.5", "Rom 0.5"),
+            ("Mark 0.5", "Mark 0.5"),
+            ("Eph 3.14159", "Eph 3.14159"),
+            ("Eph 4.1234", "Eph 4.1234"),
+            ("Jean 3.1415", "Jean trois, mille quatre cent quinze"),
+            ("Gen 2.500", "Gen deux mille cinq cents"),
+            ("Eph 4.300", "Eph quatre mille trois cents"),
+            ("(Ps 119.105)", "(Psaume cent dix-neuf, cent cinq)"),
+            ("Le Gen 2.0 est sorti", "Le Gen 2.0 est sorti"),
+            ("le Mal 10:30", "le Mal dix heures trente"),
+            ("Le Mal 3.5", "Le Mal 3.5"),
+            ("les Rom 10:30", "les Rom dix heures trente"),
+            ("le Deut 10:30", "le Deut dix heures trente"),
+            ("Le Rom 8:14 est", "Le Rom huit heures quatorze est"),
+            ("(Rom 8:14)", "(Romains huit, quatorze)"),
+            ("Le Rom. 8:14", "Le Romains huit, quatorze"),
+            ("(10, Dan 10:30)", "(dix, Dan dix, trente)"),
+        ],
+    );
+}
+
+#[test]
+fn first_names_cite_their_book_in_lists_of_references() {
+    check(
+        "fr",
+        &[
+            (
+                "(Romains 3:23, Mathieu 5:13)",
+                "(Romains trois, vingt-trois, Mathieu cinq, treize)",
+            ),
+            (
+                "(Jean 3:16, John 5:24)",
+                "(Jean trois, seize, John cinq, vingt-quatre)",
+            ),
+            ("(cf. Mark 4:20)", "(confer Mark quatre, vingt)"),
+            ("(St. Luke 8:14)", "(Saint Luke huit, quatorze)"),
+            ("Saint Luke 8:14", "Saint Luke huit, quatorze"),
+            (
+                "Lundi ; Dan 10:30 ; Mark 14:00",
+                "Lundi ; Dan dix heures trente ; Mark quatorze heures",
+            ),
+            (
+                "Programme ; Mark 10:30 ; Dan 11:15",
+                "Programme ; Mark dix heures trente ; Dan onze heures quinze",
+            ),
+            (
+                "(Jean 3:16 ; John 3:17)",
+                "(Jean trois, seize ; John trois, dix-sept)",
+            ),
+            ("avec Paul, Dan 10:30", "avec Paul, Dan dix heures trente"),
+            (
+                "(avec Paul, Dan 10:30)",
+                "(avec Paul, Dan dix heures trente)",
+            ),
+        ],
+    );
 }
