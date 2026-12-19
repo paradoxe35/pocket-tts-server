@@ -80,7 +80,9 @@ pub enum SupportLevel {
     /// addresses, links, handles, hashtags, versions, file names and street types.
     Full,
     /// Some of those: numbers, decimals and percentages, and more for Swahili (amounts, units,
-    /// minutes and seconds, dates, ranges, abbreviations). The rest stays as written.
+    /// fractions, ordinals, Roman numerals after a name, clock times the Swahili way, minutes and
+    /// seconds, dates, ranges, abbreviations) and Hausa (naira amounts, halves and quarters,
+    /// clock times, dates, ranges). The rest stays as written.
     Partial,
 }
 
@@ -307,6 +309,7 @@ impl Scanner<'_> {
             return self
                 .numbered_book(i)
                 .or_else(|| self.code_amount(i))
+                .or_else(|| self.local_amount(i))
                 .or_else(|| self.region_postcode(i))
                 .or_else(|| self.code(i))
                 .or_else(|| self.iban(i))
@@ -338,6 +341,9 @@ impl Scanner<'_> {
         }
         if let Some(currency) = currency_symbol(c) {
             return self.prefixed_amount(i + 1, currency);
+        }
+        if let Some(m) = self.local_amount(i) {
+            return Some(m);
         }
         if c == '(' && self.digit(i + 1) {
             let (end, spoken) = self.phone(i, false)?;
@@ -1112,20 +1118,27 @@ impl Scanner<'_> {
             }
             int.push('0');
         }
-        let mut grouped = false;
+        let mut grouped = None;
         if int.len() <= 3 && !int.starts_with('0') {
             while let Some(separator) = self.char(j) {
                 let group = self.digits_at(j + 1);
-                if !self.data.groups.contains(&separator) || group.len() != 3 {
+                if !self.data.groups.contains(&separator)
+                    || group.len() != 3
+                    || (self.data.decimal_comma && grouped.is_some_and(|g| g != separator))
+                {
                     break;
                 }
                 int.push_str(&group);
                 j += 4;
-                grouped = true;
+                grouped = Some(separator);
             }
         }
+        let decimal = match self.char(j) {
+            Some(',') if self.data.decimal_comma => grouped != Some(','),
+            c => c == Some(self.data.decimal) && grouped != Some(self.data.decimal),
+        };
         let mut fraction = None;
-        if self.char(j) == Some(self.data.decimal) && self.digit(j + 1) {
+        if decimal && self.digit(j + 1) {
             let digits = self.digits_at(j + 1);
             j += 1 + digits.len();
             fraction = Some(digits);
@@ -1133,7 +1146,7 @@ impl Scanner<'_> {
         Some(Number {
             int,
             fraction,
-            grouped,
+            grouped: grouped.is_some(),
             end: j,
         })
     }
@@ -1282,7 +1295,27 @@ impl Scanner<'_> {
                 return Some((currency, j + code.chars().count()));
             }
         }
-        None
+        self.local_currency(j)
+    }
+
+    /// One of `Data::local_currencies` written at `j`, not inside a word, and where it ends.
+    fn local_currency(&self, j: usize) -> Option<(Currency, usize)> {
+        self.data
+            .local_currencies
+            .iter()
+            .enumerate()
+            .find_map(|(index, (symbols, _))| {
+                let symbol = symbols.iter().find(|s| self.starts_with(j, s))?;
+                let end = j + symbol.chars().count();
+                (!self.char(end).is_some_and(char::is_alphabetic))
+                    .then_some((Currency::Local(index), end))
+            })
+    }
+
+    /// An amount after one of `Data::local_currencies`: "₦500", "NGN 500", "FC 5.000".
+    fn local_amount(&self, i: usize) -> Option<Match> {
+        let (currency, end) = self.local_currency(i)?;
+        self.prefixed_amount(end, currency)
     }
 
     /// "USD 100": a currency code before an amount.
@@ -1472,7 +1505,8 @@ impl Scanner<'_> {
         if !self.is_end(end) {
             return None;
         }
-        Match::new(end, self.lang.ordinal_with_suffix(&digits, suffix)?)
+        let previous = self.previous_word(i);
+        Match::new(end, self.lang.ordinal_after(&digits, suffix, &previous)?)
     }
 
     /// "15/03/2024", "15.03.2024", "2024-03-15", "2024/03/15".
@@ -2030,10 +2064,10 @@ impl Scanner<'_> {
             if self.char(end) == Some(':') {
                 return self.seconds_time(i, &hours, &minutes, end);
             }
-            return self.clock(&hours, &minutes, end, false);
+            return self.clock(i, &hours, &minutes, end, false);
         }
         // "Jean 3.16" and "Joh 3,16", where the period or comma is no decimal point.
-        if self.data.decimal != '.'
+        if (self.data.decimal != '.' || self.data.decimal_comma)
             && self.digit(j + 1)
             && let Some(book) = self.book_before(i)
         {
@@ -2056,10 +2090,10 @@ impl Scanner<'_> {
                 let minutes_start = self.skip_space(h + 1);
                 let minutes = self.digits_at(minutes_start);
                 if minutes.len() == 2 {
-                    return self.clock(&hours, &minutes, minutes_start + 2, true);
+                    return self.clock(i, &hours, &minutes, minutes_start + 2, true);
                 }
                 if minutes.is_empty() {
-                    return self.clock(&hours, "00", h + 1, true);
+                    return self.clock(i, &hours, "00", h + 1, true);
                 }
             }
         }
@@ -2067,7 +2101,7 @@ impl Scanner<'_> {
         if !hour_word.is_empty() && self.char(j) == Some('.') {
             let minutes = self.digits_at(j + 1);
             if minutes.len() == 2 && self.next_word(j + 3) == hour_word {
-                return self.clock(&hours, &minutes, j + 3, false);
+                return self.clock(i, &hours, &minutes, j + 3, false);
             }
         }
         None
@@ -2230,7 +2264,8 @@ impl Scanner<'_> {
     /// 1,85 m") it is never one.
     fn reference(&self, i: usize, sure: bool, name: bool) -> Option<Match> {
         let separator = self.char(i + self.digits_at(i).len())?;
-        if separator != ':' && (self.data.decimal == '.' || !matches!(separator, '.' | ',')) {
+        let comma = self.data.decimal != '.' || self.data.decimal_comma;
+        if separator != ':' && (!comma || !matches!(separator, '.' | ',')) {
             return None;
         }
         let (verse_end, _) = self.verse(i + self.digits_at(i).len() + 1)?;
@@ -2381,7 +2416,15 @@ impl Scanner<'_> {
         Some((end + usize::from(part), verse))
     }
 
-    fn clock(&self, hours: &str, minutes: &str, end: usize, hours_word: bool) -> Option<Match> {
+    /// The time at `i`, whose hours and minutes end at `end`.
+    fn clock(
+        &self,
+        i: usize,
+        hours: &str,
+        minutes: &str,
+        end: usize,
+        hours_word: bool,
+    ) -> Option<Match> {
         let h: u64 = hours.parse().ok()?;
         let m: u64 = minutes.parse().ok()?;
         if h > 24 || minutes.len() != 2 || m > 59 {
@@ -2392,8 +2435,13 @@ impl Scanner<'_> {
             && !hours_word
             && self.next_word(end) == "h"
             && self.is_end(end + 2);
-        let mut spoken = self.lang.time(h, m, hours_word || h_after)?;
-        let mut end = end + if h_after { 2 } else { 0 };
+        let end = end + if h_after { 2 } else { 0 };
+        let after: String = self.chars[end..].iter().take(8).collect();
+        let previous = self.previous_word(i);
+        let (mut spoken, taken) =
+            self.lang
+                .clock_time(h, m, hours_word || h_after, &previous, &after)?;
+        let mut end = end + taken;
         let hour_word = self.data.hour_word_after;
         if !hour_word.is_empty() && self.next_word(end) == hour_word {
             end += 1 + hour_word.chars().count();

@@ -27,7 +27,8 @@ const CASES = {
   ],
   sw: [
     ["Watu 1,000 walikuja mwaka 1965", "Watu elfu moja walikuja mwaka elfu moja mia tisa sitini na tano"],
-    ["Tarehe 25/07/1965. Saa 12:30.", "Tarehe ishirini na tano Julai elfu moja mia tisa sitini na tano. Saa 12:30."],
+    ["Tarehe 25/07/1965. Saa 12:30.", "Tarehe ishirini na tano Julai elfu moja mia tisa sitini na tano. Saa kumi na mbili na nusu."],
+    ["Ibada ni 19:30.", "Ibada ni saa moja na nusu usiku."],
   ],
 };
 

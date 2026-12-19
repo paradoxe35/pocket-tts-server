@@ -45,6 +45,8 @@ pub(crate) enum Currency {
     Cfa,
     /// The Brazilian real, written "R$ 10".
     Real,
+    /// The currency at this place in `Data::local_currencies`.
+    Local(usize),
 }
 
 /// The table of a language. An empty word or list turns its pattern off: the text stays as written.
@@ -279,6 +281,13 @@ pub(crate) struct Data {
     /// The words after which a street type before the name is another abbreviation ("63 av.
     /// Jésus-Christ", "av. Pâques"), as written.
     pub(crate) street_stops: &'static [&'static str],
+    /// The comma is a decimal point too, before other than three digits ("2,5"), and the point
+    /// separates thousands before three ("1.000"), as in the countries of the language that write
+    /// numbers the French way; the groups of a number take one separator ("1,000.5", "1.000,5").
+    pub(crate) decimal_comma: bool,
+    /// The currencies of the language: their symbols and codes, read before the number ("₦500",
+    /// "NGN 500") or after it ("5000 FC"), and their four words, as in `currencies`.
+    pub(crate) local_currencies: &'static [(&'static [&'static str], [&'static str; 4])],
 }
 
 /// A language that only reads numbers: start from this and fill what is known.
@@ -378,6 +387,8 @@ pub(crate) const BASIC: Data = Data {
     streets_before: &[],
     street_links: &[],
     street_stops: &[],
+    decimal_comma: false,
+    local_currencies: &[],
 };
 
 impl Data {
@@ -385,7 +396,11 @@ impl Data {
     pub(crate) fn currency(&self, currency: Currency) -> [&'static str; 4] {
         match currency {
             Currency::Real => self.real,
-            other => self.currencies[other as usize],
+            Currency::Local(index) => self.local_currencies[index].1,
+            Currency::Euro => self.currencies[0],
+            Currency::Dollar => self.currencies[1],
+            Currency::Pound => self.currencies[2],
+            Currency::Cfa => self.currencies[3],
         }
     }
 
@@ -849,5 +864,26 @@ pub(crate) trait Language: Sync {
     fn decade(&self, digits: &str, suffix: &str, previous: &str, sure: bool) -> Option<String> {
         let _ = (digits, suffix, previous, sure);
         None
+    }
+
+    /// A clock time after the word `previous` and before the text `after`, its next few
+    /// characters: the reading, and how many characters of `after` it takes along ("10:30 pm").
+    /// The default reads `time`.
+    fn clock_time(
+        &self,
+        hours: u64,
+        minutes: u64,
+        hours_word: bool,
+        previous: &str,
+        after: &str,
+    ) -> Option<(String, usize)> {
+        let _ = (previous, after);
+        Some((self.time(hours, minutes, hours_word)?, 0))
+    }
+
+    /// The ordinal written with one of `Data::ordinal_suffixes` after the word `previous`.
+    fn ordinal_after(&self, digits: &str, suffix: &str, previous: &str) -> Option<String> {
+        let _ = previous;
+        self.ordinal_with_suffix(digits, suffix)
     }
 }

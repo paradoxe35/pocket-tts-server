@@ -41,6 +41,18 @@ fn numbers() {
                 "Watu elfu moja walikuja mwaka elfu moja mia tisa sitini na tano",
             ),
             ("2.5", "mbili nukta tano"),
+            ("2,5", "mbili nukta tano"),
+            ("1.000", "elfu moja"),
+            ("1.000.000", "milioni moja"),
+            ("25.000", "elfu ishirini na tano"),
+            ("1.000,5", "elfu moja nukta tano"),
+            ("1,000.5", "elfu moja nukta tano"),
+            ("0.125", "sifuri nukta moja mbili tano"),
+            ("1/2", "nusu"),
+            ("1/3", "theluthi"),
+            ("2/3", "theluthi mbili"),
+            ("1/4", "robo"),
+            ("3/4", "robo tatu"),
             ("0.75", "sifuri nukta saba tano"),
             ("3.14", "tatu nukta moja nne"),
             ("-5", "hasi tano"),
@@ -74,17 +86,17 @@ fn amounts_and_units() {
             ("€20", "yuro ishirini"),
             ("£5", "pauni tano"),
             ("5000 FCFA", "faranga CFA elfu tano"),
-            ("TSh 5,000", "shilingi elfu tano"),
-            ("Tsh 2,000,000", "shilingi milioni mbili"),
-            ("KSh 1,500", "shilingi elfu moja mia tano"),
-            ("Ksh 250", "shilingi mia mbili hamsini"),
-            ("USh 10,000", "shilingi elfu kumi"),
+            ("TSh 5,000", "shilingi za Tanzania elfu tano"),
+            ("Tsh 2,000,000", "shilingi za Tanzania milioni mbili"),
+            ("KSh 1,500", "shilingi za Kenya elfu moja mia tano"),
+            ("Ksh 250", "shilingi za Kenya mia mbili hamsini"),
+            ("USh 10,000", "shilingi za Uganda elfu kumi"),
             ("Sh. 200", "shilingi mia mbili"),
             ("Sh 50", "shilingi hamsini"),
-            ("TZS 3,000", "shilingi elfu tatu"),
-            ("KES 100", "shilingi mia moja"),
-            ("UGX 5000", "shilingi elfu tano"),
-            ("Bei ni TSh 500.", "Bei ni shilingi mia tano."),
+            ("TZS 3,000", "shilingi za Tanzania elfu tatu"),
+            ("KES 100", "shilingi za Kenya mia moja"),
+            ("UGX 5000", "shilingi za Uganda elfu tano"),
+            ("Bei ni TSh 500.", "Bei ni shilingi za Tanzania mia tano."),
             ("5 km", "kilomita tano"),
             ("1 km", "kilomita moja"),
             ("2.5 kg", "kilogramu mbili nukta tano"),
@@ -103,6 +115,18 @@ fn amounts_and_units() {
                 "kilomita za mraba elfu mia tisa arobaini na tano na themanini na saba",
             ),
             ("1 km²", "kilomita ya mraba moja"),
+            ("5000 FC", "faranga za Kongo elfu tano"),
+            ("5.000 FC", "faranga za Kongo elfu tano"),
+            ("FC 2.500", "faranga za Kongo elfu mbili mia tano"),
+            ("1 FC", "faranga ya Kongo moja"),
+            ("CDF 10,000", "faranga za Kongo elfu kumi"),
+            (
+                "Bei ni 1.500 FC.",
+                "Bei ni faranga za Kongo elfu moja mia tano.",
+            ),
+            ("2,5 kg", "kilogramu mbili nukta tano"),
+            ("5,50 €", "yuro tano na senti hamsini"),
+            ("$5,50", "dola tano na senti hamsini"),
         ],
     );
     // The shilling symbols are only read before a number; degrees and an amount written with "/="
@@ -118,6 +142,9 @@ fn amounts_and_units() {
             "25°C",
             "30°",
             "5,000/=",
+            "FCFA",
+            "FC Barcelona",
+            "5000FCB",
         ],
     );
 }
@@ -164,6 +191,10 @@ fn abbreviations() {
             ("Bw. Juma, n.k.", "Bwana Juma, na kadhalika."),
             ("Bi. Amina", "Bibi Amina"),
             ("Dkt. Mwakyembe", "Daktari Mwakyembe"),
+            ("Dr. Mwakyembe", "Daktari Mwakyembe"),
+            ("Mch. Mtikila", "Mchungaji Mtikila"),
+            ("Mhe. Spika", "Mheshimiwa Spika"),
+            ("Mwl. Nyerere", "Mwalimu Nyerere"),
             ("Prof. Shivji", "Profesa Shivji"),
             ("matunda, k.m. embe", "matunda, kwa mfano embe"),
             ("wanyama k.v. simba", "wanyama kama vile simba"),
@@ -191,25 +222,122 @@ fn abbreviations() {
             "Bibi",
             "kmf",
             "n.kadhalika",
+            "mch. mkubwa",
+            "Ni Dr.",
         ],
     );
 }
 
 #[test]
-fn times_stay_as_written() {
-    // Swahili counts hours from 6 a.m., and texts write times in either system. A lone hour is a
-    // number, read as written.
-    check("sw", &[("saa 7 mchana", "saa saba mchana")]);
+fn clock_times() {
+    // The 24-hour clock is read the Swahili way, whose hours count from 6 o'clock.
+    check(
+        "sw",
+        &[
+            ("07:00", "saa moja asubuhi"),
+            ("10:30", "saa nne na nusu asubuhi"),
+            ("12:00", "saa sita mchana"),
+            ("13:00", "saa saba mchana"),
+            ("15:59", "saa kumi kasoro dakika moja mchana"),
+            ("16:10", "saa kumi na dakika kumi jioni"),
+            ("18:00", "saa kumi na mbili jioni"),
+            ("19:30", "saa moja na nusu usiku"),
+            ("00:00", "saa sita usiku"),
+            ("24:00", "saa sita usiku"),
+            ("03:20", "saa tisa na dakika ishirini usiku"),
+            ("04:15", "saa kumi na robo alfajiri"),
+            ("06:00", "saa kumi na mbili alfajiri"),
+            ("8:45", "saa tatu kasorobo asubuhi"),
+            ("8:55", "saa tatu kasoro dakika tano asubuhi"),
+            ("11:45", "saa sita kasorobo asubuhi"),
+            ("17:45", "saa kumi na mbili kasorobo jioni"),
+            ("9:05", "saa tatu na dakika tano asubuhi"),
+            ("14h", "saa nane mchana"),
+            ("12h30", "saa sita na nusu mchana"),
+            ("10:30 am", "saa nne na nusu asubuhi"),
+            ("10:30 pm", "saa nne na nusu usiku"),
+            ("10:30pm", "saa nne na nusu usiku"),
+            ("10:30 p.m.", "saa nne na nusu usiku."),
+            ("10:30 p.m. kisha", "saa nne na nusu usiku. kisha"),
+            ("12:00 am", "saa sita usiku"),
+            ("12:15 PM", "saa sita na robo mchana"),
+            ("saa 14:00", "saa nane mchana"),
+            ("saa 14h", "saa nane mchana"),
+            ("saa 10:30 pm", "saa nne na nusu usiku"),
+            ("Jumatatu 9:00", "Jumatatu saa tatu asubuhi"),
+            ("Mkutano 9:00", "Mkutano saa tatu asubuhi"),
+            (
+                "Kuanzia 8:00 hadi 17:00",
+                "Kuanzia saa mbili asubuhi hadi saa kumi na moja jioni",
+            ),
+            ("9:00-17:00", "saa tatu asubuhi hadi saa kumi na moja jioni"),
+            ("Ibada ni 10:00.", "Ibada ni saa nne asubuhi."),
+            // A part of the day after the hour, or "saa" before an hour of 1 to 12: Swahili time
+            // already, read as written.
+            ("saa 2:00 asubuhi", "saa mbili asubuhi"),
+            ("Saa 2:30 usiku", "Saa mbili na nusu usiku"),
+            ("2:00 asubuhi", "saa mbili asubuhi"),
+            ("saa 4:45 asubuhi", "saa tano kasorobo asubuhi"),
+            ("14:00 mchana", "saa nane mchana"),
+            ("Saa 9:00", "Saa tisa"),
+            ("saa 12:30", "saa kumi na mbili na nusu"),
+            ("saa 6:10", "saa sita na dakika kumi"),
+            // A lone hour is a number, and a duration stays one.
+            ("saa 7 mchana", "saa saba mchana"),
+            ("saa 2", "saa mbili"),
+            ("dakika 45", "dakika arobaini na tano"),
+        ],
+    );
     unchanged(
         "sw",
         &[
-            "saa 12:30",
-            "Saa 2:00 asubuhi",
-            "Jumatatu 9:00",
-            "Kuanzia 8:00 hadi 17:00",
-            "14:00",
-            "9:00-17:00",
-            "12h30",
+            "25:00",
+            "12:60",
+            "9:5",
+            "14:00 am",
+            "Saa 1:30:45",
+            "16:9",
+            "10:30am2",
+        ],
+    );
+    keeps_sentences(
+        "sw",
+        &["Tulifika 10:30 p.m. Kisha tukalala.", "Ni 14h. Twende."],
+    );
+}
+
+#[test]
+fn ordinals_and_roman_numerals() {
+    check(
+        "sw",
+        &[
+            ("7e", "wa saba"),
+            ("7th", "wa saba"),
+            ("1er", "wa kwanza"),
+            ("1st", "wa kwanza"),
+            ("2nd", "wa pili"),
+            ("3rd", "wa tatu"),
+            ("11th", "wa kumi na moja"),
+            ("21st", "wa ishirini na moja"),
+            ("mkutano wa 7e", "mkutano wa saba"),
+            ("karne ya 19th", "karne ya kumi na tisa"),
+            ("Louis XIV", "Louis wa kumi na nne"),
+            ("Papa Yohane Paulo II", "Papa Yohane Paulo wa pili"),
+            ("Malkia Elizabeth II", "Malkia Elizabeth wa pili"),
+            ("sura III", "sura tatu"),
+        ],
+    );
+    unchanged(
+        "sw",
+        &[
+            "1th",
+            "2st",
+            "11st",
+            "0e",
+            "1e",
+            "XIV",
+            "I",
+            "Vita vya Pili",
         ],
     );
 }
@@ -222,13 +350,11 @@ fn false_positives() {
             "Version 2.0.1",
             "v1.2",
             "COVID-19",
-            "1st",
             "x86_64",
             "http://example.com/2024",
             "Ukurasa wa 12a",
             "1.2.3",
             "MMXXIV",
-            "Papa Yohane Paulo II",
             "",
             "Habari za asubuhi?",
         ],
@@ -254,7 +380,7 @@ fn amounts_with_a_scale_and_references() {
             ("Yohana 3:16", "Yohana tatu, kumi na sita"),
         ],
     );
-    unchanged("sw", &["Mkutano 9:00", "Saa 9:00"]);
+    unchanged("sw", &["1,2,3"]);
 }
 
 #[test]
@@ -308,7 +434,13 @@ fn bible_references() {
             ),
         ],
     );
-    unchanged("sw", &["Alifika saa 6:10."]);
+    check(
+        "sw",
+        &[
+            ("Yohana 3.16", "Yohana tatu, kumi na sita"),
+            ("Alifika saa 6:10.", "Alifika saa sita na dakika kumi."),
+        ],
+    );
 }
 
 #[test]

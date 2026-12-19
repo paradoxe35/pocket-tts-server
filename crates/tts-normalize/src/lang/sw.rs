@@ -1,13 +1,28 @@
-//! Swahili (Africa TTS): numbers, decimals ("nukta"), percentages ("asilimia"), amounts (the
-//! currency first: "dola tano", "shilingi elfu tano"), units ("kilomita tano"), ranges ("hadi"),
-//! dates ("tarehe ishirini na tano Julai …") and abbreviations.
+//! Swahili (Africa TTS): numbers, decimals ("nukta"; "2,5" and "1.000" too, as written in Congo),
+//! percentages ("asilimia"), amounts (the currency first: "dola tano", "shilingi za Kenya elfu
+//! tano", "faranga za Kongo elfu tano"), units ("kilomita tano"), fractions ("nusu", "robo tatu"),
+//! ranges ("hadi"), dates ("tarehe ishirini na tano Julai …"), ordinals ("wa saba"), Roman numerals
+//! after a name ("Louis wa kumi na nne"), clock times and abbreviations.
 //!
-//! Times stay as written. Swahili counts the hours from 6 a.m. ("saa saba" is 1 p.m.), and texts
-//! write clock times in either system: "saa 2:00 asubuhi" usually means 8 a.m. (Swahili time),
-//! while a timetable's "14:00" is the international clock. The time hook sees neither the "saa"
-//! before the digits nor the "asubuhi" after them, so neither reading the digits as written nor
-//! converting them is sure to be right.
-//! Source: https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time.
+//! Clock times are read the Swahili way, whose hours count from 6 o'clock: 07:00 is "saa moja
+//! asubuhi", 13:00 "saa saba mchana", 19:30 "saa moja na nusu usiku", 00:00 "saa sita usiku". The
+//! minutes follow the hour: "na dakika kumi", "na robo" (:15), "na nusu" (:30), and past the half
+//! the next hour less the rest: "saa tatu kasorobo" (8:45), "saa tatu kasoro dakika tano" (8:55).
+//! The part of the day follows the time of the 24-hour clock: alfajiri from 4 to 6, asubuhi from 7
+//! to 11, mchana from 12 to 15, jioni from 16 to 18, usiku from 19 to 3.
+//! A text writes clock times in either system, so the digits are converted only from the 24-hour
+//! clock: "10:30", "14:00", "14h", "10:30 pm" are converted ("saa nne na nusu asubuhi"; the last
+//! period of "p.m." stays, as it may end a sentence). A part of
+//! the day after the digits ("saa 2:00 asubuhi", "2:30 usiku"), or "saa" before an hour of 1 to 12
+//! ("saa 6:10"), says the text already counts the Swahili way: the hour is read as written ("saa
+//! mbili asubuhi", "saa sita na dakika kumi"), and the part of the day is not added. "saa 2" alone
+//! is a number ("saa mbili", which is also two hours), and a time with seconds stays as written.
+//! Sources: lesson 17 of the Kiswahili course of the University of Kansas
+//! (https://kiswahili.ku.edu/sites/kiswahili/files/documents/lessons/lesson_17.pdf: the table of
+//! the 24 hours with their parts of the day, "saa kumi na dakika kumi jioni", "na robo", "na nusu",
+//! "kasorobo"), https://en.wikiversity.org/wiki/Swahili_I/Numbers_and_Time ("saa mbili kasorobo
+//! asubuhi", 7:45) and https://elon.io/grammar/swahili/numbers/clock-east-african-time ("kasoro"
+//! with the next hour, "saa nne kasoro dakika tano asubuhi", 9:55).
 
 use crate::language::{BASIC, Data, Language, abbreviations, n2words, strip_zeros};
 use n2words::FormKind;
@@ -76,6 +91,7 @@ const BIBLE_BOOKS: &[&str] = &[
 
 static DATA: Data = Data {
     basic: false,
+    groups: &[',', '.'],
     point: "nukta",
     minus: "hasi",
     to: "hadi",
@@ -97,24 +113,32 @@ static DATA: Data = Data {
         ("Nov", "Novemba"),
         ("Des", "Desemba"),
     ],
-    // "Saa 12:30" and "Jumatatu 9:00" are times (left as written), not chapter and verse.
+    // "Saa 12:30" and "Jumatatu 9:00" are times, not chapter and verse.
     time_words: &[
         "saa", "kuanzia", "tangu", "hadi", "mpaka", "kabla", "baada", "jumatatu", "jumanne",
         "jumatano", "alhamisi", "ijumaa", "jumamosi", "jumapili",
     ],
+    hours_word: true,
+    // "7e" and "7th", as French and English texts write them.
+    ordinal_suffixes: &["ème", "ère", "er", "e", "th", "st", "nd", "rd"],
+    counting_nouns: &["sura", "sehemu", "kifungu", "ibara", "juzuu"],
     // Bw., Bi., S.L.P., n.k., k.v. and mf.: the list of abbreviations of the Rwanda Education
     // Board's Swahili course, https://elearning.reb.rw/mod/resource/view.php?id=6832. The shilling
     // symbols are those of the Wikipedia articles on the Tanzanian, Kenyan and Ugandan shillings;
-    // they are only read before a number ("TSh 5,000" is "shilingi elfu tano").
+    // they are only read before a number ("TSh 5,000" is "shilingi za Tanzania elfu tano", as
+    // "dola za Marekani" names the dollar). Dr., Mch., Mhe. and Mwl. are the usual abbreviations
+    // of Daktari, Mchungaji, Mheshimiwa and Mwalimu in Tanzanian and Kenyan texts.
     abbreviations: abbreviations![
         "Bw." => "Bwana" Title, "Bi." => "Bibi" Title, "Dkt." => "Daktari" Title,
-        "Prof." => "Profesa" Title,
+        "Dr." => "Daktari" Title, "Prof." => "Profesa" Title, "Mch." => "Mchungaji" Title,
+        "Mhe." => "Mheshimiwa" Title, "Mwl." => "Mwalimu" Title,
         "k.m." => "kwa mfano" Phrase, "k.v." => "kama vile" Phrase, "mf." => "mfano" Phrase,
         "S.L.P." => "Sanduku la Posta" Phrase, "n.k." => "na kadhalika" PhraseEnd,
-        "TSh" => "shilingi" Number, "Tsh" => "shilingi" Number, "KSh" => "shilingi" Number,
-        "Ksh" => "shilingi" Number, "USh" => "shilingi" Number, "Sh." => "shilingi" Number,
-        "Sh" => "shilingi" Number, "TZS" => "shilingi" Number, "KES" => "shilingi" Number,
-        "UGX" => "shilingi" Number,
+        "TSh" => "shilingi za Tanzania" Number, "Tsh" => "shilingi za Tanzania" Number,
+        "TZS" => "shilingi za Tanzania" Number, "KSh" => "shilingi za Kenya" Number,
+        "Ksh" => "shilingi za Kenya" Number, "KES" => "shilingi za Kenya" Number,
+        "USh" => "shilingi za Uganda" Number, "UGX" => "shilingi za Uganda" Number,
+        "Sh." => "shilingi" Number, "Sh" => "shilingi" Number,
     ],
     currencies: [
         ["yuro", "yuro", "senti", "senti"],
@@ -153,8 +177,16 @@ static DATA: Data = Data {
         ("B", ["bilioni", "bilioni"]),
         ("bn", ["bilioni", "bilioni"]),
     ],
+    fractions: ["nusu", "theluthi", "theluthi mbili", "robo", "robo tatu"],
     mixed_fractions: ["nusu", "theluthi", "theluthi mbili", "robo", "robo tatu"],
     phone_words: &["simu", "tel", "piga"],
+    decimal_comma: true,
+    // The Congolese franc, https://en.wikipedia.org/wiki/Congolese_franc ("FC", "CDF"), and its
+    // centime ("santimu").
+    local_currencies: &[(
+        &["FC", "CDF"],
+        ["faranga ya Kongo", "faranga za Kongo", "santimu", "santimu"],
+    )],
     ..BASIC
 };
 
@@ -229,6 +261,49 @@ pub(crate) fn cardinal(n: u64) -> Option<String> {
     Some(parts.join(" "))
 }
 
+/// The parts of the day, after which an hour is in Swahili time already.
+const DAY_PARTS: [&str; 8] = [
+    "alfajiri",
+    "asubuhi",
+    "adhuhuri",
+    "mchana",
+    "alasiri",
+    "jioni",
+    "magharibi",
+    "usiku",
+];
+
+/// The words of a connective before an ordinal ("wa", "ya": "karne ya 19th").
+const CONNECTIVES: [&str; 10] = [
+    "wa", "ya", "la", "cha", "vya", "za", "kwa", "pa", "mwa", "ka",
+];
+
+/// The part of the day of an hour of the 24-hour clock.
+fn day_part(hours: u64) -> &'static str {
+    match hours % 24 {
+        4..=6 => "alfajiri",
+        7..=11 => "asubuhi",
+        12..=15 => "mchana",
+        16..=18 => "jioni",
+        _ => "usiku",
+    }
+}
+
+/// An hour of the Swahili clock, 1 to 12, and its minutes: "saa nne na nusu", "saa tatu
+/// kasorobo" (the hour before less a quarter), "saa tatu kasoro dakika tano".
+fn swahili_time(hour: u64, minutes: u64) -> Option<String> {
+    let next = hour % 12 + 1;
+    let name = |h: u64| cardinal(h);
+    Some(match minutes {
+        0 => format!("saa {}", name(hour)?),
+        15 => format!("saa {} na robo", name(hour)?),
+        30 => format!("saa {} na nusu", name(hour)?),
+        1..=30 => format!("saa {} na dakika {}", name(hour)?, name(minutes)?),
+        45 => format!("saa {} kasorobo", name(next)?),
+        _ => format!("saa {} kasoro dakika {}", name(next)?, name(60 - minutes)?),
+    })
+}
+
 impl Language for Swahili {
     fn data(&self) -> &'static Data {
         &DATA
@@ -249,6 +324,7 @@ impl Language for Swahili {
             .iter()
             .map(|c| c[1])
             .chain([DATA.real[1]])
+            .chain(DATA.local_currencies.iter().map(|(_, c)| c[1]))
             .filter(|c| !c.is_empty())
             .find(|c| end.starts_with(&format!("{c} ")));
         match currency {
@@ -267,6 +343,85 @@ impl Language for Swahili {
             FormKind::Cardinal => cardinal(strip_zeros(digits).parse().ok()?),
             _ => n2words("sw", kind, digits, &[]),
         }
+    }
+
+    /// "wa kwanza", "wa pili", then "wa" and the number: "wa saba", "wa kumi na nne".
+    /// Source: https://en.wikibooks.org/wiki/Swahili/Numbers (ordinals).
+    fn ordinal(&self, digits: &str, _: bool) -> Option<String> {
+        Some(match strip_zeros(digits) {
+            "0" => return None,
+            "1" => "wa kwanza".into(),
+            "2" => "wa pili".into(),
+            _ => format!("wa {}", self.cardinal(digits)?),
+        })
+    }
+
+    /// "7e", "7th": "wa saba", and "saba" after a connective that is written ("karne ya 19th").
+    fn ordinal_after(&self, digits: &str, suffix: &str, previous: &str) -> Option<String> {
+        let n: u64 = strip_zeros(digits).parse().ok()?;
+        let fits = match suffix {
+            "er" | "ère" => n == 1,
+            "st" => n % 10 == 1 && n % 100 != 11,
+            "nd" => n % 10 == 2 && n % 100 != 12,
+            "rd" => n % 10 == 3 && n % 100 != 13,
+            "th" => !matches!(n % 10, 1..=3) || (11..=13).contains(&(n % 100)),
+            _ => n > 1,
+        };
+        let ordinal = self.ordinal(digits, false).filter(|_| fits)?;
+        if CONNECTIVES.contains(&previous.to_lowercase().as_str()) {
+            return ordinal.strip_prefix("wa ").map(str::to_string);
+        }
+        Some(ordinal)
+    }
+
+    /// "Louis wa kumi na nne", "Yohane Paulo wa pili".
+    fn regnal(&self, value: u64) -> Option<String> {
+        self.ordinal(&value.to_string(), false)
+    }
+
+    /// The Swahili clock, see the module documentation.
+    fn clock_time(
+        &self,
+        hours: u64,
+        minutes: u64,
+        _: bool,
+        previous: &str,
+        after: &str,
+    ) -> Option<(String, usize)> {
+        let saa = previous.eq_ignore_ascii_case("saa");
+        let spaced = after.strip_prefix(' ');
+        let rest = spaced.unwrap_or(after).to_lowercase();
+        let half = ["a.m.", "p.m.", "am", "pm"].into_iter().find(|half| {
+            rest.strip_prefix(half)
+                .is_some_and(|end| !end.starts_with(char::is_alphanumeric))
+        });
+        let word: String = rest.chars().take_while(|c| c.is_alphabetic()).collect();
+        let written_part = spaced.is_some() && DAY_PARTS.contains(&word.as_str());
+        let (hours, taken) = match half {
+            Some(_) if !(1..=12).contains(&hours) => return None,
+            Some(half) => (
+                hours % 12 + if half.starts_with('p') { 12 } else { 0 },
+                half.trim_end_matches('.').len() + usize::from(spaced.is_some()),
+            ),
+            None => (hours, 0),
+        };
+        let as_written = half.is_none() && (1..=12).contains(&hours) && (written_part || saa);
+        let time = if as_written {
+            swahili_time(hours, minutes)?
+        } else {
+            let hour = (hours + 6) % 12;
+            let time = swahili_time(if hour == 0 { 12 } else { hour }, minutes)?;
+            if written_part {
+                time
+            } else {
+                format!("{time} {}", day_part(hours))
+            }
+        };
+        let time = match time.strip_prefix("saa ") {
+            Some(rest) if saa => rest.to_string(),
+            _ => time,
+        };
+        Some((time, taken))
     }
 
     /// "asilimia ishirini na tano".

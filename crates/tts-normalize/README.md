@@ -23,8 +23,9 @@ per language, the limits and the sources.
 | Support | Languages | What is read |
 |---|---|---|
 | full | `en`, `fr`, `de`, `es`, `it`, `pt`, `nl` | all of the above, with the agreement, ordinals and dates each language needs |
-| partial | `sw` (`swh`) | numbers, decimals, percentages, amounts, units, minutes and seconds, dates, ranges, references, abbreviations; times and links stay as written |
-| partial | `am`, `ha`, `yo`, `ti` (`amh`, `hau`, `yor`, `tir`) | numbers, decimals and percentages |
+| partial | `sw` (`swh`) | numbers, decimals ("2.5" and "2,5", "1,000" and "1.000"), percentages, amounts, units, fractions, ordinals, Roman numerals after a name, clock times the Swahili way ("19:30" is "saa moja na nusu usiku"), minutes and seconds, dates, ranges, references, abbreviations; links stay as written |
+| partial | `ha` (`hau`) | numbers, decimals, percentages, naira amounts, halves and quarters, clock times ("ƙarfe goma da rabi na safe"), dates, ranges |
+| partial | `am`, `yo`, `ti` (`amh`, `yor`, `tir`) | numbers, decimals and percentages (Yoruba: whole numbers up to 100) |
 
 A code is matched on its base, ignoring case: `fr`, `fr-FR`, `FR` and `fr_CA` are French. Text in
 any other language comes back as written.
