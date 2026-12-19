@@ -2278,9 +2278,26 @@ impl Scanner<'_> {
         self.book(&word, period)
     }
 
-    /// How `word`, with a `period` after it, names a book; never an abbreviated weekday or month,
-    /// in any case ("Mo. 10:30", "Mar. 10:30", "Jue 10:30").
+    /// How `word`, with a `period` after it, names a book; never an abbreviated weekday or month
+    /// ("Mo. 10:30", "Mar. 10:30", "Jue 10:30"), unless a number comes before it ("1 Sam. 15:22",
+    /// see `numbered_book`).
     fn book(&self, word: &str, period: bool) -> Option<Book> {
+        let book = self.book_kind(word, period)?;
+        let date = Self::short(word, self.data.short_weekdays)
+            || Self::short(word, self.data.short_months);
+        (!date).then_some(book)
+    }
+
+    /// Whether `word` is one of the abbreviated weekdays or months `shorts`, in any case.
+    fn short(word: &str, shorts: &[(&str, &str)]) -> bool {
+        let lower = || word.chars().flat_map(char::to_lowercase);
+        shorts
+            .iter()
+            .any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()))
+    }
+
+    /// How `word`, with a `period` after it, names a book, whatever else it may be.
+    fn book_kind(&self, word: &str, period: bool) -> Option<Book> {
         let book = if self.data.book_first_names.contains(&word) {
             if period {
                 Book::Abbreviation { distinct: false }
@@ -2303,15 +2320,7 @@ impl Scanner<'_> {
         } else {
             return None;
         };
-        let lower = || word.chars().flat_map(char::to_lowercase);
-        let mut calendar = self
-            .data
-            .short_weekdays
-            .iter()
-            .chain(self.data.short_months);
-        let date =
-            calendar.any(|(short, _)| short.chars().flat_map(char::to_lowercase).eq(lower()));
-        (!date).then_some(book)
+        Some(book)
     }
 
     /// The name of the book that `word`, which names it as `book`, abbreviates: from
@@ -2356,8 +2365,10 @@ impl Scanner<'_> {
             .count();
         let after = i + letters;
         let period = self.char(after) == Some('.');
-        let mut start = after + usize::from(period);
-        let glued = period && self.digit(start);
+        // "Lc,17,28-37": a comma glued to the book.
+        let comma = !period && self.char(after) == Some(',') && self.digit(after + 1);
+        let mut start = after + usize::from(period || comma);
+        let glued = (period || comma) && self.digit(start);
         if !glued {
             if !self.char(start).is_some_and(is_space) || !self.digit(start + 1) {
                 return None;
@@ -2409,9 +2420,11 @@ impl Scanner<'_> {
     }
 
     /// A book numbered before its name, 1 to 3 or I to III, with its chapter and verse: "1 Jean
-    /// 5:18", "1Jn 5.18", "I Jean 5:18", "1 Tim 3:16", and in German "1. Kor 13,4"; or a verse
-    /// alone after a book of one chapter ("3 John 4"). Otherwise ("3 Kings 2 days", "zum 1. Mal 3
-    /// Tage", "1 Mar 10:30") it is a number.
+    /// 5:18", "1Jn 5.18", "I Jean 5:18", "1 Tim 3:16", and in German "1. Kor 13,4" and "5. Mose
+    /// 6,4"; or a verse alone after a book of one chapter ("3 John 4"). Otherwise ("3 Kings 2
+    /// days", "zum 1. Mal 3 Tage", "1 Mar 10:30") it is a number. A book written as an
+    /// abbreviated weekday or month ("Sam.", "Mo.") is one only with a number of its parts and
+    /// before no time (see `clock_after_date`).
     fn numbered_book(&self, i: usize) -> Option<Match> {
         let roman = self.chars[i] == 'I';
         let numeral = if roman {
@@ -2425,7 +2438,7 @@ impl Scanner<'_> {
             self.digits_at(i).parse().ok()?
         };
         let mut j = i + numeral;
-        if !(1..=3).contains(&number) || (!roman && numeral != 1) {
+        if !(1..=5).contains(&number) || (roman && number > 3) || (!roman && numeral != 1) {
             return None;
         }
         if !roman && self.char(j) == Some('.') && !self.data.ordinal_period_nouns.is_empty() {
@@ -2444,23 +2457,70 @@ impl Scanner<'_> {
         let after = j + letters;
         let period = self.char(after) == Some('.');
         let space = after + usize::from(period);
-        let kind = self.book(&book, period)?;
-        if !self.char(space).is_some_and(is_space) || !self.digit(space + 1) {
+        let kind = self.book_kind(&book, period)?;
+        // "II Cor.5:10": the chapter glued to the period.
+        let glued = period && self.digit(space);
+        if !glued && (!self.char(space).is_some_and(is_space) || !self.digit(space + 1)) {
             return None;
         }
-        let reference = match self.reference(space + 1, true, false) {
+        let start = if glued { space } else { space + 1 };
+        let name = self.book_name(&book, kind);
+        let full = name.unwrap_or(&book);
+        let parts = self.data.numbered_books.iter().find(|(b, _)| *b == full);
+        let numbered = parts.is_some_and(|(_, parts)| number <= *parts);
+        if (number > 3 && !numbered)
+            || (Self::short(&book, self.data.short_months)
+                && (!numbered || self.clock_after_date(i, start, true)))
+            || (Self::short(&book, self.data.short_weekdays)
+                && (!numbered || self.clock_after_date(i, start, false)))
+        {
+            return None;
+        }
+        let reference = match self.reference(start, true, false) {
             Some(reference) => reference,
             None if number >= 2 && self.data.one_chapter_books.contains(&book.as_str()) => {
-                self.lone_verse(space + 1)?
+                self.lone_verse(start)?
             }
             None => return None,
         };
-        let name = self.book_name(&book, kind);
-        let mut spoken = self.lang.numbered_book(number, name.unwrap_or(&book))?;
-        let gap = if name.is_some() { space } else { after };
-        spoken.extend(&self.chars[gap..space + 1]);
+        let mut spoken = self.lang.numbered_book(number, full)?;
+        if glued {
+            spoken.push(' ');
+        } else {
+            let gap = if name.is_some() { space } else { after };
+            spoken.extend(&self.chars[gap..space + 1]);
+        }
         spoken.push_str(&reference.spoken);
         Match::new(reference.end, spoken)
+    }
+
+    /// Whether the numbers at `start`, after a number at `i` and a book written as an abbreviated
+    /// weekday or `month`, are a clock time: with "00" minutes or a time marker ("1 Sam. 10:00").
+    /// After a month, which may follow its day, also when a word comes before and they can be a
+    /// time ("le 2 Mar. 10:30", "On 2 Mar. 10:30"); at the start of a text or a clause they are a
+    /// chapter and verse. No weekday follows its day ("Lisez 1 Sam. 15:22"), but where verses
+    /// follow a comma, a clock time with a colon after one is a time ("jeden 1. Mo. 19:30").
+    fn clock_after_date(&self, i: usize, start: usize, month: bool) -> bool {
+        let hours = self.digits_at(start);
+        let j = start + hours.len();
+        if !matches!(self.char(j), Some(':' | '.')) || !self.digit(j + 1) {
+            return false;
+        }
+        let minutes = self.digits_at(j + 1);
+        let end = j + 1 + minutes.len();
+        if minutes == "00" || self.time_marker(end) {
+            return true;
+        }
+        let clock = !self.verse_like(&hours, &minutes, end);
+        if !month {
+            return self.data.comma_verses && self.char(j) == Some(':') && clock;
+        }
+        let after_word = self.chars[..i]
+            .iter()
+            .rev()
+            .find(|c| !c.is_whitespace())
+            .is_some_and(|c| c.is_alphanumeric());
+        after_word && clock
     }
 
     /// A verse alone after a book of one chapter: "4" in "3 John 4", "5-8" in "3 John 5-8"; at the
@@ -2503,9 +2563,10 @@ impl Scanner<'_> {
     ///
     /// "3,16" is also a decimal number, so with a comma it is a chapter and verse only when `sure`
     /// (after a numbered book or an abbreviation that is no word, "Joh 3,16"), when another
-    /// chapter follows ("Johannes 3,16; 4,1"), or when more verses follow a book that is not a
-    /// `name`, which may be a first name ("Röm 8,28.31", but not "Lukas 1,7-2,3"): "Markus 2,3"
-    /// and "Hi 3,5" stay numbers. Before a percent sign, a currency, a unit or a scale ("Lukas
+    /// chapter follows ("Johannes 3,16; 4,1"), or when more verses of the chapter follow ("Röm
+    /// 8,28.31", "Actes 3,19-21"), or of another chapter after a book that is not a `name`, which
+    /// may be a first name ("Röm 1,7-2,3", but not "Lukas 1,7-2,3"): "Markus 2,3" and "Hi 3,5"
+    /// stay numbers. Before a percent sign, a currency, a unit or a scale ("Lukas
     /// 1,85 m") it is never one.
     fn reference(&self, i: usize, sure: bool, name: bool) -> Option<Match> {
         let separator = self.char(i + self.digits_at(i).len())?;
@@ -2518,7 +2579,7 @@ impl Scanner<'_> {
             return None;
         }
         let list = if separator == ',' { '.' } else { ',' };
-        let (mut end, mut spoken, verses) = self.chapter_verse(i, separator, list)?;
+        let (mut end, mut spoken, verses, across) = self.chapter_verse(i, separator, list)?;
         let mut chapters = false;
         loop {
             let mut gap = end;
@@ -2544,7 +2605,7 @@ impl Scanner<'_> {
             {
                 break;
             }
-            let Some((more_end, more, _)) = self.chapter_verse(next, separator, list) else {
+            let Some((more_end, more, ..)) = self.chapter_verse(next, separator, list) else {
                 break;
             };
             spoken.extend(&self.chars[end..next]);
@@ -2555,7 +2616,7 @@ impl Scanner<'_> {
             end = more_end;
             chapters = true;
         }
-        let evidence = sure || chapters || (verses && !name);
+        let evidence = sure || chapters || (verses && !(name && across));
         if (separator == ',' && !evidence)
             || !self.is_end(end)
             || (end != verse_end && self.measure_after(end))
@@ -2598,13 +2659,15 @@ impl Scanner<'_> {
             || data.scales.iter().any(first)
     }
 
-    /// One chapter with its verses, at `i`, and whether it has more than one verse.
+    /// One chapter with its verses, at `i`, whether it has more than one verse ("3,19-21", not
+    /// "12,50-15", which is a range of decimals), and whether they run into another chapter
+    /// ("1,7-2,3").
     fn chapter_verse(
         &self,
         i: usize,
         separator: char,
         list: char,
-    ) -> Option<(usize, String, bool)> {
+    ) -> Option<(usize, String, bool, bool)> {
         let chapter = self.digits_at(i);
         let start = i + chapter.len() + 1;
         let (mut end, verse) = self.verse(start)?;
@@ -2626,12 +2689,13 @@ impl Scanner<'_> {
                         self.lang.cardinal(&to)?,
                         self.lang.cardinal(&verse)?
                     );
-                    return Some((verse_end, spoken, true));
+                    return Some((verse_end, spoken, true, true));
                 }
                 spoken = format!("{spoken} {to_word} {}", self.lang.cardinal(&to)?);
-                last = to.parse().ok()?;
+                let to: u64 = to.parse().ok()?;
+                more |= to > last;
+                last = to;
                 end = to_end;
-                more = true;
                 continue;
             }
             // "8,28.31", but not "8,28. 30 Leute" across a sentence end.
@@ -2661,7 +2725,7 @@ impl Scanner<'_> {
             end = item_end;
             more = true;
         }
-        Some((end, spoken, more))
+        Some((end, spoken, more, false))
     }
 
     /// A verse at `i` and where it ends, past the letter of a part of it ("16a").

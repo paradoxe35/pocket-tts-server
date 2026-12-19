@@ -999,3 +999,48 @@ fn judges_and_thursday() {
         ],
     );
 }
+
+#[test]
+fn roman_numbered_books_and_comma_references() {
+    check(
+        "es",
+        &[
+            ("I Sam. 15:22", "primero de Samuel quince, veintidós"),
+            (
+                "Lea 1 Sam. 15:22.",
+                "Lea primero de Samuel quince, veintidós.",
+            ),
+            ("II Cor.5:10", "segunda de Corintios cinco, diez"),
+            ("Hechos 3,19-21", "Hechos tres, diecinueve a veintiuno"),
+        ],
+    );
+    unchanged("es", &["Juan 1,7-2,3"]);
+}
+
+#[test]
+fn weekdays_and_months_before_times_are_no_books() {
+    check(
+        "es",
+        &[
+            (
+                "El 2 Mar. 10:30 salimos.",
+                "El dos Mar. diez y treinta salimos.",
+            ),
+            ("el 3 Jue 10:30", "el tres Jue diez y treinta"),
+            ("I Sam. 15:22", "primero de Samuel quince, veintidós"),
+            (
+                "Lea 1 Sam. 15:22.",
+                "Lea primero de Samuel quince, veintidós.",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged("es", &["Lucas 1,5-2", "Mateo 12,50-15"]);
+    check(
+        "es",
+        &[("Juan 3,16-18", "Juan tres, dieciséis a dieciocho")],
+    );
+}

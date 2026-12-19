@@ -258,6 +258,16 @@ static DATA: Data = Data {
     book_first_names: &["Isa", "Dan", "Tim", "Sam", "Yak", "Mik", "Mika"],
     first_names_before_times: true,
     one_chapter_books: &["Yohana"],
+    numbered_books: &[
+        ("Samweli", 2),
+        ("Wafalme", 2),
+        ("Nyakati", 2),
+        ("Wakorintho", 2),
+        ("Wathesalonike", 2),
+        ("Timotheo", 2),
+        ("Petro", 2),
+        ("Yohana", 3),
+    ],
     // "Yoh 10:30 asubuhi" is a time, not chapter and verse.
     time_markers: &[
         "asubuhi", "mchana", "jioni", "usiku", "alfajiri", "a.m.", "p.m.", "am", "pm",

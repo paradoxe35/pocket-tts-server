@@ -1341,3 +1341,57 @@ fn phone_numbers_after_a_country_code() {
         )],
     );
 }
+
+#[test]
+fn roman_numbered_books_and_comma_references() {
+    check(
+        "de",
+        &[
+            ("I Sam. 15,22", "erster Samuel fünfzehn, zweiundzwanzig"),
+            ("II Kor.5,10", "zweiter Korinther fünf, zehn"),
+            ("Markus 2,3-5", "Markus zwei, drei bis fünf"),
+            ("Markus 2,3", "Markus zwei Komma drei"),
+        ],
+    );
+    unchanged("de", &["Lukas 1,7-2,3", "Lukas 2,3-5 kg"]);
+}
+
+#[test]
+fn weekdays_and_months_before_times_are_no_books() {
+    check(
+        "de",
+        &[
+            (
+                "Am 2 Mo. 10:30 kommt er.",
+                "Am zwei Mo. zehn Uhr dreißig kommt er.",
+            ),
+            (
+                "Treffen jeden 1. Mo. 19:30",
+                "Treffen jeden eins. Mo. neunzehn Uhr dreißig",
+            ),
+            ("2. Mo. 20:30", "zwei. Mo. zwanzig Uhr dreißig"),
+            ("2. Mo. 20:3", "zweite Mose zwanzig, drei"),
+            ("1. Mo. 3:15-17", "erste Mose drei, fünfzehn bis siebzehn"),
+            ("Lies 1. Mo. 3,15", "Lies erste Mose drei, fünfzehn"),
+            ("1. Mo. 1,1", "erste Mose eins, eins"),
+            ("Am 2 Mär. 10:30", "Am zwei Mär. zehn Uhr dreißig"),
+            ("Lies 1 Mo. 3,15", "Lies erste Mose drei, fünfzehn"),
+            ("Am 2. Mo. 10:00 Uhr", "Am zwei. Mo. zehn Uhr"),
+            ("1 Mo. 3,15", "erste Mose drei, fünfzehn"),
+            ("2. Mo. 20,3", "zweite Mose zwanzig, drei"),
+            ("5. Mose 6,4-9", "fünfte Mose sechs, vier bis neun"),
+            ("4. Mose 3,5", "vierte Mose drei, fünf"),
+            ("5. Mo. 6,4", "fünfte Mose sechs, vier"),
+            ("6. Mose 3,5", "sechster Mose drei Komma fünf"),
+        ],
+    );
+}
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged("de", &["Markus 12,50-15", "Hiob 3,5-4"]);
+    check(
+        "de",
+        &[("Johannes 3,16-18", "Johannes drei, sechzehn bis achtzehn")],
+    );
+}

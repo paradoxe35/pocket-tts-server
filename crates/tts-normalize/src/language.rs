@@ -119,12 +119,18 @@ pub(crate) struct Data {
     /// time read as one, even with minutes that are not "00" ("Zamu: Isa 10:30"; "Isa 40:31" is
     /// a chapter and verse), as names come before times in lists of turns.
     pub(crate) first_names_before_times: bool,
+    /// Chapters and verses are written with a comma ("Joh 3,16") and times with a colon: after a
+    /// weekday that names a book ("1. Mo."), "19:30" is a time.
+    pub(crate) comma_verses: bool,
     /// Words after "6:30" that make it a time after a first name that is also a book ("Phil 6:30
     /// pm"), lowercase.
     pub(crate) time_markers: &'static [&'static str],
     /// The book whose second and third books have one chapter, after which a verse comes alone
     /// ("3 John 4").
     pub(crate) one_chapter_books: &'static [&'static str],
+    /// The books in numbered parts and how many there are ("Samuel", 2; "Jean", 3; "Mose", 5):
+    /// "Am 2 Mo. 10:30" is a date, as "Mar." in "2 Mar. 10:30" names no such book.
+    pub(crate) numbered_books: &'static [(&'static str, u64)],
     /// Words after which a Roman numeral is a plain number ("chapitre III"), lowercase.
     pub(crate) counting_nouns: &'static [&'static str],
     /// The word before which a Roman numeral is an ordinal ("XIX secolo"), lowercase.
@@ -336,7 +342,9 @@ pub(crate) const BASIC: Data = Data {
     book_abbreviations: &[],
     book_first_names: &[],
     first_names_before_times: false,
+    comma_verses: false,
     one_chapter_books: &[],
+    numbered_books: &[],
     time_markers: &[],
     counting_nouns: &[],
     century: "",

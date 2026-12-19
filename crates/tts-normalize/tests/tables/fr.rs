@@ -1240,7 +1240,15 @@ fn numbered_books_need_a_book() {
             ("3 Jean 4", "troisième Jean quatre"),
         ],
     );
-    unchanged("fr", &["Jean 3,16-18", "Romains 8,28-30"]);
+    check(
+        "fr",
+        &[
+            ("Jean 3,16-18", "Jean trois, seize à dix-huit"),
+            ("Romains 8,28-30", "Romains huit, vingt-huit à trente"),
+        ],
+    );
+    check("fr", &[("Jean 3,16", "Jean trois virgule seize")]);
+    unchanged("fr", &["Jean 1,7-2,3"]);
 }
 
 #[test]
@@ -2085,4 +2093,81 @@ fn phone_numbers_after_a_country_code() {
             "plus trente-trois, six, douze, trente-quatre, cinquante-six, soixante-dix-huit",
         )],
     );
+}
+
+#[test]
+fn roman_numbered_books_and_comma_references() {
+    check(
+        "fr",
+        &[
+            (
+                "(I Sam. 15:22-23)",
+                "(premier Samuel quinze, vingt-deux à vingt-trois)",
+            ),
+            ("1 Sam. 15:22", "premier Samuel quinze, vingt-deux"),
+            ("II Cor.5:10-11", "deuxième Corinthiens cinq, dix à onze"),
+            ("II Cor. 5:10", "deuxième Corinthiens cinq, dix"),
+            ("[II Rois 2.12]", "[deuxième Rois deux, douze]"),
+            ("I Thess. 4:16", "première Thessaloniciens quatre, seize"),
+            ("II Tim. 3:16", "deuxième Timothée trois, seize"),
+            ("I Pi. 1:3", "première Pierre un, trois"),
+            ("I Jn 1:9", "première Jean un, neuf"),
+            ("Actes 3,19-21", "Actes trois, dix-neuf à vingt et un"),
+            ("Luc 17,26-36.", "Luc dix-sept, vingt-six à trente-six."),
+            ("Lc,17,28-37", "Luc dix-sept, vingt-huit à trente-sept"),
+            ("Lc 17,28", "Luc dix-sept, vingt-huit"),
+            ("Jean 12,5", "Jean douze virgule cinq"),
+            ("Actes 2,38", "Actes deux virgule trente-huit"),
+            ("Sam. 10:30", "Sam. dix heures trente"),
+        ],
+    );
+    unchanged("fr", &["Il mesure 3,19-21 cm", "Luc 1,5-2,5 kg", "I Sam."]);
+}
+
+#[test]
+fn weekdays_and_months_before_times_are_no_books() {
+    check(
+        "fr",
+        &[
+            ("le 3 Mar. 10:30", "le trois Mar. dix heures trente"),
+            (
+                "Rendez-vous 2 Mar. 14:00",
+                "Rendez-vous deux Mar. quatorze heures",
+            ),
+            ("le 1 Sam. 8:45", "le premier Samuel huit, quarante-cinq"),
+            ("3 Sam. 10:30", "trois Sam. dix heures trente"),
+            ("Louis II Sam. 10:30", "Louis deuxième Samuel dix, trente"),
+            (
+                "Lisez 1 Sam. 15:22.",
+                "Lisez premier Samuel quinze, vingt-deux.",
+            ),
+            ("1 Sam. 10:00", "un Sam. dix heures"),
+            ("II Mar. 5:3", "II Mar. cinq, trois"),
+            ("1 Sam. 15:22", "premier Samuel quinze, vingt-deux"),
+            (
+                "Voir : 1 Sam. 15:22.",
+                "Voir : premier Samuel quinze, vingt-deux.",
+            ),
+            (
+                "Lisez 1 Sam. 15:22-23.",
+                "Lisez premier Samuel quinze, vingt-deux à vingt-trois.",
+            ),
+            ("II Sam. 7:12", "deuxième Samuel sept, douze"),
+        ],
+    );
+}
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged(
+        "fr",
+        &[
+            "Marc 12,50-15",
+            "Job 3,5-4",
+            "Marc 2,5-3",
+            "Jacques 1,5-2",
+            "Marc 2,5-3 ans",
+        ],
+    );
+    check("fr", &[("Jacques 1,5-7", "Jacques un, cinq à sept")]);
 }

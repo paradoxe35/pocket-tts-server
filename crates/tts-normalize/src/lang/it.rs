@@ -274,6 +274,16 @@ static DATA: Data = Data {
     book_abbreviations: BOOK_ABBREVIATIONS,
     book_first_names: &["Sal", "Sam"],
     one_chapter_books: &["Giovanni"],
+    numbered_books: &[
+        ("Samuele", 2),
+        ("Re", 2),
+        ("Cronache", 2),
+        ("Corinzi", 2),
+        ("Tessalonicesi", 2),
+        ("Timoteo", 2),
+        ("Pietro", 2),
+        ("Giovanni", 3),
+    ],
     time_markers: &[
         "ore",
         "ora",

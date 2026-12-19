@@ -847,3 +847,15 @@ fn abbreviated_books_read_with_their_names() {
     );
     unchanged("it", &["Gv.", "Ne ho"]);
 }
+
+#[test]
+fn falling_ranges_after_a_book_are_numbers() {
+    unchanged("it", &["Luca 1,5-2", "Matteo 12,50-15"]);
+    check(
+        "it",
+        &[
+            ("Giovanni 3,16-18", "Giovanni tre, sedici a diciotto"),
+            ("Il 2 Mar. 10:30", "Il due Mar. dieci e trenta"),
+        ],
+    );
+}
